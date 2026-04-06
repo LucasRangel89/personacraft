@@ -1,0 +1,165 @@
+/* PersonaCraft — Library Page */
+import { store } from '../core/store.js';
+import { exportJSON, exportMarkdown, exportText } from '../utils/export.js';
+import { formatDate, showToast } from '../utils/helpers.js';
+
+let currentFilter = 'all';
+let searchQuery = '';
+
+export function renderLibrary(container) {
+  currentFilter = 'all'; searchQuery = '';
+  updateLibrary(container);
+}
+
+function updateLibrary(container) {
+  const personas = store.getKey('personas') || [];
+  const interviews = store.getKey('interviews') || [];
+  const trends = store.getKey('trends') || [];
+
+  let items = [];
+  if (currentFilter === 'all' || currentFilter === 'persona') items.push(...personas.map(p => ({ ...p, _type: 'persona' })));
+  if (currentFilter === 'all' || currentFilter === 'interview') items.push(...interviews.map(i => ({ ...i, _type: 'interview' })));
+  if (currentFilter === 'all' || currentFilter === 'trend') items.push(...trends.map(t => ({ ...t, _type: 'trend' })));
+
+  if (searchQuery) {
+    const q = searchQuery.toLowerCase();
+    items = items.filter(i => (i.name || i.hypothesis || '').toLowerCase().includes(q) || (i.profession || i.domain || '').toLowerCase().includes(q));
+  }
+
+  items.sort((a, b) => new Date(b.savedAt) - new Date(a.savedAt));
+  const total = personas.length + interviews.length + trends.length;
+
+  container.innerHTML = `<div class="page-enter">
+    <div class="page-header">
+      <h1 class="page-title">Biblioteca</h1>
+      <p class="page-subtitle">${total} ${total === 1 ? 'item salvo' : 'itens salvos'} — personas, entrevistas e estudos de tendências.</p>
+    </div>
+    <div class="library-toolbar">
+      <div class="library-search"><span class="library-search-icon">🔍</span><input type="text" id="lib-search" placeholder="Buscar por nome, cargo, domínio..." value="${searchQuery}"></div>
+      <div class="library-filters">
+        <button class="filter-pill ${currentFilter === 'all' ? 'active' : ''}" data-filter="all">Todos</button>
+        <button class="filter-pill ${currentFilter === 'persona' ? 'active' : ''}" data-filter="persona">👤 Personas (${personas.length})</button>
+        <button class="filter-pill ${currentFilter === 'interview' ? 'active' : ''}" data-filter="interview">💬 Entrevistas (${interviews.length})</button>
+        <button class="filter-pill ${currentFilter === 'trend' ? 'active' : ''}" data-filter="trend">🔭 Tendências (${trends.length})</button>
+      </div>
+    </div>
+    ${items.length > 0 ? `
+      <div class="flex justify-end mb-4"><button class="btn btn-ghost btn-sm" id="lib-export">📥 Exportar tudo (JSON)</button></div>
+      <div class="library-grid stagger-children">${items.map(item => renderCard(item)).join('')}</div>
+    ` : `
+      <div class="empty-state">
+        <div class="empty-state-icon">📚</div>
+        <div class="empty-state-title">${searchQuery ? 'Nenhum resultado encontrado' : 'Biblioteca vazia'}</div>
+        <div class="empty-state-text">${searchQuery ? 'Tente buscar com outros termos.' : 'Crie personas, conduza entrevistas ou explore tendências para preencher sua biblioteca.'}</div>
+      </div>
+    `}
+  </div>`;
+
+  // Wire events
+  container.querySelectorAll('.filter-pill').forEach(btn => {
+    btn.addEventListener('click', () => { currentFilter = btn.dataset.filter; updateLibrary(container); });
+  });
+  container.querySelector('#lib-search')?.addEventListener('input', (e) => { searchQuery = e.target.value; updateLibrary(container); });
+  container.querySelector('#lib-export')?.addEventListener('click', () => {
+    exportJSON({ personas, interviews, trends, exportedAt: new Date().toISOString() }, 'personacraft-library');
+    showToast('Biblioteca exportada!', 'success');
+  });
+  container.querySelectorAll('.lib-delete').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const { type, id } = btn.dataset;
+      if (type === 'persona') store.deletePersona(id);
+      else if (type === 'interview') store.deleteInterview(id);
+      else if (type === 'trend') store.deleteTrendStudy(id);
+      showToast('Item removido', 'info');
+      updateLibrary(container);
+    });
+  });
+  container.querySelectorAll('.lib-card-click').forEach(card => {
+    card.addEventListener('click', () => {
+      const { type, id } = card.dataset;
+      const s = store.get();
+
+      if (type === 'persona') {
+        const item = s.personas.find(p => p.id === id);
+        if (item) {
+          store.set({ currentPersona: item });
+          location.hash = '/persona';
+        }
+      } else if (type === 'interview') {
+        const item = s.interviews.find(i => i.id === id);
+        if (item) {
+          store.set({ currentInterview: item, currentPersona: item.persona });
+          location.hash = '/interview';
+        }
+      } else if (type === 'trend') {
+        const item = s.trends.find(t => t.id === id);
+        if (item) {
+          store.set({ currentTrend: item });
+          location.hash = '/trends';
+        }
+      }
+    });
+  container.querySelectorAll('.lib-export-md').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const { type, id } = btn.dataset;
+      exportItemAsMarkdown(type, id);
+    });
+  });
+}
+
+function exportItemAsMarkdown(type, id) {
+  const s = store.get();
+  let item, title = 'export', md = '';
+
+  if (type === 'persona') {
+    item = s.personas.find(p => p.id === id);
+    if (!item) return;
+    title = `persona-${item.name.toLowerCase().replace(/\s+/g, '-')}`;
+    md = `# Persona: ${item.name}\n\n**Profissão:** ${item.profession}\n**Idade:** ${item.age}\n**Localização:** ${item.location}\n\n> "${item.quote}"\n\n### Perfil OCEAN\n- Abertura: ${item.ocean?.openness}%\n- Conscienciosidade: ${item.ocean?.conscientiousness}%\n- Extroversão: ${item.ocean?.extraversion}%\n- Amabilidade: ${item.ocean?.agreeableness}%\n- Neuroticismo: ${item.ocean?.neuroticism}%\n\n### Micro-Jornada\n${item.microJourney || 'N/A'}`;
+  } else if (type === 'interview') {
+    item = s.interviews.find(i => i.id === id);
+    if (!item) return;
+    title = `entrevista-${item.persona?.name.toLowerCase().replace(/\s+/g, '-')}`;
+    md = `# Relatório de Entrevista Sintética\n\n**Persona:** ${item.persona?.name}\n**Data:** ${formatDate(item.savedAt)}\n\n${item.reportText}`;
+  } else if (type === 'trend') {
+    item = s.trends.find(t => t.id === id);
+    if (!item) return;
+    title = `tendencia-${item.hypothesis.substring(0, 30).toLowerCase().replace(/\s+/g, '-')}`;
+    md = `# Especulação de Tendências\n\n**Hipótese:** ${item.hypothesis}\n**Domínio:** ${item.domain}\n**Data:** ${formatDate(item.savedAt)}\n\n${item.reportText}`;
+  }
+
+  if (md) {
+    exportMarkdown(md, title);
+    showToast('Download iniciado!', 'success');
+  }
+}
+
+function renderCard(item) {
+  const cfg = {
+    persona: { icon: item.emoji || '👤', avatarClass: 'persona', color: 'violet' },
+    interview: { icon: '💬', avatarClass: 'interview', color: 'amber' },
+    trend: { icon: '🔭', avatarClass: 'trend', color: 'teal' },
+  };
+  const c = cfg[item._type] || cfg.persona;
+  const title = item.name || item.hypothesis || 'Sem título';
+  const subtitle = item.profession || item.domain || '';
+  const quote = item.quote || item.hypothesis || '';
+  const typeBadge = { persona: 'Persona', interview: 'Entrevista', trend: 'Tendência' }[item._type];
+
+  return `<div class="library-card lib-card-click" data-type="${item._type}" data-id="${item.id}">
+    <div class="library-card-header">
+      <div class="library-card-avatar ${c.avatarClass}">${c.icon}</div>
+      <div><div class="library-card-title">${title}</div><div class="library-card-meta">${subtitle}</div></div>
+    </div>
+    ${quote ? `<div class="library-card-quote">"${quote}"</div>` : ''}
+    <div class="library-card-footer">
+      <div><span class="badge badge-${c.color}">${typeBadge}</span> <span class="library-card-date">${formatDate(item.savedAt)}</span></div>
+      <div class="library-card-actions">
+        <button class="lib-export-md icon-btn" data-type="${item._type}" data-id="${item.id}" title="Baixar .MD">📄</button>
+        <button class="lib-delete delete-btn" data-type="${item._type}" data-id="${item.id}" title="Excluir">🗑</button>
+      </div>
+    </div>
+  </div>`;
+}

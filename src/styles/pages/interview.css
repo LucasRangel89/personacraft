@@ -1,0 +1,215 @@
+/* ═══════════════════════════════════════════
+   PersonaCraft — Interview Page
+   ═══════════════════════════════════════════ */
+
+/* ── Chat Context Bar ── */
+.chat-context {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 13px 15px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  margin-bottom: var(--space-4);
+}
+
+.chat-context-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--violet-dim);
+  border: 1.5px solid rgba(139, 92, 246, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.chat-context-info {
+  flex: 1;
+}
+
+.chat-context-name {
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.chat-context-role {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.chat-status {
+  font-size: var(--text-xs);
+  color: var(--success);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.chat-status::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--success);
+  flex-shrink: 0;
+  animation: pulse-ring 2s ease-out infinite;
+}
+
+/* ── Chat Messages ── */
+.chat-messages {
+  min-height: 300px;
+  max-height: 450px;
+  overflow-y: auto;
+  padding: var(--space-1) 0;
+  margin-bottom: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  scroll-behavior: smooth;
+}
+
+.msg {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  animation: fade-up 0.3s var(--ease-out) both;
+}
+
+.msg-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.msg-user .msg-avatar {
+  background: var(--amber-dim);
+  border: 1px solid rgba(245, 158, 11, 0.25);
+}
+
+.msg-persona .msg-avatar {
+  background: var(--violet-dim);
+  border: 1px solid rgba(139, 92, 246, 0.25);
+}
+
+.msg-bubble {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  max-width: calc(100% - 48px);
+}
+
+.msg-user .msg-bubble {
+  background: var(--amber-dim);
+  border-color: rgba(245, 158, 11, 0.15);
+}
+
+.msg-name {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.msg-user .msg-name {
+  color: rgba(245, 158, 11, 0.6);
+}
+
+.msg-persona .msg-name {
+  color: rgba(139, 92, 246, 0.6);
+}
+
+/* ── Chat Input ── */
+.chat-input-row {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-end;
+}
+
+.chat-input-row textarea {
+  flex: 1;
+  min-height: 50px;
+  max-height: 120px;
+}
+
+.chat-hint {
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+  margin-top: var(--space-2);
+}
+
+/* ── Suggested Questions ── */
+.suggested-questions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.suggested-q {
+  font-size: var(--text-xs);
+  padding: 6px 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-full);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all var(--duration-fast) var(--ease-out);
+}
+
+.suggested-q:hover {
+  border-color: var(--amber-500);
+  color: var(--amber-400);
+  background: var(--amber-dim);
+}
+
+/* ── Question Counter ── */
+.question-counter {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+  padding: var(--space-2) 0;
+}
+
+.question-counter .count {
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.question-counter .recommendation {
+  color: var(--amber-400);
+}
+
+/* ── Report ── */
+.report-section {
+  margin-bottom: var(--space-6);
+}
+
+.report-section h3 {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  margin-bottom: var(--space-3);
+}
+
+.report-text {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  line-height: 1.8;
+  margin-bottom: var(--space-2);
+}

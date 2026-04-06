@@ -1,0 +1,17 @@
+/* ═══════════════════════════════════════════
+   PersonaCraft — CSS Barrel Import
+   ═══════════════════════════════════════════ */
+
+@import './reset.css';
+@import './tokens.css';
+@import './components.css';
+@import './components/wizard.css';
+@import './components/sliders.css';
+@import './layouts.css';
+@import './animations.css';
+@import './theme-light.css';
+@import './pages/dashboard.css';
+@import './pages/persona-generator.css';
+@import './pages/interview.css';
+@import './pages/trend.css';
+@import './pages/library.css';

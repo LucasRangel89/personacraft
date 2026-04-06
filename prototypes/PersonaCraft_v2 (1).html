@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PersonaCraft — Synthetic Research</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#08080A;--surface:#111113;--card:#18181B;--border:rgba(255,255,255,0.08);
+  --amber:#F59E0B;--amber-dim:rgba(245,158,11,0.12);
+  --violet:#8B5CF6;--violet-dim:rgba(139,92,246,0.1);
+  --teal:#14B8A6;--teal-dim:rgba(20,184,166,0.1);
+  --text:#FAFAFA;--muted:#71717A;--subtle:#3F3F46;
+  --danger:#EF4444;--success:#10B981;--radius:12px;--radius-sm:8px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:15px;line-height:1.6}
+.grain{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.3;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E")}
+.app{position:relative;z-index:1;max-width:860px;margin:0 auto;padding:24px 20px 80px}
+.header{display:flex;align-items:center;gap:16px;margin-bottom:32px;padding-top:8px;flex-wrap:wrap}
+.logo{font-family:'DM Serif Display',serif;font-size:22px;letter-spacing:-.02em;flex-shrink:0}
+.logo span{color:var(--amber)}
+.mode-tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:3px}
+.mode-tab{font-family:'DM Sans',sans-serif;font-size:12px;font-weight:500;padding:6px 14px;border-radius:6px;border:none;cursor:pointer;background:transparent;color:var(--muted);transition:all .2s;white-space:nowrap}
+.mode-tab.active{background:var(--card);color:var(--text);border:1px solid var(--border)}
+.mode-tab.trend-active{background:var(--teal-dim);color:var(--teal);border:1px solid rgba(20,184,166,.25)}
+.steps{display:flex;align-items:center;margin-bottom:32px}
+.step-item{display:flex;align-items:center;gap:8px;flex:1}
+.step-item:not(:last-child)::after{content:'';flex:1;height:1px;background:var(--border);margin:0 10px}
+.step-dot{width:28px;height:28px;border-radius:50%;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted);flex-shrink:0;transition:all .3s}
+.step-dot.active{border-color:var(--amber);color:var(--amber);background:var(--amber-dim)}
+.step-dot.done{border-color:var(--success);background:rgba(16,185,129,.1);color:var(--success)}
+.step-dot.t-active{border-color:var(--teal);color:var(--teal);background:var(--teal-dim)}
+.step-dot.t-done{border-color:var(--teal);background:rgba(20,184,166,.15);color:var(--teal)}
+.step-label{font-size:12px;color:var(--muted);transition:color .3s;white-space:nowrap}
+.step-label.active{color:var(--text)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:28px}
+.card+.card{margin-top:16px}
+.card-title{font-family:'DM Serif Display',serif;font-size:21px;margin-bottom:6px;letter-spacing:-.01em}
+.card-subtitle{font-size:13px;color:var(--muted);margin-bottom:24px;line-height:1.5}
+label{display:block;font-size:11px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:7px}
+input,textarea,select{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;padding:11px 14px;transition:border-color .2s;outline:none}
+select option{background:var(--card)}
+input:focus,textarea:focus,select:focus{border-color:rgba(245,158,11,.4);box-shadow:0 0 0 3px rgba(245,158,11,.07)}
+textarea{resize:vertical}
+.form-row{margin-bottom:18px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 22px;border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;border:none;cursor:pointer;transition:all .2s}
+.btn-primary{background:var(--amber);color:#000}
+.btn-primary:hover{background:#FBBF24;transform:translateY(-1px)}
+.btn-primary:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn-teal{background:var(--teal);color:#000}
+.btn-teal:hover{background:#2DD4BF;transform:translateY(-1px)}
+.btn-teal:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border)}
+.btn-ghost:hover{border-color:var(--subtle);color:var(--text)}
+.btn-violet{background:var(--violet);color:#fff}
+.btn-violet:hover{background:#7C3AED;transform:translateY(-1px)}
+.api-note{font-size:12px;color:var(--muted);margin-top:6px}
+/* technique checkboxes */
+.technique-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:8px}
+.technique-card{border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px;cursor:pointer;transition:all .2s;user-select:none}
+.technique-card:hover{border-color:var(--subtle)}
+.technique-card.selected{border-color:rgba(20,184,166,.5);background:var(--teal-dim)}
+.technique-card input{display:none}
+.technique-name{font-size:13px;font-weight:500;margin-bottom:4px}
+.technique-desc{font-size:11px;color:var(--muted);line-height:1.4}
+.technique-card.selected .technique-name{color:var(--teal)}
+/* panel cards */
+.panel-grid{display:flex;flex-direction:column;gap:12px}
+.panel-persona-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:16px;transition:border-color .3s}
+.panel-persona-card.running{border-color:rgba(20,184,166,.4)}
+.panel-persona-card.done{border-color:rgba(16,185,129,.3)}
+.panel-persona-card.error{border-color:rgba(239,68,68,.3)}
+.panel-row{display:flex;align-items:flex-start;gap:12px}
+.panel-avatar{width:38px;height:38px;border-radius:50%;background:var(--violet-dim);border:1.5px solid rgba(139,92,246,.2);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.panel-info{flex:1}
+.panel-name{font-size:14px;font-weight:500}
+.panel-role{font-size:12px;color:var(--muted)}
+.panel-status{font-size:11px;margin-top:4px}
+.panel-status.pending{color:var(--muted)}
+.panel-status.running{color:var(--teal)}
+.panel-status.done{color:var(--success)}
+.panel-status.error{color:var(--danger)}
+.archetype-badge{display:inline-block;font-size:10px;padding:2px 8px;border-radius:10px;border:1px solid var(--border);color:var(--muted);margin-left:6px;text-transform:uppercase;letter-spacing:.04em}
+/* transcript accordion */
+.transcript-accordion{margin-top:12px;display:none}
+.panel-persona-card.done .transcript-accordion{display:block}
+.transcript-toggle{font-size:11px;color:var(--teal);cursor:pointer;margin-top:8px;display:inline-flex;align-items:center;gap:4px}
+.transcript-body{display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
+.transcript-body.open{display:block}
+.qa-pair{margin-bottom:12px}
+.qa-q{font-size:12px;color:var(--muted);font-style:italic;margin-bottom:4px;line-height:1.4}
+.qa-a{font-size:13px;color:var(--text);line-height:1.6;padding-left:10px;border-left:2px solid var(--border)}
+/* progress bar */
+.progress-bar{height:3px;background:var(--border);border-radius:2px;margin-bottom:24px;overflow:hidden}
+.progress-fill{height:100%;background:var(--teal);border-radius:2px;transition:width .5s ease}
+/* consensus map */
+.consensus-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:20px}
+.consensus-cell{border-radius:var(--radius-sm);padding:14px}
+.consensus-strong{background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.2)}
+.consensus-friction{background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.2)}
+.consensus-diverge{background:rgba(139,92,246,.08);border:1px solid rgba(139,92,246,.2)}
+.consensus-title{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
+.consensus-strong .consensus-title{color:var(--success)}
+.consensus-friction .consensus-title{color:var(--amber)}
+.consensus-diverge .consensus-title{color:var(--violet)}
+.consensus-item{font-size:12px;color:var(--muted);margin-bottom:5px;line-height:1.4;padding-left:10px;border-left:2px solid var(--border)}
+/* hypothesis cards */
+.hypothesis-card{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--teal);border-radius:var(--radius-sm);padding:14px;margin-bottom:10px}
+.hyp-confidence{display:inline-block;font-size:10px;padding:2px 8px;border-radius:10px;margin-bottom:8px;font-weight:500}
+.hyp-confidence.alta{background:rgba(16,185,129,.15);color:var(--success);border:1px solid rgba(16,185,129,.25)}
+.hyp-confidence.media{background:rgba(245,158,11,.12);color:var(--amber);border:1px solid rgba(245,158,11,.2)}
+.hyp-confidence.baixa{background:rgba(139,92,246,.1);color:var(--violet);border:1px solid rgba(139,92,246,.2)}
+.hyp-text{font-size:14px;color:var(--text);line-height:1.6;margin-bottom:6px}
+.hyp-signal{font-size:12px;color:var(--muted);font-style:italic}
+/* existing styles */
+.persona-header{display:flex;gap:20px;align-items:flex-start;margin-bottom:24px}
+.persona-avatar{width:70px;height:70px;border-radius:50%;background:var(--violet-dim);border:2px solid rgba(139,92,246,.25);display:flex;align-items:center;justify-content:center;font-size:28px;flex-shrink:0}
+.persona-name{font-family:'DM Serif Display',serif;font-size:26px;letter-spacing:-.02em;margin-bottom:4px}
+.persona-meta{font-size:13px;color:var(--muted);margin-bottom:10px}
+.persona-quote{font-family:'DM Serif Display',serif;font-style:italic;font-size:15px;color:var(--amber);line-height:1.5;border-left:2px solid var(--amber);padding-left:14px;margin:16px 0}
+.persona-bio{font-size:14px;color:var(--muted);line-height:1.7;margin-bottom:22px}
+.persona-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:22px}
+.persona-section h4{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:10px}
+.tag-list{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:12px;padding:3px 10px;border-radius:20px;border:1px solid var(--border);color:var(--muted)}
+.tag-pain{border-color:rgba(239,68,68,.3);color:#FCA5A5;background:rgba(239,68,68,.06)}
+.tag-goal{border-color:rgba(16,185,129,.3);color:#6EE7B7;background:rgba(16,185,129,.06)}
+.ocean-section{margin-bottom:22px}
+.ocean-section h4{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:14px}
+.ocean-bars{display:flex;flex-direction:column;gap:9px}
+.ocean-bar-row{display:grid;grid-template-columns:24px 1fr 30px;align-items:center;gap:10px}
+.ocean-label{font-size:11px;font-weight:500;color:var(--violet);text-transform:uppercase}
+.ocean-track{height:5px;background:var(--surface);border-radius:3px;overflow:hidden}
+.ocean-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--violet),var(--amber));transition:width 1.2s cubic-bezier(.22,1,.36,1)}
+.ocean-value{font-size:12px;color:var(--muted);text-align:right}
+.journey{display:flex;overflow-x:auto;margin-top:8px}
+.journey-stage{flex:1;min-width:100px;padding:10px 12px;border:1px solid var(--border);background:var(--surface)}
+.journey-stage:first-child{border-radius:var(--radius-sm) 0 0 var(--radius-sm)}
+.journey-stage:last-child{border-radius:0 var(--radius-sm) var(--radius-sm) 0}
+.journey-stage:not(:first-child){border-left:none}
+.journey-stage-name{font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:.06em;color:var(--amber);margin-bottom:5px}
+.journey-stage-action{font-size:12px;color:var(--text);margin-bottom:4px;line-height:1.4}
+.journey-stage-emotion{font-size:11px;color:var(--muted);font-style:italic}
+.jtbd-box{background:var(--violet-dim);border:1px solid rgba(139,92,246,.18);border-radius:var(--radius-sm);padding:13px 15px;font-size:14px;color:var(--text);line-height:1.6}
+.literacy-badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:3px 10px;border-radius:20px;background:var(--amber-dim);border:1px solid rgba(245,158,11,.25);color:var(--amber)}
+.chat-context{display:flex;align-items:center;gap:12px;padding:13px 15px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);margin-bottom:16px}
+.chat-context-avatar{width:36px;height:36px;border-radius:50%;background:var(--violet-dim);border:1.5px solid rgba(139,92,246,.25);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.chat-context-info{flex:1}
+.chat-context-name{font-size:14px;font-weight:500}
+.chat-context-role{font-size:12px;color:var(--muted)}
+.chat-status{font-size:11px;color:var(--success);display:flex;align-items:center;gap:5px}
+.chat-status::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--success);flex-shrink:0}
+.chat-messages{min-height:280px;max-height:420px;overflow-y:auto;padding:4px 0;margin-bottom:14px;display:flex;flex-direction:column;gap:14px;scroll-behavior:smooth}
+.msg{display:flex;gap:10px;align-items:flex-start}
+.msg-avatar{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;margin-top:2px}
+.msg-user .msg-avatar{background:var(--amber-dim);border:1px solid rgba(245,158,11,.25)}
+.msg-persona .msg-avatar{background:var(--violet-dim);border:1px solid rgba(139,92,246,.25)}
+.msg-bubble{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 13px;font-size:14px;line-height:1.6;max-width:calc(100% - 44px)}
+.msg-user .msg-bubble{background:var(--amber-dim);border-color:rgba(245,158,11,.18)}
+.msg-name{font-size:10px;font-weight:500;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.05em}
+.msg-user .msg-name{color:rgba(245,158,11,.6)}
+.msg-persona .msg-name{color:rgba(139,92,246,.6)}
+.chat-input-row{display:flex;gap:10px;align-items:flex-end}
+.chat-input-row textarea{flex:1;min-height:50px;max-height:110px}
+.chat-hint{font-size:12px;color:var(--muted);margin-top:8px}
+.report-section{margin-bottom:22px}
+.report-section h3{font-family:'DM Serif Display',serif;font-size:17px;margin-bottom:10px}
+.report-text{font-size:14px;color:var(--muted);line-height:1.8;margin-bottom:8px}
+.insight-card{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--amber);border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:8px;font-size:14px;line-height:1.6;color:var(--muted)}
+.screen{display:none}
+.screen.active{display:block}
+.loading{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;gap:16px;color:var(--muted)}
+.spinner{width:30px;height:30px;border:2px solid var(--border);border-top-color:var(--amber);border-radius:50%;animation:spin .8s linear infinite}
+.spinner.teal{border-top-color:var(--teal)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{font-size:14px;animation:pulse 1.5s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.4}50%{opacity:1}}
+.typing-dots{display:inline-flex;gap:3px;align-items:center;padding:6px 0}
+.typing-dots span{width:5px;height:5px;background:var(--muted);border-radius:50%;animation:dot-b 1.2s infinite}
+.typing-dots span:nth-child(2){animation-delay:.2s}
+.typing-dots span:nth-child(3){animation-delay:.4s}
+@keyframes dot-b{0%,80%,100%{transform:scale(.6);opacity:.4}40%{transform:scale(1);opacity:1}}
+.error-msg{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.25);border-radius:var(--radius-sm);padding:12px 14px;font-size:13px;color:#FCA5A5;margin-top:12px}
+.divider{height:1px;background:var(--border);margin:22px 0}
+.flex{display:flex}.gap-10{gap:10px}.justify-end{justify-content:flex-end}.justify-between{justify-content:space-between}
+.mt-16{margin-top:16px}.mt-24{margin-top:24px}
+.warn-banner{padding:9px 13px;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.2);border-radius:6px;font-size:12px;color:var(--amber);margin-bottom:22px;line-height:1.5}
+.teal-banner{padding:9px 13px;background:rgba(20,184,166,.08);border:1px solid rgba(20,184,166,.2);border-radius:6px;font-size:12px;color:var(--teal);margin-bottom:22px;line-height:1.5}
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--subtle);border-radius:3px}
+/* ── Provider config ── */
+.provider-bar{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px 18px;margin-bottom:28px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.provider-label{font-size:11px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;white-space:nowrap;flex-shrink:0}
+.provider-pills{display:flex;gap:6px;flex-shrink:0}
+.provider-pill{font-size:12px;font-weight:500;padding:5px 12px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;transition:all .2s;white-space:nowrap}
+.provider-pill:hover{border-color:var(--subtle);color:var(--text)}
+.provider-pill.active-anthropic{border-color:rgba(245,158,11,.5);background:var(--amber-dim);color:var(--amber)}
+.provider-pill.active-openai{border-color:rgba(16,185,129,.4);background:rgba(16,185,129,.1);color:#6EE7B7}
+.provider-pill.active-gemini{border-color:rgba(96,165,250,.4);background:rgba(96,165,250,.08);color:#93C5FD}
+.provider-model-select{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:'DM Sans',sans-serif;font-size:12px;padding:5px 10px;outline:none;flex-shrink:0;min-width:0}
+.provider-key-wrap{flex:1;min-width:180px;position:relative}
+.provider-key-wrap input{font-size:12px;padding:6px 10px;height:32px}
+.provider-status{font-size:11px;white-space:nowrap;flex-shrink:0}
+.provider-status.ok{color:var(--success)}
+.provider-status.empty{color:var(--muted)}
+.key-where{font-size:11px;color:var(--muted);margin-top:4px;line-height:1.4}
+@media(max-width:640px){
+  .form-grid,.persona-grid,.consensus-grid,.technique-grid{grid-template-columns:1fr}
+  .step-label{display:none}
+  .provider-bar{gap:10px}
+}
+</style>
+</head>
+<body>
+<div class="grain"></div>
+<div class="app">
+
+<header class="header">
+  <div class="logo">Persona<span>Craft</span></div>
+  <div class="mode-tabs">
+    <button class="mode-tab active" id="tab-interview" onclick="setMode('interview')">Entrevista</button>
+    <button class="mode-tab" id="tab-trend" onclick="setMode('trend')">Especulação de Tendências</button>
+  </div>
+</header>
+
+<!-- ── Shared provider config ── -->
+<div class="provider-bar">
+  <span class="provider-label">Provedor de IA</span>
+  <div class="provider-pills">
+    <button class="provider-pill active-anthropic" id="pill-anthropic" onclick="setProvider('anthropic')">Claude</button>
+    <button class="provider-pill" id="pill-openai" onclick="setProvider('openai')">OpenAI</button>
+    <button class="provider-pill" id="pill-gemini" onclick="setProvider('gemini')">Gemini</button>
+  </div>
+  <select id="modelSelect" class="provider-model-select" onchange="currentModel=this.value">
+    <option value="claude-sonnet-4-6">claude-sonnet-4-6</option>
+    <option value="claude-opus-4-6">claude-opus-4-6</option>
+    <option value="claude-haiku-4-5-20251001">claude-haiku-4-5</option>
+  </select>
+  <div class="provider-key-wrap">
+    <input type="password" id="sharedApiKey" placeholder="Cole sua API key aqui..." autocomplete="off" oninput="onKeyInput(this.value)">
+  </div>
+  <span class="provider-status empty" id="providerStatus">🔑 Sem chave</span>
+</div>
+<p class="key-where" id="keyWhereHint" style="margin-top:-18px;margin-bottom:20px;padding:0 4px">
+  Obtenha em: <a href="https://console.anthropic.com" target="_blank" id="keyLink" style="color:var(--amber)">console.anthropic.com</a> · 🔒 Usada só localmente, nunca enviada a terceiros.
+</p>
+
+<!-- ══════════════════════════════════════════
+     MODO ENTREVISTA
+══════════════════════════════════════════ -->
+<div id="mode-interview">
+  <nav class="steps">
+    <div class="step-item"><div class="step-dot active" id="dot-1">1</div><span class="step-label active" id="lbl-1">Configuração</span></div>
+    <div class="step-item"><div class="step-dot" id="dot-2">2</div><span class="step-label" id="lbl-2">Persona</span></div>
+    <div class="step-item"><div class="step-dot" id="dot-3">3</div><span class="step-label" id="lbl-3">Entrevista</span></div>
+    <div class="step-item" style="flex:initial"><div class="step-dot" id="dot-4">4</div><span class="step-label" id="lbl-4">Relatório</span></div>
+  </nav>
+
+  <!-- Screen 1: Setup -->
+  <div class="screen active" id="screen-1">
+    <div class="card">
+      <div class="card-title">Configure seu estudo sintético</div>
+      <div class="card-subtitle">Defina o perfil do usuário-alvo e o objetivo da pesquisa. A IA vai gerar uma persona entrevistável com personalidade realista baseada no modelo OCEAN (Big Five).</div>
+
+      <div class="form-grid">
+        <div class="form-row">
+          <label>Perfil do usuário-alvo</label>
+          <textarea id="targetUser" placeholder="Ex: gerente de RH em empresa de médio porte, 35-45 anos, Brasil, usa pouca tecnologia" rows="3"></textarea>
+        </div>
+        <div class="form-row">
+          <label>Objetivo da pesquisa</label>
+          <textarea id="researchGoal" placeholder="Ex: entender como esta pessoa decide adotar uma nova ferramenta de recrutamento e quais são suas dores" rows="3"></textarea>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>Contexto adicional (opcional)</label>
+        <input type="text" id="extraContext" placeholder="Ex: produto B2B SaaS, foco em onboarding, mercado brasileiro">
+      </div>
+      <div id="setupError" class="error-msg" style="display:none"></div>
+      <div class="mt-24 flex justify-end"><button class="btn btn-primary" onclick="generatePersona()">Gerar persona sintética →</button></div>
+    </div>
+  </div>
+
+  <!-- Screen 2: Persona -->
+  <div class="screen" id="screen-2">
+    <div id="loadingPersona" class="loading"><div class="spinner"></div><div class="loading-text">Sintetizando perfil comportamental...</div></div>
+    <div id="personaContent" style="display:none">
+      <div class="card" id="personaCard"></div>
+      <div class="mt-24 flex gap-10 justify-end">
+        <button class="btn btn-ghost" onclick="goToScreen(1)">← Refazer</button>
+        <button class="btn btn-violet" onclick="startInterview()">Iniciar entrevista →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Screen 3: Interview -->
+  <div class="screen" id="screen-3">
+    <div class="card">
+      <div id="chatContextBar" class="chat-context"></div>
+      <div class="chat-messages" id="chatMessages"></div>
+      <div class="chat-input-row">
+        <textarea id="chatInput" placeholder="Digite sua pergunta de pesquisa..." rows="2" onkeydown="handleChatKey(event)"></textarea>
+        <button class="btn btn-primary" onclick="sendMessage()" id="sendBtn" style="padding:11px 18px">→</button>
+      </div>
+      <div class="chat-hint">Enter para enviar · Shift+Enter para nova linha</div>
+    </div>
+    <div class="mt-24 flex gap-10 justify-end">
+      <button class="btn btn-ghost" onclick="goToScreen(2)">← Ver persona</button>
+      <button class="btn btn-primary" onclick="generateReport()">Gerar relatório →</button>
+    </div>
+  </div>
+
+  <!-- Screen 4: Report -->
+  <div class="screen" id="screen-4">
+    <div id="loadingReport" class="loading"><div class="spinner"></div><div class="loading-text">Sintetizando insights...</div></div>
+    <div id="reportContent" style="display:none">
+      <div class="card" id="reportCard"></div>
+      <div class="mt-24 flex gap-10 justify-end">
+        <button class="btn btn-ghost" onclick="goToScreen(3)">← Continuar entrevistando</button>
+        <button class="btn btn-ghost" onclick="copyText(reportText)">Copiar</button>
+        <button class="btn btn-primary" onclick="newStudy()">Novo estudo →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     MODO TENDÊNCIAS
+══════════════════════════════════════════ -->
+<div id="mode-trend" style="display:none">
+  <nav class="steps">
+    <div class="step-item"><div class="step-dot t-active" id="tdot-1">1</div><span class="step-label active" id="tlbl-1">Tendência</span></div>
+    <div class="step-item"><div class="step-dot" id="tdot-2">2</div><span class="step-label" id="tlbl-2">Painel</span></div>
+    <div class="step-item"><div class="step-dot" id="tdot-3">3</div><span class="step-label" id="tlbl-3">Entrevistas</span></div>
+    <div class="step-item" style="flex:initial"><div class="step-dot" id="tdot-4">4</div><span class="step-label" id="tlbl-4">Mapa</span></div>
+  </nav>
+
+  <!-- Screen T1: Trend Setup -->
+  <div class="screen active" id="screen-t1">
+    <div class="card">
+      <div class="card-title">Configure seu estudo de tendências</div>
+      <div class="card-subtitle">Defina a tendência que você quer especular. Um painel de 5 personas sintéticas com perfis distintos será gerado automaticamente e entrevistado com as técnicas selecionadas.</div>
+
+
+
+      <div class="form-row">
+        <label>Hipótese de tendência</label>
+        <textarea id="trendHypothesis" placeholder="Ex: assistentes de IA integrados em todos os apps de trabalho serão o padrão para trabalhadores de escritório no Brasil" rows="2"></textarea>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-row">
+          <label>Domínio / contexto</label>
+          <input type="text" id="trendDomain" placeholder="Ex: ferramentas de trabalho, saúde, mobilidade urbana, educação">
+        </div>
+        <div class="form-row">
+          <label>Ano futuro (para deslocamento temporal)</label>
+          <input type="number" id="trendYear" value="2028" min="2025" max="2040">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <label>Técnicas de interrogação</label>
+        <div class="technique-grid">
+          <label class="technique-card selected" id="tc-temporal">
+            <input type="checkbox" id="tech-temporal" checked>
+            <div class="technique-name">Deslocamento temporal</div>
+            <div class="technique-desc">É [ANO FUTURO]. Como mudou a sua vida com essa tendência?</div>
+          </label>
+          <label class="technique-card selected" id="tc-friction">
+            <input type="checkbox" id="tech-friction" checked>
+            <div class="technique-name">Arqueologia de fricção</div>
+            <div class="technique-desc">O que te impediria de adotar? Qual seria o gatilho real?</div>
+          </label>
+          <label class="technique-card selected" id="tc-adjacent">
+            <input type="checkbox" id="tech-adjacent" checked>
+            <div class="technique-name">Possível adjacente</div>
+            <div class="technique-desc">O que precisaria ser verdade para você adotar isso?</div>
+          </label>
+        </div>
+      </div>
+
+      <div id="tSetupError" class="error-msg" style="display:none"></div>
+      <div class="mt-24 flex justify-end"><button class="btn btn-teal" onclick="startTrendStudy()">Gerar painel sintético →</button></div>
+    </div>
+  </div>
+
+  <!-- Screen T2: Panel Generation -->
+  <div class="screen" id="screen-t2">
+    <div class="card">
+      <div class="card-title">Gerando painel de personas</div>
+      <div class="card-subtitle">5 perfis com arquétipos de adoção distintos estão sendo criados para cobrir o espectro completo de reações à tendência.</div>
+      <div id="panelGenerateStatus" class="loading"><div class="spinner teal"></div><div class="loading-text">Sintetizando 5 perfis distintos...</div></div>
+      <div id="panelGrid" class="panel-grid" style="display:none"></div>
+      <div id="panelError" class="error-msg" style="display:none"></div>
+    </div>
+    <div class="mt-24 flex gap-10 justify-end" id="panelActions" style="display:none">
+      <button class="btn btn-ghost" onclick="goToTrendScreen(1)">← Reconfigurar</button>
+      <button class="btn btn-teal" onclick="runPanelInterviews()">Iniciar entrevistas automáticas →</button>
+    </div>
+  </div>
+
+  <!-- Screen T3: Running Interviews -->
+  <div class="screen" id="screen-t3">
+    <div class="card">
+      <div class="card-title">Entrevistando o painel</div>
+      <div class="card-subtitle" id="t3Subtitle">As personas estão sendo entrevistadas automaticamente. Clique em qualquer card para ver a transcrição.</div>
+      <div class="progress-bar"><div class="progress-fill" id="interviewProgress" style="width:0%"></div></div>
+      <div class="panel-grid" id="interviewPanelGrid"></div>
+    </div>
+    <div class="mt-24 flex gap-10 justify-end" id="t3Actions" style="display:none">
+      <button class="btn btn-ghost" onclick="goToTrendScreen(2)">← Ver painel</button>
+      <button class="btn btn-teal" onclick="generateTrendReport()">Gerar mapa de tendências →</button>
+    </div>
+  </div>
+
+  <!-- Screen T4: Trend Report -->
+  <div class="screen" id="screen-t4">
+    <div id="loadingTrendReport" class="loading"><div class="spinner teal"></div><div class="loading-text">Mapeando consensos e linhas de fratura...</div></div>
+    <div id="trendReportContent" style="display:none">
+      <div class="card" id="trendReportCard"></div>
+      <div class="mt-24 flex gap-10 justify-end">
+        <button class="btn btn-ghost" onclick="goToTrendScreen(3)">← Ver entrevistas</button>
+        <button class="btn btn-ghost" onclick="copyText(trendReportText)">Copiar relatório</button>
+        <button class="btn btn-teal" onclick="newTrendStudy()">Novo estudo →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- .app -->
+<script>
+/* ══ SHARED STATE ══ */
+let currentMode = 'interview';
+let currentProvider = 'anthropic';
+let currentModel = 'claude-sonnet-4-6';
+
+/* ══ PROVIDER CONFIG ══ */
+const PROVIDERS = {
+  anthropic: {
+    label: 'Claude',
+    pill: 'active-anthropic',
+    link: 'https://console.anthropic.com',
+    linkLabel: 'console.anthropic.com',
+    placeholder: 'sk-ant-api03-...',
+    models: [
+      {v:'claude-sonnet-4-6', l:'claude-sonnet-4-6'},
+      {v:'claude-opus-4-6', l:'claude-opus-4-6'},
+      {v:'claude-haiku-4-5-20251001', l:'claude-haiku-4-5'}
+    ]
+  },
+  openai: {
+    label: 'OpenAI',
+    pill: 'active-openai',
+    link: 'https://platform.openai.com/api-keys',
+    linkLabel: 'platform.openai.com/api-keys',
+    placeholder: 'sk-proj-...',
+    models: [
+      {v:'gpt-4o', l:'gpt-4o'},
+      {v:'gpt-4o-mini', l:'gpt-4o-mini'},
+      {v:'gpt-4-turbo', l:'gpt-4-turbo'}
+    ]
+  },
+  gemini: {
+    label: 'Gemini',
+    pill: 'active-gemini',
+    link: 'https://aistudio.google.com/apikey',
+    linkLabel: 'aistudio.google.com/apikey',
+    placeholder: 'AIza...',
+    models: [
+      {v:'gemini-2.0-flash', l:'gemini-2.0-flash'},
+      {v:'gemini-1.5-pro', l:'gemini-1.5-pro'},
+      {v:'gemini-1.5-flash', l:'gemini-1.5-flash'}
+    ]
+  }
+};
+
+function setProvider(p) {
+  currentProvider = p;
+  const cfg = PROVIDERS[p];
+  // pills
+  Object.keys(PROVIDERS).forEach(k => {
+    document.getElementById('pill-'+k).className = 'provider-pill' + (k===p?' '+cfg.pill:'');
+  });
+  // rebuild model select
+  const sel = document.getElementById('modelSelect');
+  sel.innerHTML = cfg.models.map(m=>`<option value="${m.v}">${m.l}</option>`).join('');
+  currentModel = cfg.models[0].v;
+  // update key placeholder
+  document.getElementById('sharedApiKey').placeholder = cfg.placeholder;
+  // update hint link
+  document.getElementById('keyLink').href = cfg.link;
+  document.getElementById('keyLink').textContent = cfg.linkLabel;
+  // re-check key status
+  onKeyInput(document.getElementById('sharedApiKey').value);
+}
+
+function onKeyInput(val) {
+  const ok = val.trim().length > 10;
+  const st = document.getElementById('providerStatus');
+  st.textContent = ok ? '✓ Chave configurada' : '🔑 Sem chave';
+  st.className = 'provider-status ' + (ok?'ok':'empty');
+}
+
+function getKey() {
+  const k = document.getElementById('sharedApiKey').value.trim();
+  if (!k) throw new Error('Configure a chave da API no topo da página.');
+  return k;
+}
+
+/* ══ INTERVIEW STATE ══ */
+let currentPersona = null;
+let conversationHistory = [];
+let reportText = '';
+
+/* ══ TREND STATE ══ */
+let trendConfig = {};
+let trendPanel = [];
+let trendTranscripts = [];
+let trendReportText = '';
+
+/* ══ MODE SWITCHING ══ */
+function setMode(mode) {
+  currentMode = mode;
+  document.getElementById('mode-interview').style.display = mode === 'interview' ? 'block' : 'none';
+  document.getElementById('mode-trend').style.display = mode === 'trend' ? 'block' : 'none';
+  document.getElementById('tab-interview').className = mode === 'interview' ? 'mode-tab active' : 'mode-tab';
+  document.getElementById('tab-trend').className = mode === 'trend' ? 'mode-tab trend-active' : 'mode-tab';
+}
+
+/* ══ TECHNIQUE CARD TOGGLE ══ */
+['temporal','friction','adjacent'].forEach(t => {
+  document.getElementById('tc-'+t).addEventListener('click', function() {
+    const cb = document.getElementById('tech-'+t);
+    cb.checked = !cb.checked;
+    this.classList.toggle('selected', cb.checked);
+  });
+});
+
+/* ══ MULTI-PROVIDER AI CALL ══ */
+async function callAI(system, messages, maxTokens=2200) {
+  const key = getKey();
+  const model = currentModel || document.getElementById('modelSelect').value;
+
+  if (currentProvider === 'anthropic') {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': key,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({ model, max_tokens: maxTokens, system, messages })
+    });
+    if (!res.ok) { const e=await res.json().catch(()=>({})); throw new Error(e.error?.message||`Erro ${res.status}`); }
+    return (await res.json()).content[0].text;
+  }
+
+  if (currentProvider === 'openai') {
+    const res = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}` },
+      body: JSON.stringify({
+        model,
+        max_tokens: maxTokens,
+        messages: [{ role: 'system', content: system }, ...messages]
+      })
+    });
+    if (!res.ok) { const e=await res.json().catch(()=>({})); throw new Error(e.error?.message||`Erro ${res.status}`); }
+    return (await res.json()).choices[0].message.content;
+  }
+
+  if (currentProvider === 'gemini') {
+    const geminiMsgs = messages.map(m => ({
+      role: m.role === 'assistant' ? 'model' : 'user',
+      parts: [{ text: m.content }]
+    }));
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: system }] },
+          contents: geminiMsgs,
+          generationConfig: { maxOutputTokens: maxTokens }
+        })
+      }
+    );
+    if (!res.ok) { const e=await res.json().catch(()=>({})); throw new Error(e.error?.message||`Erro ${res.status}`); }
+    const data = await res.json();
+    return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  }
+
+  throw new Error('Provedor desconhecido: ' + currentProvider);
+}
+
+// Keep callClaude as alias for backward compat
+const callClaude = callAI;
+
+function parseJSON(raw) {
+  return JSON.parse(raw.replace(/```json\n?/g,'').replace(/```\n?/g,'').trim());
+}
+
+/* ══════════════════════════════════
+   INTERVIEW MODE
+══════════════════════════════════ */
+function goToScreen(n) {
+  document.querySelectorAll('#mode-interview .screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-'+n).classList.add('active');
+  for (let i=1;i<=4;i++) {
+    const dot = document.getElementById('dot-'+i);
+    const lbl = document.getElementById('lbl-'+i);
+    dot.classList.remove('active','done');
+    lbl.classList.remove('active');
+    if (i<n) { dot.classList.add('done'); dot.textContent='✓'; }
+    else if (i===n) { dot.classList.add('active'); dot.textContent=i; lbl.classList.add('active'); }
+    else { dot.textContent=i; }
+  }
+  window.scrollTo(0,0);
+}
+
+async function generatePersona() {
+  const targetUser = document.getElementById('targetUser').value.trim();
+  const researchGoal = document.getElementById('researchGoal').value.trim();
+  const extraContext = document.getElementById('extraContext').value.trim();
+  const errEl = document.getElementById('setupError');
+  errEl.style.display='none';
+  try { getKey(); } catch(e) { errEl.textContent=e.message; errEl.style.display='block'; return; }
+  if (!targetUser) { errEl.textContent='Descreva o perfil do usuário-alvo.'; errEl.style.display='block'; return; }
+  if (!researchGoal) { errEl.textContent='Defina o objetivo da pesquisa.'; errEl.style.display='block'; return; }
+  goToScreen(2);
+  document.getElementById('loadingPersona').style.display='flex';
+  document.getElementById('personaContent').style.display='none';
+  try {
+    const raw = await callClaude(PERSONA_SYSTEM, [{role:'user',content:`USUÁRIO-ALVO: ${targetUser}\nOBJETIVO: ${researchGoal}${extraContext?'\nCONTEXTO: '+extraContext:''}\n\nPersona realista, com contradições. Não idealize.`}], 2400);
+    currentPersona = parseJSON(raw);
+    renderPersonaCard(currentPersona);
+    document.getElementById('loadingPersona').style.display='none';
+    document.getElementById('personaContent').style.display='block';
+  } catch(e) {
+    document.getElementById('loadingPersona').style.display='none';
+    document.getElementById('personaContent').innerHTML=`<div class="error-msg">Erro: ${e.message}</div><div class="mt-16 flex justify-end"><button class="btn btn-ghost" onclick="goToScreen(1)">← Voltar</button></div>`;
+    document.getElementById('personaContent').style.display='block';
+  }
+}
+
+function startInterview() {
+  if (!currentPersona) return;
+  conversationHistory = [];
+  document.getElementById('chatContextBar').innerHTML=`
+    <div class="chat-context-avatar">${currentPersona.emoji||'👤'}</div>
+    <div class="chat-context-info">
+      <div class="chat-context-name">${currentPersona.name}</div>
+      <div class="chat-context-role">${currentPersona.profession}</div>
+    </div>
+    <div class="chat-status">Em entrevista</div>`;
+  document.getElementById('chatMessages').innerHTML='';
+  const opening = `Olá! Pode me chamar de ${currentPersona.name.split(' ')[0]}. Pode começar quando quiser.`;
+  addMessage('persona', opening);
+  conversationHistory.push({role:'assistant',content:opening});
+  goToScreen(3);
+  document.getElementById('chatInput').focus();
+}
+
+async function sendMessage() {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if (!text || document.getElementById('sendBtn').disabled) return;
+  input.value='';
+  addMessage('user', text);
+  conversationHistory.push({role:'user',content:text});
+  document.getElementById('sendBtn').disabled=true;
+  const tid = addTyping('chatMessages', currentPersona?.emoji||'👤', currentPersona?.name||'Persona');
+  try {
+    const reply = await callClaude(buildInterviewSystem(currentPersona), conversationHistory, 600);
+    removeTyping(tid);
+    addMessage('persona', reply);
+    conversationHistory.push({role:'assistant',content:reply});
+  } catch(e) { removeTyping(tid); addMessage('persona', `Erro: ${e.message}`); }
+  document.getElementById('sendBtn').disabled=false;
+  input.focus();
+}
+
+function handleChatKey(e) { if (e.key==='Enter'&&!e.shiftKey) { e.preventDefault(); sendMessage(); } }
+
+async function generateReport() {
+  if (conversationHistory.length<2) { alert('Faça ao menos uma pergunta antes de gerar o relatório.'); return; }
+  goToScreen(4);
+  document.getElementById('loadingReport').style.display='flex';
+  document.getElementById('reportContent').style.display='none';
+  const transcript = conversationHistory.map(m=>`${m.role==='user'?'PESQUISADOR':currentPersona.name.split(' ')[0].toUpperCase()}: ${m.content}`).join('\n\n');
+  const sys = `Você é um especialista sênior em UX Research. Analise a transcrição de entrevista sintética.
+PERSONA: ${currentPersona.name}, ${currentPersona.age} anos, ${currentPersona.profession}
+JTBD: ${currentPersona.jtbd}
+INSTRUÇÕES: Identifique APENAS o que emergiu na transcrição. Cite falas concretas. Identifique contradições. Tom analítico, direto.
+Retorne em Markdown:
+## Resumo executivo
+## O que emergiu na entrevista
+## Dores e fricções identificadas
+## Oportunidades de design
+## Hipóteses para validar com usuários reais
+## Alertas: onde o dado sintético pode estar distorcido`;
+  try {
+    const reply = await callClaude(sys, [{role:'user',content:`TRANSCRIÇÃO:\n\n${transcript}`}], 2500);
+    reportText = reply;
+    renderMarkdownReport(reply, 'reportCard', currentPersona.name, 'entrevista');
+    document.getElementById('loadingReport').style.display='none';
+    document.getElementById('reportContent').style.display='block';
+  } catch(e) {
+    document.getElementById('loadingReport').style.display='none';
+    document.getElementById('reportContent').innerHTML=`<div class="error-msg">Erro: ${e.message}</div>`;
+    document.getElementById('reportContent').style.display='block';
+  }
+}
+
+function newStudy() {
+  currentPersona=null; conversationHistory=[]; reportText='';
+  document.getElementById('targetUser').value='';
+  document.getElementById('researchGoal').value='';
+  document.getElementById('extraContext').value='';
+  goToScreen(1);
+}
+
+/* ══════════════════════════════════
+   TREND MODE
+══════════════════════════════════ */
+function goToTrendScreen(n) {
+  document.querySelectorAll('#mode-trend .screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-t'+n).classList.add('active');
+  for (let i=1;i<=4;i++) {
+    const dot = document.getElementById('tdot-'+i);
+    const lbl = document.getElementById('tlbl-'+i);
+    dot.classList.remove('t-active','t-done','active','done');
+    lbl.classList.remove('active');
+    if (i<n) { dot.classList.add('t-done'); dot.textContent='✓'; }
+    else if (i===n) { dot.classList.add('t-active'); dot.textContent=i; lbl.classList.add('active'); }
+    else { dot.textContent=i; }
+  }
+  window.scrollTo(0,0);
+}
+
+async function startTrendStudy() {
+  const hypothesis = document.getElementById('trendHypothesis').value.trim();
+  const domain = document.getElementById('trendDomain').value.trim();
+  const year = parseInt(document.getElementById('trendYear').value);
+  const errEl = document.getElementById('tSetupError');
+  errEl.style.display='none';
+  try { getKey(); } catch(e) { errEl.textContent=e.message; errEl.style.display='block'; return; }
+  if (!hypothesis) { errEl.textContent='Descreva a hipótese de tendência.'; errEl.style.display='block'; return; }
+  if (!domain) { errEl.textContent='Informe o domínio/contexto.'; errEl.style.display='block'; return; }
+  const techs = [];
+  if (document.getElementById('tech-temporal').checked) techs.push('temporal');
+  if (document.getElementById('tech-friction').checked) techs.push('friction');
+  if (document.getElementById('tech-adjacent').checked) techs.push('adjacent');
+  if (!techs.length) { errEl.textContent='Selecione ao menos uma técnica.'; errEl.style.display='block'; return; }
+  trendConfig = { hypothesis, domain, year, techniques: techs };
+  trendPanel = [];
+  trendTranscripts = [];
+  goToTrendScreen(2);
+  document.getElementById('panelGenerateStatus').style.display='flex';
+  document.getElementById('panelGrid').style.display='none';
+  document.getElementById('panelError').style.display='none';
+  document.getElementById('panelActions').style.display='none';
+  try {
+    await generateTrendPanel();
+  } catch(e) {
+    document.getElementById('panelGenerateStatus').style.display='none';
+    document.getElementById('panelError').textContent='Erro: '+e.message;
+    document.getElementById('panelError').style.display='block';
+  }
+}
+
+async function generateTrendPanel() {
+  const sys = `Você é PersonaCraft. Gere um painel de 5 personas sintéticas brasileiras representando arquétipos distintos de adoção de inovação, ajustadas ao contexto fornecido.
+
+ARQUÉTIPOS OBRIGATÓRIOS:
+1. entusiasta — Early adopter: alta abertura (8-10), alta literacia digital, proativo
+2. pragmatico — Mainstream prático: abertura média (5-7), orientado a resultados concretos
+3. conservador — Late majority: baixa abertura (2-4), resistente a mudanças, avesso a risco
+4. cetico — Laggard analógico: abertura muito baixa (1-3), baixa literacia digital, desconfiante de tecnologia
+5. especialista — Especialista de nicho: alta conscienciosidade (8-10), conhecimento profundo do domínio
+
+Retorne SOMENTE um array JSON válido com 5 objetos, um por arquétipo:
+[{
+  "archetype": "entusiasta|pragmatico|conservador|cetico|especialista",
+  "name": "Nome completo brasileiro",
+  "age": número,
+  "profession": "cargo específico alinhado ao domínio",
+  "location": "cidade, estado",
+  "bio": "2 frases sobre o cotidiano com uma tensão humana real",
+  "quote": "Frase em primeira pessoa revelando postura em relação à tendência",
+  "ocean": {"openness":1-10,"conscientiousness":1-10,"extraversion":1-10,"agreeableness":1-10,"neuroticism":1-10},
+  "digital_literacy": "iniciante|intermediário|avançado",
+  "pains": ["dor 1","dor 2"],
+  "emoji": "emoji representativo"
+}]`;
+  const raw = await callClaude(sys, [{role:'user',content:`DOMÍNIO: ${trendConfig.domain}\nTENDÊNCIA: ${trendConfig.hypothesis}\n\nGere 5 personas realistas e distintas para esse contexto.`}], 3000);
+  trendPanel = parseJSON(raw);
+  renderPanelCards();
+}
+
+const ARCHETYPE_LABELS = {
+  entusiasta:  { label:'Early adopter',   color:'rgba(16,185,129,.2)',  text:'#6EE7B7' },
+  pragmatico:  { label:'Pragmático',      color:'rgba(245,158,11,.15)', text:'#FCD34D' },
+  conservador: { label:'Conservador',     color:'rgba(139,92,246,.15)', text:'#C4B5FD' },
+  cetico:      { label:'Cético/Laggard',  color:'rgba(239,68,68,.12)',  text:'#FCA5A5' },
+  especialista:{ label:'Especialista',    color:'rgba(20,184,166,.15)', text:'#5EEAD4' }
+};
+
+function renderPanelCards() {
+  const grid = document.getElementById('panelGrid');
+  grid.innerHTML = trendPanel.map((p,i) => {
+    const at = ARCHETYPE_LABELS[p.archetype] || { label:p.archetype, color:'rgba(113,113,122,.15)', text:'#A1A1AA' };
+    return `<div class="panel-persona-card" id="pcard-${i}">
+      <div class="panel-row">
+        <div class="panel-avatar">${p.emoji||'👤'}</div>
+        <div class="panel-info">
+          <div class="panel-name">${p.name}
+            <span class="archetype-badge" style="background:${at.color};color:${at.text};border-color:${at.color}">${at.label}</span>
+          </div>
+          <div class="panel-role">${p.profession} · ${p.age} anos · ${p.location}</div>
+          <div class="panel-status pending" id="pstatus-${i}">Aguardando entrevista</div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+  document.getElementById('panelGenerateStatus').style.display='none';
+  grid.style.display='flex';
+  document.getElementById('panelActions').style.display='flex';
+}
+
+async function runPanelInterviews() {
+  goToTrendScreen(3);
+  trendTranscripts = [];
+  // Clone panel cards to interview screen
+  const iGrid = document.getElementById('interviewPanelGrid');
+  iGrid.innerHTML = trendPanel.map((p,i) => {
+    const at = ARCHETYPE_LABELS[p.archetype] || { label:p.archetype, color:'rgba(113,113,122,.15)', text:'#A1A1AA' };
+    return `<div class="panel-persona-card" id="icard-${i}">
+      <div class="panel-row">
+        <div class="panel-avatar">${p.emoji||'👤'}</div>
+        <div class="panel-info">
+          <div class="panel-name">${p.name}
+            <span class="archetype-badge" style="background:${at.color};color:${at.text};border-color:${at.color}">${at.label}</span>
+          </div>
+          <div class="panel-role">${p.profession} · ${p.age} anos</div>
+          <div class="panel-status pending" id="istatus-${i}">⏳ Aguardando...</div>
+        </div>
+      </div>
+      <div class="transcript-accordion" id="itrans-${i}"></div>
+    </div>`;
+  }).join('');
+
+  for (let i=0;i<trendPanel.length;i++) {
+    updateCardState(i,'running','💬 Entrevistando...');
+    updateProgress((i/trendPanel.length)*100);
+    try {
+      const transcript = await runSinglePersonaInterview(trendPanel[i], i);
+      trendTranscripts.push({ persona: trendPanel[i], qas: transcript });
+      renderTranscriptInCard(i, trendPanel[i], transcript);
+      updateCardState(i,'done','✓ Entrevista concluída');
+    } catch(e) {
+      updateCardState(i,'error','⚠ Erro: '+e.message);
+      trendTranscripts.push({ persona: trendPanel[i], qas: [], error: e.message });
+    }
+  }
+  updateProgress(100);
+  document.getElementById('t3Subtitle').textContent = 'Todas as entrevistas concluídas. Clique em qualquer card para ver a transcrição.';
+  document.getElementById('t3Actions').style.display='flex';
+}
+
+function updateCardState(i, state, msg) {
+  const card = document.getElementById('icard-'+i);
+  const status = document.getElementById('istatus-'+i);
+  if (!card) return;
+  card.className = 'panel-persona-card ' + state;
+  status.className = 'panel-status ' + state;
+  status.textContent = msg;
+}
+
+function updateProgress(pct) {
+  document.getElementById('interviewProgress').style.width = pct+'%';
+}
+
+function renderTranscriptInCard(i, persona, qas) {
+  const el = document.getElementById('itrans-'+i);
+  if (!el) return;
+  const qasHtml = qas.map(qa=>`
+    <div class="qa-pair">
+      <div class="qa-q">P: ${qa.q}</div>
+      <div class="qa-a">${qa.a}</div>
+    </div>`).join('');
+  el.innerHTML = `
+    <span class="transcript-toggle" onclick="toggleTranscript(${i})">▸ Ver transcrição</span>
+    <div class="transcript-body" id="tbody-${i}">${qasHtml}</div>`;
+}
+
+function toggleTranscript(i) {
+  const body = document.getElementById('tbody-'+i);
+  const toggle = body.previousElementSibling;
+  const open = body.classList.toggle('open');
+  toggle.textContent = (open ? '▾ ' : '▸ ') + 'Ver transcrição';
+}
+
+async function runSinglePersonaInterview(persona, idx) {
+  const { hypothesis, domain, year, techniques } = trendConfig;
+  const currentYear = new Date().getFullYear();
+  const yearsAhead = year - currentYear;
+  const questions = [];
+
+  if (techniques.includes('temporal')) {
+    questions.push(`É ${year}. Você está olhando para trás nos últimos ${yearsAhead} anos sobre "${domain}". O que mudou na prática no seu dia a dia com "${hypothesis.substring(0,60)}..."? O que é concretamente diferente?`);
+    questions.push(`Nessa transição até ${year}, o que te surpreendeu — positiva ou negativamente? Teve algo que você esperava que acontecesse e não aconteceu?`);
+    questions.push(`Hoje em ${year}, o que ainda está faltando ou piorou? Qual é a maior frustração que essa mudança não resolveu?`);
+  }
+  if (techniques.includes('friction')) {
+    questions.push(`Alguém te apresenta hoje a seguinte tendência: "${hypothesis.substring(0,80)}". Qual seria o seu momento de hesitação — o que te faria parar e pensar duas vezes antes de adotar?`);
+    questions.push(`Tem algo na sua rotina atual — no trabalho ou na vida pessoal — que essa mudança ameaçaria ou complicaria para você especificamente?`);
+    questions.push(`Qual seria o gatilho concreto e realista que te faria finalmente adotar isso, mesmo resistindo antes? Não o produto ideal — algo que poderia acontecer de verdade.`);
+  }
+  if (techniques.includes('adjacent')) {
+    questions.push(`Para que "${hypothesis.substring(0,60)}..." fizesse sentido real na sua vida, que problema específico do seu cotidiano ela teria que resolver? Seja concreto — não no abstrato.`);
+    questions.push(`Que tipo de prova, referência ou confiança você precisaria ver antes de adotar? Quem ou o que te convenceria primeiro?`);
+    questions.push(`Se isso existisse hoje, você seria uma das primeiras pessoas a adotar ou esperaria alguém da sua rede usar antes? Por quê?`);
+  }
+
+  const personaSys = buildInterviewSystem(persona) + `\n\nMODO ESPECIAL — ESTUDO DE TENDÊNCIAS:
+Você está sendo entrevistado sobre a seguinte tendência especulativa:
+"${hypothesis}"
+Domínio: ${domain}
+Responda com base na sua personalidade OCEAN e no seu contexto real.
+Seja específico sobre COMO essa tendência afetaria SUA vida, não em abstrato.
+Respostas de 3-5 frases. Mantenha as contradições e fricções reais do seu perfil.`;
+
+  const qas = [];
+  for (const q of questions) {
+    const msgs = [{role:'user',content:q}];
+    const a = await callClaude(personaSys, msgs, 400);
+    qas.push({q, a});
+  }
+  return qas;
+}
+
+async function generateTrendReport() {
+  goToTrendScreen(4);
+  document.getElementById('loadingTrendReport').style.display='flex';
+  document.getElementById('trendReportContent').style.display='none';
+
+  const transcriptText = trendTranscripts.map(t => {
+    const firstName = t.persona.name.split(' ')[0];
+    const at = ARCHETYPE_LABELS[t.persona.archetype];
+    const qasText = (t.qas||[]).map(qa=>`P: ${qa.q}\n${firstName.toUpperCase()}: ${qa.a}`).join('\n\n');
+    return `=== ${t.persona.name} [${at?.label||t.persona.archetype}] — ${t.persona.profession} ===\n${qasText}`;
+  }).join('\n\n---\n\n');
+
+  const sys = `Você é um especialista em foresight estratégico e tendências emergentes.
+Analise as transcrições de um painel de entrevistas sintéticas sobre a tendência: "${trendConfig.hypothesis}"
+Domínio: ${trendConfig.domain} | Horizonte: ${trendConfig.year}
+
+INSTRUÇÕES:
+- Identifique PADRÕES que se repetem entre arquétipos distintos (sinais fortes)
+- Identifique DIVERGÊNCIAS que revelam segmentações emergentes
+- Identifique FRICÇÕES estruturais presentes em múltiplos perfis
+- Declare nível de confiança: alta (3+ personas), média (2 personas), baixa (1 persona)
+- Seja específico — cite falas ou padrões concretos
+
+Retorne em Markdown exatamente com estas seções:
+## Resumo especulativo
+## Mapa de consenso
+## Linhas de fratura
+## Fricções estruturais
+## Condições de mercado necessárias
+## Hipóteses especulativas
+## Onde este método tem pontos cegos`;
+
+  try {
+    const reply = await callClaude(sys, [{role:'user',content:`TRANSCRIÇÕES DO PAINEL:\n\n${transcriptText}`}], 3500);
+    trendReportText = reply;
+    renderTrendReport(reply);
+    document.getElementById('loadingTrendReport').style.display='none';
+    document.getElementById('trendReportContent').style.display='block';
+  } catch(e) {
+    document.getElementById('loadingTrendReport').style.display='none';
+    document.getElementById('trendReportContent').innerHTML=`<div class="error-msg">Erro: ${e.message}</div>`;
+    document.getElementById('trendReportContent').style.display='block';
+  }
+}
+
+function renderTrendReport(md) {
+  const sectionColors = {
+    'resumo especulativo':'var(--teal)',
+    'mapa de consenso':'var(--success)',
+    'linhas de fratura':'var(--violet)',
+    'fricções estruturais':'var(--amber)',
+    'condições de mercado necessárias':'var(--teal)',
+    'hipóteses especulativas':'var(--teal)',
+    'onde este método tem pontos cegos':'var(--muted)'
+  };
+  const sections = md.split(/^## /m).filter(Boolean);
+  let html = `<div style="margin-bottom:22px">
+    <div class="persona-name" style="font-size:21px">Mapa de Tendências Especulativas</div>
+    <div style="font-size:13px;color:var(--muted);margin-top:4px">${trendConfig.domain} · Horizonte ${trendConfig.year} · ${new Date().toLocaleDateString('pt-BR')}</div>
+    <div style="font-size:13px;color:var(--muted);margin-top:2px;font-style:italic">"${trendConfig.hypothesis}"</div>
+  </div>
+  <div class="teal-banner">🔭 Especulação sintética — use como ponto de partida para validação com mercado real, não como previsão.</div>`;
+
+  for (const sec of sections) {
+    const lines = sec.split('\n');
+    const title = lines[0].trim();
+    const content = lines.slice(1).join('\n').trim();
+    const color = sectionColors[title.toLowerCase()] || 'var(--amber)';
+    const isHypotheses = title.toLowerCase().includes('hipóteses');
+
+    let body = '';
+    if (isHypotheses) {
+      // Parse hypothesis blocks
+      const hyps = content.split(/\n(?=\d+\.|\*\*|\- )/).filter(h=>h.trim());
+      body = hyps.map(h => {
+        const confMatch = h.match(/confiança[:\s]*(alta|média|baixa)/i);
+        const conf = confMatch ? confMatch[1].toLowerCase() : 'media';
+        const signalMatch = h.match(/sinal[^:]*:(.*?)(?:\n|$)/i);
+        const signal = signalMatch ? signalMatch[1].trim() : '';
+        const text = h.replace(/\n?confiança[^.]*\./gi,'').replace(/\n?sinal[^.]*\./gi,'').replace(/^\d+\.\s*/,'').replace(/^\*\*/,'').replace(/\*\*/,'').trim();
+        return `<div class="hypothesis-card">
+          <span class="hyp-confidence ${conf}">${conf.charAt(0).toUpperCase()+conf.slice(1)}</span>
+          <div class="hyp-text">${text.replace(/\n/g,'<br>')}</div>
+          ${signal?`<div class="hyp-signal">Sinal: ${signal}</div>`:''}
+        </div>`;
+      }).join('');
+    } else {
+      const isCon = title.toLowerCase().includes('consenso');
+      const isFrat = title.toLowerCase().includes('fratura');
+      const isFric = title.toLowerCase().includes('fricç');
+      if (isCon||isFrat||isFric) {
+        const items = content.split('\n').filter(l=>l.startsWith('- ')||l.startsWith('* '));
+        const thirds = Math.ceil(items.length/3);
+        const cats = isCon?['Sinal forte','Consenso médio','Ponto de atenção']:
+                     isFrat?['Divergência maior','Divisão de perfil','Segmentação potencial']:
+                     ['Alta frequência','Média frequência','Específica de perfil'];
+        const cellClass = isCon?'consensus-strong':isFrat?'consensus-diverge':'consensus-friction';
+        body = `<div class="consensus-grid">`;
+        for (let ci=0;ci<3;ci++) {
+          const slice = items.slice(ci*thirds,(ci+1)*thirds);
+          body += `<div class="consensus-cell ${cellClass}">
+            <div class="consensus-title">${cats[ci]}</div>
+            ${slice.map(l=>`<div class="consensus-item">${l.substring(2)}</div>`).join('')}
+          </div>`;
+        }
+        body += `</div>`;
+        // also add remaining text lines
+        content.split('\n').filter(l=>!l.startsWith('- ')&&!l.startsWith('* ')&&l.trim())
+          .forEach(l=>{body+=`<p class="report-text">${l}</p>`;});
+      } else {
+        body = content.split('\n').map(l=>{
+          if (l.startsWith('- ')||l.startsWith('* '))
+            return `<div class="insight-card" style="border-left-color:${color}">${l.substring(2)}</div>`;
+          if (l.trim()) return `<p class="report-text">${l}</p>`;
+          return '';
+        }).join('');
+      }
+    }
+    html += `<div class="report-section"><h3 style="color:${color}">${title}</h3>${body}</div>`;
+  }
+  document.getElementById('trendReportCard').innerHTML = html;
+}
+
+function newTrendStudy() {
+  trendConfig={}; trendPanel=[]; trendTranscripts=[]; trendReportText='';
+  document.getElementById('trendHypothesis').value='';
+  document.getElementById('trendDomain').value='';
+  document.getElementById('trendYear').value='2028';
+  goToTrendScreen(1);
+}
+
+/* ══ SHARED HELPERS ══ */
+const PERSONA_SYSTEM = `Você é PersonaCraft. Crie personas de UX baseadas em psicologia comportamental real.
+REGRAS: Pessoas COMPLEXAS e CONTRADITÓRIAS. Inclua fraquezas e inconsistências. NÃO idealize.
+Retorne SOMENTE JSON válido:
+{"name":"Nome completo brasileiro","age":número,"profession":"cargo específico","location":"cidade, estado","bio":"3 frases com tensão humana real","quote":"Frase em 1ª pessoa revelando dor ou crença","ocean":{"openness":1-10,"conscientiousness":1-10,"extraversion":1-10,"agreeableness":1-10,"neuroticism":1-10},"ocean_narrative":"Como OCEAN se manifesta digitalmente","digital_literacy":"iniciante|intermediário|avançado","jtbd":"Quando [situação], quero [motivação], para [resultado]","pains":["dor 1","dor 2","dor 3"],"goals":["objetivo 1","objetivo 2","objetivo 3"],"nielsen_priorities":["heurística 1","heurística 2"],"journey":[{"stage":"Descoberta","action":"...","touchpoint":"...","emotion":"..."},{"stage":"Consideração","action":"...","touchpoint":"...","emotion":"..."},{"stage":"Adoção","action":"...","touchpoint":"...","emotion":"..."},{"stage":"Uso","action":"...","touchpoint":"...","emotion":"..."},{"stage":"Retenção","action":"...","touchpoint":"...","emotion":"..."}],"emoji":"emoji"}`;
+
+function buildInterviewSystem(p) {
+  const d = (v,l,m,h) => v<=4?l:v>=7?h:m;
+  return `Você é ${p.name}, ${p.profession}, ${p.age} anos, ${p.location}.
+OCEAN: Abertura ${p.ocean.openness}/10 (${d(p.ocean.openness,'conservador','pragmático','curioso')}), Conscienciosidade ${p.ocean.conscientiousness}/10 (${d(p.ocean.conscientiousness,'desorganizado','razoável','metódico')}), Extroversão ${p.ocean.extraversion}/10 (${d(p.ocean.extraversion,'introvertido','ambiverso','comunicativo')}), Amabilidade ${p.ocean.agreeableness}/10 (${d(p.ocean.agreeableness,'direto/brusco','cordial','cooperativo')}), Neuroticismo ${p.ocean.neuroticism}/10 (${d(p.ocean.neuroticism,'estável','moderado','ansioso')}).
+BIO: ${p.bio}
+DORES: ${(p.pains||[]).join('; ')}
+LETRAMENTO: ${p.digital_literacy}
+ANTI-SYCOPHANCY: 1) Nunca seja excessivamente positivo. 2) Se algo não te agradaria, diz. 3) Respostas concretas, não genéricas. 4) Fale como pessoa real, não relatório. 5) Mostre hesitação e contradição. 6) Respostas curtas (2-5 frases) salvo engajamento real. 7) Nunca quebre o personagem — você é ${p.name.split(' ')[0]}.`;
+}
+
+function renderPersonaCard(p) {
+  const oK=['openness','conscientiousness','extraversion','agreeableness','neuroticism'];
+  const oL={openness:'O',conscientiousness:'C',extraversion:'E',agreeableness:'A',neuroticism:'N'};
+  const oF={openness:'Abertura',conscientiousness:'Conscienciosidade',extraversion:'Extroversão',agreeableness:'Amabilidade',neuroticism:'Neuroticismo'};
+  const bars=oK.map(k=>`<div class="ocean-bar-row" title="${oF[k]}: ${p.ocean[k]}/10"><div class="ocean-label">${oL[k]}</div><div class="ocean-track"><div class="ocean-fill" style="width:${p.ocean[k]*10}%"></div></div><div class="ocean-value">${p.ocean[k]}</div></div>`).join('');
+  const pains=p.pains.map(x=>`<span class="tag tag-pain">${x}</span>`).join('');
+  const goals=p.goals.map(x=>`<span class="tag tag-goal">${x}</span>`).join('');
+  const nielsen=p.nielsen_priorities.map(x=>`<span class="tag">${x}</span>`).join('');
+  const journey=p.journey.map(s=>`<div class="journey-stage"><div class="journey-stage-name">${s.stage}</div><div class="journey-stage-action">${s.action}</div><div class="journey-stage-emotion">${s.emotion}</div></div>`).join('');
+  const litMap={iniciante:'🟡 Iniciante',intermediário:'🟠 Intermediário',avançado:'🟢 Avançado'};
+  document.getElementById('personaCard').innerHTML=`
+    <div class="persona-header"><div class="persona-avatar">${p.emoji||'👤'}</div><div>
+      <div class="persona-name">${p.name}</div>
+      <div class="persona-meta">${p.profession} · ${p.age} anos · ${p.location}</div>
+      <span class="literacy-badge">Digital: ${litMap[p.digital_literacy]||p.digital_literacy}</span>
+    </div></div>
+    <blockquote class="persona-quote">"${p.quote}"</blockquote>
+    <p class="persona-bio">${p.bio}</p>
+    <div class="form-row"><label>Jobs to Be Done</label><div class="jtbd-box">${p.jtbd}</div></div>
+    <div class="persona-grid">
+      <div class="persona-section"><h4>Dores principais</h4><div class="tag-list">${pains}</div></div>
+      <div class="persona-section"><h4>Objetivos reais</h4><div class="tag-list">${goals}</div></div>
+    </div>
+    <div class="persona-grid">
+      <div class="ocean-section"><h4>OCEAN (Big Five)</h4><div class="ocean-bars">${bars}</div><p style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.5">${p.ocean_narrative}</p></div>
+      <div class="persona-section">
+        <h4>Heurísticas Nielsen prioritárias</h4><div class="tag-list" style="margin-bottom:14px">${nielsen}</div>
+        <h4>Jornada (Descoberta → Retenção)</h4><div class="journey">${journey}</div>
+      </div>
+    </div>`;
+}
+
+function addMessage(role, text) {
+  const msgs = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className=`msg msg-${role==='user'?'user':'persona'}`;
+  const name=role==='user'?'Você (pesquisador)':(currentPersona?.name||'Persona');
+  const avatar=role==='user'?'🔬':(currentPersona?.emoji||'👤');
+  div.innerHTML=`<div class="msg-avatar">${avatar}</div><div style="max-width:calc(100% - 40px)"><div class="msg-name">${name}</div><div class="msg-bubble">${text.replace(/\n/g,'<br>')}</div></div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop=msgs.scrollHeight;
+}
+
+function addTyping(containerId, avatar, name) {
+  const id='typing-'+Date.now();
+  const msgs=document.getElementById(containerId);
+  const div=document.createElement('div');
+  div.className='msg msg-persona'; div.id=id;
+  div.innerHTML=`<div class="msg-avatar">${avatar}</div><div><div class="msg-name">${name}</div><div class="msg-bubble"><div class="typing-dots"><span></span><span></span><span></span></div></div></div>`;
+  msgs.appendChild(div); msgs.scrollTop=msgs.scrollHeight;
+  return id;
+}
+function removeTyping(id) { document.getElementById(id)?.remove(); }
+
+function renderMarkdownReport(md, containerId, personaName, type) {
+  const colors = {
+    'resumo executivo':'var(--muted)','o que emergiu na entrevista':'var(--violet)',
+    'dores e fricções identificadas':'#EF4444','oportunidades de design':'var(--amber)',
+    'hipóteses para validar com usuários reais':'var(--violet)',
+    'alertas: onde o dado sintético pode estar distorcido':'rgba(245,158,11,.7)'
+  };
+  const sections=md.split(/^## /m).filter(Boolean);
+  let html=`<div style="margin-bottom:22px">
+    <div class="persona-name" style="font-size:21px">Relatório de Insights Sintéticos</div>
+    <div style="font-size:13px;color:var(--muted);margin-top:4px">Entrevista com: ${personaName} · ${new Date().toLocaleDateString('pt-BR')}</div>
+  </div>
+  <div class="warn-banner">⚠️ Dados sintéticos — trate como hipóteses a validar com usuários reais.</div>`;
+  for (const sec of sections) {
+    const lines=sec.split('\n');
+    const title=lines[0].trim();
+    const content=lines.slice(1).join('\n').trim();
+    const color=colors[title.toLowerCase()]||'var(--amber)';
+    const body=content.split('\n').map(l=>{
+      if(l.startsWith('- ')||l.startsWith('* ')) return`<div class="insight-card" style="border-left-color:${color}">${l.substring(2)}</div>`;
+      if(l.trim()) return`<p class="report-text">${l}</p>`;
+      return'';
+    }).join('');
+    html+=`<div class="report-section"><h3 style="color:${color}">${title}</h3>${body}</div>`;
+  }
+  document.getElementById(containerId).innerHTML=html;
+}
+
+function copyText(txt) {
+  navigator.clipboard.writeText(txt||'').then(()=>{
+    const btn=event.target;
+    const orig=btn.textContent;
+    btn.textContent='Copiado ✓';
+    setTimeout(()=>btn.textContent=orig,2000);
+  });
+}
+</script>
+</body>
+</html>
