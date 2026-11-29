@@ -116,11 +116,14 @@ para a OpenRouter. Use uma chave com limite de crédito; nenhuma chave é enviad
   app declara o que falta em vez de fingir que o desenho existe.
 - **Edição com versões**: corrigir nome, citação, bio, JTBD, listas e premissas não duplica a
   persona; cada salvamento guarda a versão anterior, que pode ser comparada e restaurada.
+- **Afirmações e revisão**: o relatório pode ser triado para apontar o que não tem apoio na
+  transcrição; cada afirmação recebe um carimbo do pesquisador (hipótese, aceita, rejeitada,
+  precisa de evidência), com nota e data, e o estado vai para o export.
 - **Fluxo seguro**: wizard com rascunho local, validação por passo, valores escapados, Magic Fill
   que preserva o que você digitou e regeneração de um campo por vez (citação, bio ou JTBD).
 
-O que ainda não foi aplicado (JTBD com oportunidade, jornada com intensidade, revisão humana,
-síntese entre entrevistas…) está registrado em
+O que ainda não foi aplicado (síntese entre entrevistas, triangulação em tendências, estudo de
+validade…) está registrado em
 [`docs/BACKLOG-TEORICO.md`](docs/BACKLOG-TEORICO.md) e [`docs/ANALISE-PRODUTO.md`](docs/ANALISE-PRODUTO.md).
 
 ## Streaming das respostas

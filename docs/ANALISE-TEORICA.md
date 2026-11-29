@@ -11,7 +11,8 @@
 > **Status (29/11/2026):** aplicados o **P0** (T14, T15 e T2) e as rodadas de método —
 > T4 (mini-IPIP), T5 (premissas), T8 (heurísticas como risco), T1 (convergência), T6 (jobs com
 > oportunidade), T7 (jornada com intensidade), T3 (memória da entrevista), T9 (recorte com aviso
-> de amostragem), T18 (pergunta → recorte → roteiro) e T17 (edição e versões). Ver §8.1,
+> de amostragem), T18 (pergunta → recorte → roteiro), T17 (edição e versões) e T10/T11 (afirmações
+> não sustentadas e revisão humana). Ver §8.1,
 > [`BACKLOG-TEORICO.md`](BACKLOG-TEORICO.md) e [`ANALISE-PRODUTO.md`](ANALISE-PRODUTO.md).
 
 ---
@@ -421,6 +422,7 @@ Esses limites já aparecem em banners e seções do relatório — a recomendaç
 | §4.1 recorte/amostragem | `study_frame` opcional no wizard/entrevista; card e export mostram o recorte ou “sem recorte declarado”, sempre com aviso de não representatividade | `core/schemas.js`, `persona-card.js`, `library.js` | `tests/schemas.test.js`, `tests/persona-card.test.js` |
 | §4.1 desenho do estudo | pergunta, objetivo e roteiro editável; o plano entra no prompt, no briefing, no card e no export, com o que falta declarado em vez de inventado | `core/study.js`, `prompts/interview-system.js`, `pages/interview.js` | `tests/study.test.js`, `tests/prompts.test.js` |
 | §2 edição/versões | edição livre dos campos textuais, `version`/`promptVersion`, histórico comparável e restauração sem duplicar | `core/persona-history.js`, `core/store.js`, `pages/persona-generator.js` | `tests/persona-history.test.js`, `tests/store.test.js` |
+| §4.6/§6 evidência | triagem de afirmações sem apoio na transcrição; estado de revisão por item com nota, data e carimbo no export | `core/claims.js`, `prompts/interview-system.js`, `pages/interview.js` | `tests/claims.test.js`, `tests/prompts.test.js` |
 
 ### 8.2 Registrado para depois
 
@@ -428,8 +430,7 @@ Todos os itens de método estão em [`BACKLOG-TEORICO.md`](BACKLOG-TEORICO.md), 
 esforço, dependências e critério de aceite:
 
 - **P2:** T13 (triangulação).
-- **P3:** T10/T11 (revisão humana), T19 (síntese entre entrevistas), T12 (estudo de validade
-  sintético × real), T16 (axe no CI).
+- **P3:** T19 (síntese entre entrevistas), T12 (estudo de validade sintético × real), T16 (axe no CI).
 
 ---
 

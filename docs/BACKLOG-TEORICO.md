@@ -8,7 +8,7 @@
 > **Regra:** nada aqui deve ser implementado “de passagem”. Cada item entra em um PR próprio (ou
 > agrupado por tema), com teste de contrato do prompt e atualização desta tabela.
 >
-> Última atualização: **29/11/2026** — aplicados T1–T9, T14, T15, T17 e T18.
+> Última atualização: **29/11/2026** — aplicados T1–T11, T14, T15, T17 e T18.
 
 ---
 
@@ -34,6 +34,8 @@
 | **T9 / §4.1** recorte e amostragem | `study_frame` (região, renda, acessibilidade) opcional no wizard e na entrevista; card/export mostram o recorte ou “sem recorte declarado”, sempre com “não representa a população” | `core/schemas.js`, `wizard-modal.js`, `pages/interview.js`, `persona-card.js`, `library.js` |
 | **T18 / §4.1** desenho do estudo | Pergunta de pesquisa, objetivo e roteiro editável (com sugestão por IA) na entrevista; sem pergunta o app avisa e registra o que falta; briefing, card, relatório e export usam o plano sem tratá-lo como evidência | `core/study.js`, `prompts/interview-system.js`, `pages/interview.js`, `persona-card.js`, `library.js` |
 | **T17 / §2** edição e versões | Edição livre de nome, citação, bio, JTBD, listas e premissas no gerador; `version`, `promptVersion` e `history` por persona; comparar e restaurar versões sem duplicar o item; histórico sobrevive a backup | `core/persona-history.js`, `core/store.js`, `core/schemas.js`, `pages/persona-generator.js`, `pages/library.js` |
+| **T10 / §4.6** afirmações não sustentadas | Triagem por IA lista afirmações do relatório sem apoio na transcrição, com motivo e fala mais próxima; cada item recebe carimbo e o estado vai para o export | `core/claims.js`, `prompts/interview-system.js`, `pages/interview.js`, `pages/library.js` |
+| **T11 / §6** revisão humana | Estado por afirmação: hipótese assumida, aceita, rejeitada ou precisa de evidência, com nota e data; sobrevive a salvar/abrir e aparece com carimbos no Markdown | `core/claims.js`, `pages/interview.js`, `pages/library.js` |
 
 ---
 
@@ -41,22 +43,6 @@
 
 Legenda de prioridade: **P0** corrige risco de interpretação errada; **P1** melhora o método de
 forma barata; **P2** exige mudança de fluxo/UI; **P3** exige pesquisa ou produto novo.
-
-### T10 — “Afirmações não sustentadas” no relatório
-
-- **Origem:** parecer §4.6 e #8.
-- **Implementação:** transformar a seção “Alertas” em lista estruturada de afirmações que **não**
-  aparecem na transcrição, com botão “marcar como hipótese” por item (classe + estado no export).
-- **Aceite:** relatório referencia falas por seção; estado persiste ao salvar/exportar.
-- **Esforço:** L · **Dependências:** T11.
-
-### T11 — Modo revisão humana com trilha de auditoria
-
-- **Origem:** parecer §6 (recomendação de longo prazo).
-- **Implementação:** por insight: “aceito / rejeitado / precisa de evidência”; salvar
-  `revisao: { status, nota, revisadoEm }`; exportar relatório com carimbos.
-- **Aceite:** estado por item sobrevive a salvar/abrir; exportação reflete os carimbos.
-- **Esforço:** L · **Dependências:** T10.
 
 ### T12 — Estudo de validade sintético × real
 
@@ -92,13 +78,13 @@ forma barata; **P2** exige mudança de fluxo/UI; **P3** exige pesquisa ou produt
   temas por frequência e por perfil; export do “pacote de estudo”.
 - **Aceite:** códigos persistem por entrevista; síntese cita a fala de origem; export distingue
   convergência de divergência.
-- **Esforço:** L · **Dependências:** T10.
+- **Esforço:** L · **Dependências:** T10 — ✅ já aplicado.
 
 ---
 
 ## 3. Ordem sugerida
 
-1. **T10 → T11 → T19 → T13** (evidência, revisão humana, síntese e triangulação).
+1. **T19 → T13** (síntese entre entrevistas e triangulação em tendências).
 2. **T12 → T16** (pesquisa e infraestrutura).
 
 ## 4. Como registrar a execução

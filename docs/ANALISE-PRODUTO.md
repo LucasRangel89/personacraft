@@ -27,8 +27,8 @@ o que é assumido, como o insight é sustentado e como o estudo é desenhado.
 | Premissas | inexistentes | campo `premises` no schema, prompt, card e export (T5) | — |
 | Recorte e amostragem | persona sem quotas parecia representativa | **`study_frame` opcional** (região, renda, acessibilidade) no wizard/entrevista + aviso “não representa a população” no card e no export (T9) | — |
 | Convergência | “confiança alta = 3+ personas” | prompt e relatório passam a falar **convergência**, com aviso de que não é probabilidade (T1) | T13 (triangulação externa) |
-| Evidência | relatório cita falas, mas não distingue fato de inferência | — | T10/T11 (afirmações não sustentadas, revisão humana) |
-| Memória da persona | conversas longas podiam se contradizer | **fatos declarados extraídos por turno** (máx. 15) e injetados no prompt seguinte (T3) | T10/T11 (evidência e revisão) |
+| Evidência | relatório cita falas, mas não distingue fato de inferência | **triagem de afirmações não sustentadas** com motivo e fala mais próxima, e **revisão por item** (hipótese/aceita/rejeitada/precisa de evidência) com nota, data e carimbo no export (T10/T11) | T19 (síntese entre entrevistas) |
+| Memória da persona | conversas longas podiam se contradizer | **fatos declarados extraídos por turno** (máx. 15) e injetados no prompt seguinte (T3) | — |
 | Validade | nenhum confronto com usuários reais | — | T12 (protocolo sintético × real) |
 | Desenho de pesquisa | persona → conversa → relatório, sem pergunta/recorte/roteiro | **pergunta, objetivo e roteiro editável** na entrevista; o plano entra no briefing, no card, no relatório e no export, e o que falta é declarado (T18) | — |
 
@@ -39,8 +39,8 @@ perfis sintéticos servem para **hipóteses agregadas**, não para evidência in
 teórico real está em proveniência, premissas, convergência e validação.
 
 **Portanto:** o P0 anterior (consistência de OCEAN, idade opcional e anti-fabricação) foi somado
-de T1, T3–T9 e T18. O que resta é majoritariamente epistemologia e evidência (T10–T13, T19) e
-infraestrutura (T16).
+de T1–T11, T14, T15, T17 e T18. O que resta é síntese/triangulação (T13, T19), pesquisa de
+validade (T12) e infraestrutura (T16).
 
 ---
 
@@ -80,6 +80,8 @@ infraestrutura (T16).
   export; sem pergunta, o app avisa e registra “não declarada” (T18).
 - Edição da persona no gerador, com `version`/`promptVersion`, histórico local, comparação campo a
   campo e restauração sem duplicar o item (T17).
+- Triagem de afirmações não sustentadas no relatório, com revisão humana por item (hipótese,
+  aceite, rejeição, falta de evidência), nota, data e carimbos no export (T10/T11).
 
 ### 3.2 Registradas (ordem sugerida)
 
@@ -88,8 +90,6 @@ infraestrutura (T16).
 | F1 | Explicar a diferença entre gerador rápido e wizard | escolha informada, sem retrabalho | S |
 | F3 | Seletor de persona da biblioteca na entrevista | evita recriar o mesmo perfil | S |
 | F4 | Reaproveitar painel de tendências entre hipóteses | permite comparar cenários e ver convergência entre estudos | M |
-| T10 | “Afirmações não sustentadas” com carimbo de hipótese | separa fala de interpretação no relatório | L |
-| T11 | Modo revisão humana com trilha de auditoria | dá responsabilidade ao pesquisador | L |
 | T19 | Síntese entre entrevistas (codificar falas e agrupar temas) | hoje cada entrevista morre isolada | L |
 | T13 | Triangulação externa em tendências | distingue painel de sinal de mercado | M |
 | F5 | Estimativa de tokens/custo e ações pós-salvar | custo e próximo passo visíveis | S |
@@ -112,10 +112,13 @@ infraestrutura (T16).
 - **Edição não é regeneração**: corrigir o texto não muda a origem sintética. O histórico guarda as
   versões dos campos editáveis e a versão do prompt que gerou o perfil; restaurar não reescreve o
   passado.
+- **Triagem não é veredito**: a IA aponta onde falta apoio na transcrição; aceitar, rejeitar, marcar
+  como hipótese ou pedir evidência é decisão do pesquisador, carimbada com data e nota. Nenhum
+  estado é lido como probabilidade ou validação.
 
 **Não recomendado agora:** novos métodos (focus group sintético, teste de usabilidade sintético,
 análise de concorrentes) e geração de fotos realistas de persona. Todos aumentam a aparência de
-evidência antes de existir a camada que distingue fato de hipótese (T10/T11/T19).
+evidência antes de existir a camada que distingue fato de hipótese (T19).
 
 ---
 
