@@ -95,7 +95,9 @@ INSTRUÇÕES:
 - Identifique PADRÕES que se repetem entre arquétipos distintos (sinais fortes)
 - Identifique DIVERGÊNCIAS que revelam segmentações emergentes
 - Identifique FRICÇÕES estruturais presentes em múltiplos perfis
-- Declare nível de confiança: alta (3+ personas), média (2 personas), baixa (1 persona)
+- Declare a CONVERGÊNCIA entre perfis: alta (3+ personas apontam o mesmo padrão), média (2), baixa (1).
+  Convergência é concordância interna do painel sintético, NÃO probabilidade nem confiança estatística.
+  Use o rótulo "Convergência" (não "confiança") e uma frase curta justificando a contagem.
 - Seja específico — cite falas ou padrões concretos
 
 Retorne em Markdown exatamente com estas seções:
@@ -105,7 +107,9 @@ Retorne em Markdown exatamente com estas seções:
 ## Fricções estruturais
 ## Condições de mercado necessárias
 ## Hipóteses especulativas
-## Onde este método tem pontos cegos`;
+## Onde este método tem pontos cegos
+
+Ao citar convergência nas hipóteses, escreva "Convergência: alta|média|baixa" na mesma linha — nunca "confiança". Recorde que o painel não é amostra probabilística.`;
 }
 
 export const ARCHETYPE_LABELS = {

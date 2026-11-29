@@ -3,7 +3,7 @@ import { store } from '../core/store.js';
 import { exportJSON, exportMarkdown } from '../utils/export.js';
 import { parseBackup } from '../core/backup.js';
 import { formatDate, showToast, ageLabel } from '../utils/helpers.js';
-import { describeOcean } from '../utils/personality.js';
+import { describeOcean, OCEAN_METHOD_LABELS } from '../utils/personality.js';
 import { escapeDeep } from '../utils/safe-html.js';
 
 let currentFilter = 'all';
@@ -157,9 +157,32 @@ function exportItemAsMarkdown(type, id) {
     const oceanBlock = item.ocean
       ? `### Perfil OCEAN (sintético)\n${describeOcean(item.ocean)
         .map(t => `- ${t.label}: ${t.value === null ? 'não informado' : `${t.value}% (faixa ${t.band.label})`}`)
-        .join('\n')}`
+        .join('\n')}\nOrigem: ${OCEAN_METHOD_LABELS[item.ocean_method] || 'não registrada (perfil antigo).'}`
       : '### Perfil OCEAN\nNão informado';
-    md = `# Persona: ${item.name}\n\n${meta}\n\n> "${item.quote || ''}"\n\n${oceanBlock}\n\n### Micro-Jornada\n${item.microJourney || 'N/A'}`;
+
+    const premises = Array.isArray(item.premises) ? item.premises : [];
+    const risks = Array.isArray(item.heuristic_risks)
+      ? item.heuristic_risks.map(r => (typeof r === 'string' ? { heuristic: r, because: '' } : r))
+      : [];
+    const journey = Array.isArray(item.journey) ? item.journey : [];
+
+    const premisesBlock = premises.length
+      ? `### Premissas (assumidas sem evidência)\n${premises.map(p => `- ${p}`).join('\n')}`
+      : '';
+
+    const risksBlock = risks.length
+      ? `### Riscos de usabilidade sugeridos\n${risks
+        .map(r => `- ${r.heuristic}${r.because ? ` — ${r.because}` : ''}`)
+        .join('\n')}`
+      : '';
+
+    const journeyBlock = journey.length
+      ? journey
+        .map((step, i) => `${i + 1}. **${step.stage}** — ${step.action}${step.touchpoint ? ` · ${step.touchpoint}` : ''}${step.emotion ? ` · ${step.emotion}` : ''}`)
+        .join('\n')
+      : 'N/A';
+
+    md = `# Persona: ${item.name}\n\n${meta}\n\n> "${item.quote || ''}"\n\n${oceanBlock}\n${premisesBlock ? `\n${premisesBlock}\n` : ''}\n### Micro-Jornada\n${journeyBlock}${risksBlock ? `\n\n${risksBlock}` : ''}`;
   } else if (type === 'interview') {
     item = s.interviews.find(i => i.id === id);
     if (!item) return;

@@ -12,7 +12,7 @@
 
 import { renderOceanRadar } from './ocean-radar.js';
 import { escapeDeep, escapeHtml } from '../utils/safe-html.js';
-import { describeOcean } from '../utils/personality.js';
+import { describeOcean, OCEAN_METHOD_LABELS } from '../utils/personality.js';
 import { ageLabel } from '../utils/helpers.js';
 
 const TILE_STYLE = 'background:var(--bg-surface);border:1px solid var(--border-default);border-radius:var(--radius-md);padding:var(--space-5)';
@@ -82,6 +82,21 @@ function bioHTML(persona, detailed) {
   `;
 }
 
+function premisesHTML(persona) {
+  const premises = list(persona.premises);
+  if (!premises.length) return '';
+
+  return `
+    <section class="persona-card-premises" style="margin-bottom:var(--space-6);background:var(--bg-surface);border:1px solid var(--border-default);border-left:3px solid var(--amber-500);border-radius:var(--radius-sm);padding:var(--space-4)">
+      <h3 style="font-size:var(--text-xs);color:var(--amber-500);text-transform:uppercase;letter-spacing:1px;margin-bottom:var(--space-2)">Premissas (assumidas sem evidência)</h3>
+      <ul style="padding-left:20px;font-size:var(--text-sm);color:var(--text-secondary);line-height:1.5">
+        ${premises.map(p => `<li style="margin-bottom:4px">${str(p)}</li>`).join('')}
+      </ul>
+      <p style="font-size:var(--text-xs);color:var(--text-muted);margin-top:var(--space-2);line-height:1.5">Hipóteses usadas para completar o perfil — valide com usuários reais antes de tratar como fato.</p>
+    </section>
+  `;
+}
+
 function oceanTile(persona, detailed) {
   if (!detailed || !persona.ocean) return '';
   const narrative = str(persona.ocean_narrative);
@@ -99,6 +114,9 @@ function oceanTile(persona, detailed) {
         </li>`).join('')}
       </ul>
       ${narrative ? `<p style="font-size:var(--text-xs);color:var(--text-muted);margin-top:var(--space-3);line-height:1.5">${narrative}</p>` : ''}
+      <p class="persona-card-method" style="font-size:var(--text-xs);color:var(--text-faint);margin-top:var(--space-2);line-height:1.5">
+        ${str(OCEAN_METHOD_LABELS[persona.ocean_method]) || 'Origem do OCEAN não registrada (perfil antigo).'}
+      </p>
     </div>
   `;
 }
@@ -134,9 +152,8 @@ function jtbdTile(persona) {
 function behaviorTile(persona, detailed) {
   const literacy = str(persona.digital_literacy);
   const mentalModel = str(persona.mental_model);
-  const nielsen = list(persona.nielsen_priorities);
 
-  if (!detailed || (!literacy && !mentalModel && !nielsen.length)) return '';
+  if (!detailed || (!literacy && !mentalModel)) return '';
 
   return `
     <div class="persona-tile persona-tile-behavior" style="${TILE_STYLE}">
@@ -154,15 +171,37 @@ function behaviorTile(persona, detailed) {
         </div>
       ` : ''}
 
-      ${nielsen.length ? `
-        <div>
-          <div style="font-size:var(--text-xs);color:var(--text-faint);margin-bottom:8px">Heurísticas de Interface Priorizadas</div>
-          <div style="display:flex;flex-direction:column;gap:6px">
-            ${nielsen.map(n => `<div style="font-size:var(--text-xs);background:rgba(255,255,255,0.05);border:1px solid var(--border-subtle);padding:6px;border-radius:4px">${str(n)}</div>`).join('')}
-          </div>
-        </div>
-      ` : ''}
     </div>
+  `;
+}
+
+/**
+ * Riscos de usabilidade (T8): heurísticas de Nielsen são riscos de interface
+ * ligados a uma dor, nunca traços da persona. Ficam fora dos blocos do perfil.
+ */
+function risksHTML(persona, detailed) {
+  if (!detailed) return '';
+  const explicit = list(persona.heuristic_risks);
+  const risks = explicit.length
+    ? explicit
+    : list(persona.nielsen_priorities).map(heuristic => ({ heuristic, because: '' }));
+  if (!risks.length) return '';
+
+  return `
+    <section class="persona-card-risks" style="margin-top:var(--space-6);border-top:1px solid var(--border-default);padding-top:var(--space-5)">
+      <h3 style="font-size:var(--text-sm);color:var(--info);margin-bottom:var(--space-2);text-transform:uppercase;letter-spacing:1px">Riscos de usabilidade sugeridos</h3>
+      <p style="font-size:var(--text-xs);color:var(--text-muted);margin-bottom:var(--space-3);line-height:1.5">Heurísticas de Nielsen são riscos de interface ligados a uma dor — não traços da persona.</p>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        ${risks.map((risk) => {
+          const heuristic = str(risk?.heuristic || risk);
+          const because = str(risk?.because);
+          return `<div style="font-size:var(--text-sm);background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:var(--radius-sm);padding:8px 10px">
+            <strong style="color:var(--text-primary)">${heuristic}</strong>
+            ${because ? `<div style="font-size:var(--text-xs);color:var(--text-muted);margin-top:2px">${because}</div>` : ''}
+          </div>`;
+        }).join('')}
+      </div>
+    </section>
   `;
 }
 
@@ -224,7 +263,9 @@ export function renderPersonaCardBody(personaRaw) {
   return [
     identityHTML(persona, detailed),
     bioHTML(persona, detailed),
+    premisesHTML(persona),
     tilesHTML(persona, detailed),
+    risksHTML(persona, detailed),
     journeyHTML(persona, detailed),
     `<p class="persona-card-note">Perfil sintético gerado por IA — não é medição psicométrica nem evidência de usuários reais.</p>`,
   ].join('');

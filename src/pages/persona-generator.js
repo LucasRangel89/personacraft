@@ -2,14 +2,21 @@
    PersonaCraft — Persona Generator Page
    ═══════════════════════════════════════════ */
 
-import { PERSONA_SYSTEM, buildPersonaUserMessage, buildWizardPersonaPrompt } from '../prompts/persona-system.js';
+import {
+  PERSONA_SYSTEM,
+  buildPersonaUserMessage,
+  buildWizardPersonaPrompt,
+  PERSONA_FIELD_SYSTEM,
+  PERSONA_FIELD_LABELS,
+  buildPersonaFieldPrompt,
+} from '../prompts/persona-system.js';
 import { PROTOPERSONA_SYSTEM, CONTEXTS, buildProtopersonaMessage } from '../prompts/protopersona-system.js';
 import { callAIJSON } from '../core/ai-provider.js';
-import { validatePersona, validateProtopersona, SCHEMA_HINTS } from '../core/schemas.js';
+import { validatePersona, validateProtopersona, validatePersonaField, SCHEMA_HINTS } from '../core/schemas.js';
 import { store } from '../core/store.js';
 import { showToast } from '../utils/helpers.js';
 import { openWizard } from '../components/wizard-modal.js';
-import { renderPersonaCardHTML, personaTypeLabel } from '../components/persona-card.js';
+import { renderPersonaCardHTML, personaTypeLabel, isDetailedPersona } from '../components/persona-card.js';
 
 export function renderPersonaGenerator(container) {
   const personaToLoad = store.getKey('currentPersona');
@@ -97,7 +104,7 @@ export function renderPersonaGenerator(container) {
         validate: validateProtopersona,
         schemaHint: SCHEMA_HINTS.protopersona,
       });
-      finishLoading(data);
+      finishLoading(data, { fresh: true });
     } catch (e) {
       failLoading(e.message, () => btnQuick.click());
     }
@@ -114,7 +121,9 @@ export function renderPersonaGenerator(container) {
           validate: validatePersona,
           schemaHint: SCHEMA_HINTS.persona,
         });
-        finishLoading(data);
+        // O OCEAN veio dos sliders do usuário, não do modelo: registre a origem (T4).
+        const persona = { ...data, ocean_method: 'declarado' };
+        finishLoading(persona, { fresh: true });
       } catch (e) {
         failLoading(e.message, () => btnWizard.click());
       }
@@ -126,6 +135,10 @@ export function renderPersonaGenerator(container) {
     store.set({ currentPersona: null });
     renderPersonaGenerator(container);
   });
+
+  // Estado da persona exibida: preservado entre regenerações de campo
+  let currentPersona = personaToLoad;
+  let savedId = personaToLoad?.id || null;
 
   // If a persona is already in state (e.g. from Library), show it immediately
   if (personaToLoad) {
@@ -147,37 +160,70 @@ export function renderPersonaGenerator(container) {
     showToast('Erro: ' + err, 'error', onRetry ? 8000 : 6000, onRetry ? { label: 'Tentar de novo', onClick: onRetry } : null);
   }
 
-  function finishLoading(data) {
-    const isSaved = !!personaToLoad; // If loaded from store, it's already saved
+  function finishLoading(data, { fresh = false } = {}) {
+    if (fresh) savedId = null;
+    currentPersona = data;
     loaderDiv.style.display = 'none';
     resultDiv.style.display = 'block';
+
+    const regenHTML = (isDetailedPersona(data) ? ['quote', 'bio', 'jtbd'] : [])
+      .map(field => `<button class="btn btn-ghost regen-field" data-field="${field}" title="Regerar apenas ${PERSONA_FIELD_LABELS[field]}">✨ ${PERSONA_FIELD_LABELS[field]}</button>`)
+      .join('');
+
     resultDiv.innerHTML = renderPersonaCardHTML(data, {
       heading: personaTypeLabel(data),
       actionsHTML: `
         <button id="btn-retake" class="btn btn-ghost">← Refazer</button>
-        <button id="btn-save-persona" class="btn btn-primary">Salvar no Acervo</button>
+        ${regenHTML}
+        <button id="btn-save-persona" class="btn btn-primary">${savedId ? 'Salvar alterações' : 'Salvar no Acervo'}</button>
       `,
     });
-    
-    // Save to store logic
+
+    // Regerar só um campo (não descarta a persona inteira)
+    resultDiv.querySelectorAll('.regen-field').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const field = btn.dataset.field;
+        const original = btn.textContent;
+        resultDiv.querySelectorAll('.regen-field').forEach(b => { b.disabled = true; });
+        btn.textContent = 'Gerando…';
+        try {
+          const { value } = await callAIJSON(
+            PERSONA_FIELD_SYSTEM,
+            [{ role: 'user', content: buildPersonaFieldPrompt(currentPersona, field) }],
+            800,
+            { validate: validatePersonaField },
+          );
+          showToast(`${PERSONA_FIELD_LABELS[field]} regerada — o resto do perfil foi mantido.`, 'success');
+          finishLoading({ ...currentPersona, [field]: value });
+        } catch (e) {
+          btn.disabled = false;
+          btn.textContent = original;
+          resultDiv.querySelectorAll('.regen-field').forEach(b => { b.disabled = false; });
+          showToast('Não foi possível regerar o campo: ' + e.message, 'error');
+        }
+      });
+    });
+
+    // Salvar/atualizar no acervo
     const saveBtn = container.querySelector('#btn-save-persona');
     if (saveBtn) {
-      if (isSaved) {
+      saveBtn.addEventListener('click', () => {
+        if (savedId) {
+          const updated = store.updatePersona(savedId, currentPersona);
+          if (updated) store.set({ currentPersona: updated });
+          showToast('Alterações salvas.', 'success');
+        } else {
+          const entry = store.savePersona(currentPersona);
+          savedId = entry.id;
+          store.set({ currentPersona: entry });
+          showToast('Persona salva na biblioteca!', 'success');
+        }
         saveBtn.textContent = '✓ Salvo';
         saveBtn.disabled = true;
-        saveBtn.style.opacity = '0.7';
-        saveBtn.classList.add('btn-ghost');
-      } else {
-        saveBtn.addEventListener('click', () => {
-          store.savePersona(data);
-          showToast('Persona salva na biblioteca!', 'success');
-          saveBtn.textContent = '✓ Salvo';
-          saveBtn.disabled = true;
-        });
-      }
+      });
     }
 
-    // Retake logic
+    // Refazer: volta ao formulário sem apagar nada do acervo
     const retakeBtn = container.querySelector('#btn-retake');
     if (retakeBtn) {
       retakeBtn.addEventListener('click', () => {

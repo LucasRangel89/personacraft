@@ -52,20 +52,26 @@ function renderSectionBody(content, color) {
     .join('');
 }
 
-/** Cards de hipótese com badge de confiança. */
-function renderHypotheses(content) {
+/**
+ * Cards de hipótese com badge de convergência (T1).
+ * Relatórios antigos usavam "confiança" para contar personas; o parser aceita as
+ * duas grafias, mas o rótulo exibido em tendências é sempre "Convergência".
+ */
+function renderHypotheses(content, { label = 'Convergência' } = {}) {
   return content
     .split(/\n(?=\d+\.|\*\*|-\s)/)
     .filter(chunk => chunk.trim())
     .map(chunk => {
-      const confMatch = chunk.match(/confian[çc]a[^\n]*?(alta|m[ée]dia|baixa)/i);
-      const conf = normalizeConfidence(confMatch?.[1]);
-      const text = chunk
-        .replace(/confian[çc]a[^\n]*/gi, '')
+      const marker = /(?:converg[eê]ncia|confian[çc]a)\s*[:\-–]?\s*(alta|m[ée]dia|baixa)/i;
+      const match = chunk.match(marker);
+      const level = normalizeConfidence(match?.[1]);
+      const text = (match ? chunk.replace(match[0], '') : chunk)
         .replace(/^\s*\d+[.)]\s*/, '')
+        .replace(/^[\s—–:,-]+/, '')
         .trim();
+      const levelLabel = level === 'media' ? 'média' : level;
       return `<div class="hypothesis-card">
-        <span class="hyp-confidence ${conf}">${conf.charAt(0).toUpperCase() + conf.slice(1)}</span>
+        <span class="hyp-confidence ${level}">${label} ${levelLabel}</span>
         <div class="hyp-text">${inlineMarkdown(text).replace(/\n/g, '<br>')}</div>
       </div>`;
     })
@@ -113,7 +119,10 @@ export function renderMarkdownReport(md, { personaName, type = 'entrevista', con
     const isHypotheses = title.toLowerCase().includes('hipóteses');
 
     const body = isHypotheses
-      ? renderHypotheses(content)
+      ? renderHypotheses(content, { label: isTrend ? 'Convergência' : 'Confiança' })
+        + (isTrend
+          ? '<p class="report-note" style="font-size:var(--text-xs);color:var(--text-muted);margin-top:8px">Convergência entre perfis sintéticos é concordância interna do painel — não é probabilidade.</p>'
+          : '')
       : renderSectionBody(content, color);
 
     html += `<div class="report-section"><h3 style="color:${color}">${escapeHtml(title)}</h3>${body}</div>`;

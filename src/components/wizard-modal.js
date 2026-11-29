@@ -7,6 +7,36 @@ import { callAIJSON } from '../core/ai-provider.js';
 import { validateWizardProfile, SCHEMA_HINTS } from '../core/schemas.js';
 import { MAGIC_FILL_SYSTEM, buildMagicFillPrompt } from '../prompts/persona-system.js';
 import { showToast } from '../utils/helpers.js';
+import { escapeHtml } from '../utils/safe-html.js';
+
+const DRAFT_KEY = 'personacraft_wizard_draft';
+
+/** Rascunho local: sobrevive a fechar o wizard/recarregar a página. */
+function readDraft() {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeDraft(data, step) {
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({ step, data, savedAt: Date.now() }));
+  } catch {
+    /* quota cheia: seguir sem rascunho é melhor do que quebrar o wizard */
+  }
+}
+
+function clearDraft() {
+  try {
+    localStorage.removeItem(DRAFT_KEY);
+  } catch {
+    /* noop */
+  }
+}
 
 export function openWizard(onComplete) {
   // Devolve o foco ao botão que abriu o wizard quando ele fechar
@@ -35,6 +65,7 @@ export function openWizard(onComplete) {
       
       <!-- FOOTER -->
       <div class="wizard-footer">
+        <button class="btn btn-ghost" id="wiz-btn-discard" style="margin-right:auto;font-size:var(--text-xs);color:var(--text-muted)">Descartar rascunho</button>
         <button class="btn btn-ghost" id="wiz-btn-prev" style="visibility:hidden">Voltar</button>
         <button class="btn btn-primary" id="wiz-btn-next">Próximo</button>
       </div>
@@ -43,13 +74,18 @@ export function openWizard(onComplete) {
   
   document.body.appendChild(backdrop);
   
-  let currentStep = 1;
-  const wizardData = { ocean: { openness: 50, conscientiousness: 50, extraversion: 50, agreeableness: 50, neuroticism: 50 } };
+  const draft = readDraft();
+  const hasDraft = Boolean(draft?.data && Object.keys(draft.data).length > 1);
+  let currentStep = hasDraft ? Math.min(Math.max(Number(draft.step) || 1, 1), 5) : 1;
+  const wizardData = hasDraft
+    ? { ...draft.data, ocean: { ...draft.data.ocean } }
+    : { ocean: { openness: 50, conscientiousness: 50, extraversion: 50, agreeableness: 50, neuroticism: 50 } };
   
   const bodyEl = backdrop.querySelector('#wiz-body');
   const btnPrev = backdrop.querySelector('#wiz-btn-prev');
   const btnNext = backdrop.querySelector('#wiz-btn-next');
   const btnCloseX = backdrop.querySelector('#wiz-close-x');
+  const btnDiscard = backdrop.querySelector('#wiz-btn-discard');
   const stepNum = backdrop.querySelector('#wiz-step-num');
   const progress = backdrop.querySelector('#wiz-progress');
   
@@ -60,10 +96,18 @@ export function openWizard(onComplete) {
     }
   }
 
-  function closeModal(force = false) {
-    if (force || currentStep === 1 || confirm('Cancelar a criação da persona? Os dados serão perdidos.')) {
+  function closeModal() {
+    if (confirm('Sair do wizard agora? O rascunho fica salvo neste navegador — use “Descartar rascunho” para apagá-lo.')) {
+      writeDraft(wizardData, currentStep);
       destroy();
     }
+  }
+
+  function discardDraft() {
+    if (!confirm('Apagar o rascunho salvo? Isso não pode ser desfeito.')) return;
+    clearDraft();
+    destroy();
+    showToast('Rascunho descartado.', 'info');
   }
 
   /** Mantém o Tab dentro do modal (ele é aria-modal). */
@@ -87,8 +131,10 @@ export function openWizard(onComplete) {
 
   backdrop.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
+      // Esc sai na hora: o rascunho é salvo, então nada se perde.
       event.preventDefault();
-      closeModal();
+      writeDraft(wizardData, currentStep);
+      destroy();
       return;
     }
     trapFocus(event);
@@ -112,15 +158,15 @@ export function openWizard(onComplete) {
       render: () => `
         <div class="form-group">
           <label class="form-label">Nome do Produto</label>
-          <input type="text" class="input" id="wiz-product" placeholder="ex: Banco Digital X" value="${wizardData.product || ''}">
+          <input type="text" class="input" id="wiz-product" placeholder="ex: Banco Digital X" value="${escapeHtml(wizardData.product || '')}">
         </div>
         <div class="form-group">
           <label class="form-label">Indústria/Setor</label>
-          <input type="text" class="input" id="wiz-industry" placeholder="ex: Fintech" value="${wizardData.industry || ''}">
+          <input type="text" class="input" id="wiz-industry" placeholder="ex: Fintech" value="${escapeHtml(wizardData.industry || '')}">
         </div>
         <div class="form-group">
           <label class="form-label">Problema Principal a Resolver</label>
-          <textarea class="textarea" id="wiz-problem" rows="3" placeholder="Qual dor esta persona possui que o seu produto tangencia?">${wizardData.problem || ''}</textarea>
+          <textarea class="textarea" id="wiz-problem" rows="3" placeholder="Qual dor esta persona possui que o seu produto tangencia?">${escapeHtml(wizardData.problem || '')}</textarea>
         </div>
         
         <div class="magic-fill-banner">
@@ -149,9 +195,23 @@ export function openWizard(onComplete) {
               schemaHint: SCHEMA_HINTS.wizardProfile,
             });
 
-            // Merge generated data
-            Object.assign(wizardData, data);
-            showToast('Campos preenchidos magicamente!', 'success');
+            // Preenche só o que estiver vazio: o que o usuário digitou tem prioridade
+            let filled = 0;
+            for (const [key, value] of Object.entries(data)) {
+              const current = wizardData[key];
+              const isEmpty = current === undefined || current === null
+                || (typeof current === 'string' && !current.trim())
+                || (Array.isArray(current) && current.length === 0);
+              if (key === 'ocean') {
+                wizardData.ocean = { ...wizardData.ocean, ...(value || {}) };
+                filled += 1;
+              } else if (isEmpty) {
+                wizardData[key] = value;
+                filled += 1;
+              }
+            }
+            writeDraft(wizardData, 2);
+            showToast(filled ? 'Campos vazios preenchidos — seus dados foram preservados.' : 'Nada foi sobrescrito: todos os campos já estavam preenchidos.', 'success');
             goToStep(2);
           } catch (err) {
             console.error(err);
@@ -169,22 +229,22 @@ export function openWizard(onComplete) {
       desc: 'Detalhes demográficos e citação principal.',
       render: () => `
         <div class="wizard-identity-row">
-          <div class="wizard-avatar-pick">${wizardData.emoji || '👤'}</div>
+          <div class="wizard-avatar-pick">${escapeHtml(wizardData.emoji || '👤')}</div>
           
           <div class="wizard-identity-fields">
             <div class="form-group">
               <label class="form-label">Nome Completo</label>
-              <input type="text" class="input" id="wiz-name" value="${wizardData.name || ''}">
+              <input type="text" class="input" id="wiz-name" value="${escapeHtml(wizardData.name || '')}">
             </div>
             
             <div class="wizard-field-grid">
               <div class="form-group">
                 <label class="form-label">Idade</label>
-                <input type="number" class="input" id="wiz-age" value="${wizardData.age || ''}">
+                <input type="number" class="input" id="wiz-age" value="${escapeHtml(wizardData.age || '')}">
               </div>
               <div class="form-group">
                 <label class="form-label">Ocupação</label>
-                <input type="text" class="input" id="wiz-profession" value="${wizardData.profession || ''}">
+                <input type="text" class="input" id="wiz-profession" value="${escapeHtml(wizardData.profession || '')}">
               </div>
             </div>
           </div>
@@ -192,12 +252,12 @@ export function openWizard(onComplete) {
         
         <div class="form-group" style="margin-top:var(--space-4)">
           <label class="form-label">Localização</label>
-          <input type="text" class="input" id="wiz-location" value="${wizardData.location || ''}">
+          <input type="text" class="input" id="wiz-location" value="${escapeHtml(wizardData.location || '')}">
         </div>
         
         <div class="form-group">
           <label class="form-label">Citação (Quote)</label>
-          <input type="text" class="input" id="wiz-quote" value="${wizardData.quote || ''}">
+          <input type="text" class="input" id="wiz-quote" value="${escapeHtml(wizardData.quote || '')}">
         </div>
       `,
       save: () => {
@@ -230,19 +290,19 @@ export function openWizard(onComplete) {
       render: () => `
         <div class="form-group">
           <label class="form-label">Objetivo de Negócio (JTBD)</label>
-          <input type="text" class="input" id="wiz-jtbd" placeholder="Quando [situação], quero [fazer], para [resultado]" value="${wizardData.jtbd || ''}">
+          <input type="text" class="input" id="wiz-jtbd" placeholder="Quando [situação], quero [fazer], para [resultado]" value="${escapeHtml(wizardData.jtbd || '')}">
         </div>
         <div class="form-group">
           <label class="form-label">Principais Objetivos (separados por vírgula)</label>
-          <textarea class="textarea" id="wiz-goals" rows="2">${(wizardData.goals || []).join(', ')}</textarea>
+          <textarea class="textarea" id="wiz-goals" rows="2">${escapeHtml((wizardData.goals || []).join(', '))}</textarea>
         </div>
         <div class="form-group">
           <label class="form-label">Pain Points / Dores (separados por vírgula)</label>
-          <textarea class="textarea" id="wiz-pains" rows="3">${(wizardData.pains || []).join(', ')}</textarea>
+          <textarea class="textarea" id="wiz-pains" rows="3">${escapeHtml((wizardData.pains || []).join(', '))}</textarea>
         </div>
         <div class="form-group">
           <label class="form-label">Motivações (separados por vírgula)</label>
-          <textarea class="textarea" id="wiz-motivations" rows="2">${(wizardData.motivations || []).join(', ')}</textarea>
+          <textarea class="textarea" id="wiz-motivations" rows="2">${escapeHtml((wizardData.motivations || []).join(', '))}</textarea>
         </div>
         <div class="form-group">
           <label class="form-label">Alfabetização Digital</label>
@@ -275,11 +335,11 @@ export function openWizard(onComplete) {
           <div class="review-checklist">
             <div class="review-item">
               <div class="review-check ${wizardData.product ? '' : 'empty'}">${wizardData.product ? '✓' : '•'}</div>
-              <span>Contexto preenchido (${wizardData.product || 'vazio'})</span>
+              <span>Contexto preenchido (${escapeHtml(wizardData.product || 'vazio')})</span>
             </div>
             <div class="review-item">
               <div class="review-check ${wizardData.name ? '' : 'empty'}">${wizardData.name ? '✓' : '•'}</div>
-              <span>Identidade configurada (${wizardData.name || 'sem nome'})</span>
+              <span>Identidade configurada (${escapeHtml(wizardData.name || 'sem nome')})</span>
             </div>
             <div class="review-item">
               <div class="review-check ${wizardData.ocean ? '' : 'empty'}">${wizardData.ocean ? '✓' : '•'}</div>
@@ -331,18 +391,26 @@ export function openWizard(onComplete) {
   function goToStep(s) {
     if (currentStep <= 5) steps[currentStep - 1].save();
     currentStep = s;
+    writeDraft(wizardData, currentStep);
     renderCurrentStep();
   }
   
   btnNext.addEventListener('click', () => {
     steps[currentStep - 1].save();
-    
+
+    // Validação no passo em que o dado nasce (não só no fim)
+    if (currentStep === 2 && !String(wizardData.name || '').trim()) {
+      showToast('Dê um nome à persona antes de seguir — é o dado que identifica o perfil.', 'error');
+      backdrop.querySelector('#wiz-name')?.focus();
+      return;
+    }
+
     if (currentStep === 5) {
-      // Validate bare minimum
-      if (!wizardData.name || !wizardData.product) {
+      if (!String(wizardData.name || '').trim() || !String(wizardData.product || '').trim()) {
         showToast('Preencha pelo menos Nome e Informações do Produto nos primeiros passos.', 'error');
         return;
       }
+      clearDraft();
       destroy();
       onComplete(wizardData);
     } else {
@@ -358,7 +426,8 @@ export function openWizard(onComplete) {
     goToStep(currentStep - 1);
   });
 
-  btnCloseX.addEventListener('click', () => closeModal(true));
+  btnCloseX.addEventListener('click', () => closeModal());
+  btnDiscard.addEventListener('click', discardDraft);
   
   // click outside closes
   backdrop.addEventListener('click', (e) => {
@@ -368,5 +437,8 @@ export function openWizard(onComplete) {
   });
   
   // init
+  if (hasDraft) {
+    showToast('Rascunho restaurado — continue de onde você parou.', 'info', 5000);
+  }
   renderCurrentStep();
 }

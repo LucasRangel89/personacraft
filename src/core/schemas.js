@@ -17,6 +17,9 @@ export const OCEAN_KEYS = ['openness', 'conscientiousness', 'extraversion', 'agr
 
 export const TREND_ARCHETYPES = ['entusiasta', 'pragmatico', 'conservador', 'cetico', 'especialista'];
 
+/** Como o OCEAN foi obtido — mostrado no card e exportado junto com o perfil. */
+export const OCEAN_METHODS = ['mini-ipip', 'declarado', 'estimado'];
+
 const ARCHETYPE_ALIASES = {
   entusiasta: 'entusiasta',
   entusiastas: 'entusiasta',
@@ -64,6 +67,28 @@ const asAge = (value) => {
   if (value === null || value === undefined || value === '') return null;
   const n = Number(value);
   return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
+};
+
+/**
+ * Riscos de usabilidade ligados a uma dor (T8).
+ * Aceita o formato novo `{ heuristic, because }` e o legado `nielsen_priorities`
+ * (lista de strings), para personas antigas continuarem abrindo.
+ */
+const asHeuristicRisks = (value) => {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map((item) => {
+      if (typeof item === 'string') return { heuristic: item.trim(), because: '' };
+      if (item && typeof item === 'object') {
+        return {
+          heuristic: asString(item.heuristic || item.heuristica || item.name),
+          because: asString(item.because || item.why || item.justificativa),
+        };
+      }
+      return null;
+    })
+    .filter(risk => risk && risk.heuristic)
+    .slice(0, 5);
 };
 
 const asList = (value) => {
@@ -150,16 +175,22 @@ function normalizeBase(src) {
 export function validatePersona(data) {
   const src = (data && typeof data === 'object') ? data : {};
   const base = normalizeBase(src);
+  const explicitRisks = asHeuristicRisks(src.heuristic_risks);
 
   return {
     ...base,
     bio: asString(src.bio),
     ocean: normalizeOcean(src.ocean),
+    ocean_method: OCEAN_METHODS.includes(src.ocean_method) ? src.ocean_method : 'estimado',
     ocean_narrative: asString(src.ocean_narrative),
     digital_literacy: normalizeLiteracy(src.digital_literacy),
     mental_model: asString(src.mental_model),
     motivations: asList(src.motivations),
-    nielsen_priorities: asList(src.nielsen_priorities),
+    premises: asList(src.premises),
+    // Formato atual; se só veio o legado, converte as strings em riscos sem justificativa.
+    heuristic_risks: explicitRisks.length
+      ? explicitRisks
+      : asHeuristicRisks(asList(src.nielsen_priorities)),
     journey: normalizeJourney(src.journey),
     type: src.type === 'protopersona' ? 'protopersona' : 'detailed',
   };
@@ -173,6 +204,7 @@ export function validateProtopersona(data) {
   return {
     ...base,
     digital_literacy: normalizeLiteracy(src.digital_literacy),
+    premises: asList(src.premises),
     type: 'protopersona',
   };
 }
@@ -229,10 +261,37 @@ export function validateTrendPanel(data) {
   return panel.slice(0, 5);
 }
 
+/**
+ * Respostas do mini-IPIP (T4): 20 inteiros de 1 a 5, na ordem do inventário.
+ * Qualquer resposta fora disso invalida o lote — melhor refazer do que pontuar errado.
+ */
+export function validateMiniIPIPAnswers(data) {
+  const answers = Array.isArray(data) ? data : data?.answers;
+  if (!Array.isArray(answers) || answers.length !== 20) {
+    throw new Error(`esperado um array "answers" com 20 itens, recebido ${Array.isArray(answers) ? answers.length : 'nenhum'}`);
+  }
+  const values = answers.map((value) => {
+    const n = Number(value);
+    if (!Number.isInteger(n) || n < 1 || n > 5) {
+      throw new Error('cada resposta do mini-IPIP deve ser um inteiro de 1 a 5');
+    }
+    return n;
+  });
+  return { answers: values };
+}
+
+/** Regeneração de um campo isolado da persona: `{ "value": "texto" }`. */
+export function validatePersonaField(data) {
+  const value = asString(data?.value);
+  if (!value) throw new Error('campo "value" ausente na regeneração');
+  return { value };
+}
+
 /** Dicas inclusas no pedido de correção enviado ao modelo. */
 export const SCHEMA_HINTS = {
-  persona: '{"name":"string","age":number,"profession":"string","location":"string","bio":"string","quote":"string","ocean":{"openness":0-100,"conscientiousness":0-100,"extraversion":0-100,"agreeableness":0-100,"neuroticism":0-100},"digital_literacy":"iniciante|intermediário|avançado","mental_model":"string","jtbd":"string","motivations":["string"],"pains":["string"],"goals":["string"],"nielsen_priorities":["string"],"journey":[{"stage":"string","action":"string","touchpoint":"string","emotion":"string"}],"emoji":"emoji"}',
+  persona: '{"name":"string","age":number,"profession":"string","location":"string","bio":"string","quote":"string","ocean":{"openness":0-100,"conscientiousness":0-100,"extraversion":0-100,"agreeableness":0-100,"neuroticism":0-100},"digital_literacy":"iniciante|intermediário|avançado","mental_model":"string","jtbd":"string","motivations":["string"],"pains":["string"],"goals":["string"],"premises":["string"],"heuristic_risks":[{"heuristic":"string","because":"string"}],"journey":[{"stage":"string","action":"string","touchpoint":"string","emotion":"string"}],"emoji":"emoji"}',
   protopersona: '{"name":"string","age":number,"profession":"string","location":"string","quote":"string","goals":["string"],"pains":["string"],"jtbd":"string","digital_literacy":"iniciante|intermediário|avançado","emoji":"emoji"}',
   trendPanel: '[{"archetype":"entusiasta|pragmatico|conservador|cetico|especialista","name":"string","age":number,"profession":"string","location":"string","bio":"string","quote":"string","ocean":{"openness":0-100,"conscientiousness":0-100,"extraversion":0-100,"agreeableness":0-100,"neuroticism":0-100},"digital_literacy":"string","pains":["string"],"emoji":"emoji"}]',
+  miniIPIP: '{"answers":[20 inteiros de 1 a 5]}',
   wizardProfile: '{"name":"string","age":number,"profession":"string","location":"string","quote":"string","emoji":"emoji","jtbd":"string","goals":["string"],"pains":["string"],"motivations":["string"],"ocean":{"openness":0-100,"conscientiousness":0-100,"extraversion":0-100,"agreeableness":0-100,"neuroticism":0-100}}',
 };

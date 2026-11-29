@@ -110,6 +110,21 @@ function createStore() {
       return entry;
     },
 
+    /** Atualiza uma persona existente (ex.: campo regerado) sem duplicar o item. */
+    updatePersona(id, patch) {
+      let updated = null;
+      state.personas = state.personas.map((persona) => {
+        if (persona.id !== id) return persona;
+        updated = { ...persona, ...patch, id, savedAt: new Date().toISOString() };
+        return updated;
+      });
+      if (updated) {
+        this._persist();
+        this._notify();
+      }
+      return updated;
+    },
+
     deletePersona(id) {
       state.personas = state.personas.filter(p => p.id !== id);
       this._persist();

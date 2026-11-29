@@ -22,6 +22,13 @@ export const OCEAN_LABELS = {
 };
 
 /** Faixa de um traço: baixa (≤40), média (41–69) ou alta (≥70). */
+/** Origem declarada do OCEAN (T4) — exibida no card e no export. */
+export const OCEAN_METHOD_LABELS = {
+  'mini-ipip': 'Derivado do mini-IPIP (20 itens respondidos em personagem).',
+  declarado: 'Valores informados pela pessoa no wizard.',
+  estimado: 'Estimado pelo modelo a partir do perfil — não é instrumento psicométrico.',
+};
+
 export function oceanBand(value) {
   if (value === null || value === undefined || value === '') {
     return { key: 'indefinida', label: 'não informada' };
