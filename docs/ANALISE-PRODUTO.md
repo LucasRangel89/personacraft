@@ -1,0 +1,113 @@
+# Análise de produto: fundamentos, fluxo de criação e funcionalidades
+
+> **O que é este arquivo.** Registro da avaliação feita em 29/11/2026 sobre três perguntas:
+> (1) há margem para expandir os fundamentos teóricos? (2) o fluxo de criação está otimizado?
+> (3) que recursos incrementariam o app? O documento separa **o que foi aplicado nesta mesma
+> entrega** do **que fica registrado como próxima fila** — para não se perder no histórico de
+> conversas e não ser implementado “de passagem”.
+>
+> **Relação com os outros docs:** o parecer teórico está em [`ANALISE-TEORICA.md`](ANALISE-TEORICA.md);
+> os itens de método registrados estão em [`BACKLOG-TEORICO.md`](BACKLOG-TEORICO.md); o roadmap de
+> engenharia/produto está em [`ANALISE-E-ROADMAP.md`](ANALISE-E-ROADMAP.md).
+
+---
+
+## 1. Fundamentos teóricos: onde ainda há margem
+
+A camada de **apresentação** já está calibrada (rótulos, faixas, avisos, acessibilidade, OCEAN
+consistente). A margem restante está na camada de **produção do dado**: como o perfil é construído,
+o que é assumido, como o insight é sustentado e como o estudo é desenhado.
+
+| Lacuna | Como estava | O que foi feito nesta entrega | O que continua registrado |
+|---|---|---|---|
+| OCEAN | modelo escolhia 5 números; usuário arrastava sliders sem âncora | **mini-IPIP** respondido em personagem + escore local + `ocean_method` visível no card e no export (T4) | `ocean_method` em painéis de tendências |
+| JTBD | uma frase, sem métrica | — | T6 (importância × satisfação, *opportunity score*) |
+| Jornada | 5 estágios fixos, 1 adjetivo por etapa | — | T7 (intensidade, estágios configuráveis) |
+| Heurísticas | apareciam como traço da persona | **riscos de usabilidade** com justificativa ligada a uma dor; bloco separado do perfil (T8) | T6 (ranking de oportunidades) |
+| Premissas | inexistentes | campo `premises` no schema, prompt, card e export (T5) | T9 (recorte + aviso de amostragem) |
+| Convergência | “confiança alta = 3+ personas” | prompt e relatório passam a falar **convergência**, com aviso de que não é probabilidade (T1) | T13 (triangulação externa) |
+| Evidência | relatório cita falas, mas não distingue fato de inferência | — | T10/T11 (afirmações não sustentadas, revisão humana) |
+| Memória da persona | conversas longas podiam se contradizer | — | T3 (ficha de memória) |
+| Validade | nenhum confronto com usuários reais | — | T12 (protocolo sintético × real) |
+| Desenho de pesquisa | persona → conversa → relatório, sem pergunta/recorte/roteiro | — | **T18** (novo, ver §4) |
+
+**Diagnóstico.** Aprofundar a teoria não é aumentar a precisão aparente (mais casas decimais, mais
+gráficos, “score de confiança”). A literatura que sustenta o parecer — Chapman & Milham (2006),
+NN/g sobre *synthetic users*, Argyle et al. (2023) sobre *silicon samples* — aponta o contrário:
+perfis sintéticos servem para **hipóteses agregadas**, não para evidência individual. O ganho
+teórico real está em proveniência, premissas, convergência e validação.
+
+**Portanto:** o P0 anterior (consistência de OCEAN, idade opcional e anti-fabricação) foi somado
+agora de T5, T8, T1 e T4. O que resta é majoritariamente método (T6, T7, T9, T3) e epistemologia
+(T10–T13, T18).
+
+---
+
+## 2. Fluxo de criação: auditoria e correções
+
+| # | Problema encontrado | Evidência | Status |
+|---|---|---|---|
+| 1 | Duas portas com saídas desiguais (rápido = proto-persona; wizard = detalhada) sem explicar a consequência | `persona-generator.js` | **Registrado** (F1) |
+| 2 | Rascunho só em memória: fechar o wizard perdia tudo | `wizard-modal.js` | **Corrigido** — rascunho em `localStorage`, restaura passo e dados, “Descartar rascunho” |
+| 3 | Validação só no fim (dava para gerar sem nome) | `wizard-modal.js` | **Corrigido** — nome exigido no passo 2; nome + produto no fim |
+| 4 | Magic Fill sobrescrevia tudo que o usuário digitou | `Object.assign(wizardData, data)` | **Corrigido** — preenche só campos vazios |
+| 5 | Valores do wizard interpolados sem escape em atributos | `value="${wizardData.name}"` | **Corrigido** — `escapeHtml` em inputs, textareas e revisão |
+| 6 | OCEAN sem âncora (usuário inventa números) | sliders do passo 3 | **Mitigado** — o OCEAN do wizard fica marcado como `declarado`; o da entrevista é calibrado por mini-IPIP |
+| 7 | Nada editável depois de gerar; “Refazer” refazia tudo | `persona-generator.js` | **Parcial** — “✨ Regerar” por campo (citação, bio, JTBD); edição livre e versões ficam em F2/T19 |
+| 8 | Entrevista não oferece seletor da biblioteca | `interview.js` usa `currentPersona` | **Registrado** (F3) |
+| 9 | Tendências sempre geram painel novo; impossível comparar estudos | `trend.js` | **Registrado** (F4) |
+| 10 | Sem estimativa de custo/tempo nem ação pós-salvar | loader genérico | **Registrado** (F5) |
+| 11 | Export Markdown de persona mostrava `microJourney` inexistente e `undefined%` | `library.js` | **Corrigido** — jornada real, OCEAN em faixas, premissas, riscos e origem |
+| 12 | Salvar uma persona já salva após regerar duplicava o item | `store.savePersona` | **Corrigido** — `store.updatePersona(id, patch)` |
+
+---
+
+## 3. Funcionalidades: fila por impacto
+
+### 3.1 Aplicadas nesta entrega
+
+- Mini-IPIP em personagem + escore local + `ocean_method` (T4).
+- Premissas explícitas no card e no export (T5).
+- Riscos de heurística com justificativa, fora do bloco de personalidade (T8).
+- Convergência no relatório de tendências, com nota “não é probabilidade” (T1).
+- Rascunho do wizard, validação por passo, escape e “regerar campo” (F0).
+
+### 3.2 Registradas (ordem sugerida)
+
+| ID | Item | Por quê | Esforço |
+|---|---|---|---|
+| T6 | JTBD com importância/satisfação e oportunidade | priorização real em vez de frase solta | M |
+| T7 | Jornada com intensidade e estágios configuráveis | emoção deixa de ser adjetivo único | M |
+| T3 | Ficha de memória da entrevista | evita contradições em conversas longas | M |
+| T9 | Recorte demográfico explícito | combate estereótipo e falsa representatividade | M |
+| T18 | Desenho de pesquisa: pergunta, recorte, roteiro editável | hoje o app começa na persona, não no estudo | M |
+| F1 | Explicar a diferença entre gerador rápido e wizard | escolha informada, sem retrabalho | S |
+| F2 | Edição livre + histórico de versões por persona | “regerar” cobre um campo, não o estudo inteiro | M |
+| F3 | Seletor de persona da biblioteca na entrevista | evita recriar o mesmo perfil | S |
+| F4 | Reaproveitar painel de tendências entre hipóteses | permite comparar cenários e ver convergência entre estudos | M |
+| T10 | “Afirmações não sustentadas” com carimbo de hipótese | separa fala de interpretação no relatório | L |
+| T11 | Modo revisão humana com trilha de auditoria | dá responsabilidade ao pesquisador | L |
+| T19 | Síntese entre entrevistas (codificar falas e agrupar temas) | hoje cada entrevista morre isolada | L |
+| T13 | Triangulação externa em tendências | distingue painel de sinal de mercado | M |
+| F5 | Estimativa de tokens/custo e ações pós-salvar | custo e próximo passo visíveis | S |
+| T12 | Estudo de validade sintético × real | sustenta (ou derruba) a promessa do produto | L |
+| T16 | `axe-core` no CI | impede regressão de acessibilidade | M |
+
+**Não recomendado agora:** novos métodos (focus group sintético, teste de usabilidade sintético,
+análise de concorrentes) e geração de fotos realistas de persona. Todos aumentam a aparência de
+evidência antes de existir a camada que distingue fato de hipótese (T10/T11/T19).
+
+---
+
+## 4. Decisões de escopo
+
+1. **T5 e T8 mudam o contrato de dados** (`premises`, `heuristic_risks`). Dados antigos continuam
+   abrindo: `nielsen_priorities` é convertido em riscos sem justificativa e premissas ausentes
+   simplesmente não aparecem.
+2. **T4 acrescenta uma chamada de IA por persona gerada na entrevista.** Se ela falhar, o perfil
+   continua utilizável com `ocean_method: 'estimado'` — nunca bloqueia o fluxo.
+3. **OCEAN do wizard é `declarado`**, não calibrado: os sliders são escolha explícita do usuário e
+   sobrescrevê-los violaria o contrato do wizard (“mantenha estes dados”).
+4. **T1 mantém compatibilidade**: relatórios antigos com “confiança” continuam renderizando, mas o
+   selo exibido em tendências é sempre “Convergência”.
+5. **Rascunho do wizard é local** (mesma regra da chave de API): não sai do navegador.

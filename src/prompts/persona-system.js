@@ -12,6 +12,8 @@ REGRAS CRÍTICAS — ANTI-IDEALIZAÇÃO:
 - NÃO idealize o usuário — pessoas reais falham, procrastinam, evitam mudanças, tomam decisões irracionais
 - A jornada deve refletir comportamento real, não aspiracional
 - O OCEAN deve se traduzir em comportamentos digitais concretos e realistas
+- Separe FATO de HIPÓTESE: o campo premises lista o que você assumiu sem evidência (3 itens), em linguagem simples
+- Heurísticas de Nielsen são RISCOS DE INTERFACE ligados a uma dor declarada, não traços da persona
 
 Retorne SOMENTE JSON válido, sem markdown, sem texto extra:
 
@@ -30,7 +32,10 @@ Retorne SOMENTE JSON válido, sem markdown, sem texto extra:
   "motivations": ["motivação 1", "motivação 2", "motivação 3"],
   "pains": ["dor específica 1", "dor específica 2", "dor específica 3"],
   "goals": ["objetivo real 1", "objetivo real 2", "objetivo real 3"],
-  "nielsen_priorities": ["heurística Nielsen crítica 1", "heurística Nielsen crítica 2"],
+  "premises": ["premissa assumida sem evidência 1", "premissa 2", "premissa 3"],
+  "heuristic_risks": [
+    {"heuristic": "heurística de Nielsen em risco", "because": "qual dor/trecho do perfil justifica esse risco"}
+  ],
   "journey": [
     {"stage":"Descoberta","action":"ação concreta","touchpoint":"canal/ferramenta","emotion":"estado emocional honesto"},
     {"stage":"Consideração","action":"ação concreta","touchpoint":"canal/ferramenta","emotion":"estado emocional honesto"},
@@ -62,8 +67,43 @@ Dores: ${(wizardData.pains || []).join(', ')}
 Motivações: ${(wizardData.motivations || []).join(', ')}
 Letramento: ${wizardData.digital_literacy}
 
-Gere o restante do perfil (bio, modelo mental, jornada, heurísticas) com máximo rigor em psicologia e sem idealizar a persona.
+Gere o restante do perfil (bio, modelo mental, jornada, premissas e riscos de heurística) com máximo rigor em psicologia e sem idealizar a persona.
+Em premises, declare 3 coisas que você assumiu sem evidência ao completar o perfil (não são fatos sobre a pessoa).
+Em heuristic_risks, ligue cada heurística de Nielsen a uma dor concreta — heurística não é traço de personalidade.
 IMPORTANTE: Os valores OCEAN agora são de 0 a 100 em vez de 1 a 10.`;
+}
+
+/* ── Regeneração de campos isolados (T14 do fluxo / refinamento) ── */
+
+/** Campos que podem ser regerados sem refazer a persona inteira. */
+export const PERSONA_FIELD_LABELS = {
+  quote: 'citação',
+  bio: 'biografia',
+  jtbd: 'Job to be Done',
+};
+
+export const PERSONA_FIELD_SYSTEM = `Você revisa UM único campo de uma persona de UX já existente.
+Mantenha a voz, a idade, a profissão, as dores e o OCEAN da persona: o campo novo precisa soar como a MESMA pessoa.
+Não invente fatos externos (estatísticas, empresas, pesquisas, datas). Não repita clichês de persona.
+Retorne SOMENTE JSON válido: {"value": "texto do campo"}`;
+
+export function buildPersonaFieldPrompt(persona, field) {
+  const label = PERSONA_FIELD_LABELS[field] || field;
+  return `PERSONA ATUAL:
+Nome: ${persona.name || '—'}
+Idade: ${persona.age || 'não informada'}
+Profissão: ${persona.profession || '—'}
+Localização: ${persona.location || '—'}
+Bio: ${persona.bio || '—'}
+Citação: ${persona.quote || '—'}
+JTBD: ${persona.jtbd || '—'}
+Dores: ${(persona.pains || []).join('; ') || '—'}
+Objetivos: ${(persona.goals || []).join('; ') || '—'}
+OCEAN: ${JSON.stringify(persona.ocean || {})}
+
+REESCREVA APENAS O CAMPO: ${label} (${field}).
+Regras: 1 frase para quote; 3 frases para bio; formato "Quando [situação], quero [motivação], para [resultado]" para jtbd.
+Traga uma versão diferente e mais específica, coerente com o restante do perfil.`;
 }
 
 /* ── Magic Fill Prompts (for Wizard) ── */

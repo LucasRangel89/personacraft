@@ -203,3 +203,48 @@ describe('renderPersonaCardHTML', () => {
     expect(root.querySelector('.persona-card-bar h2').textContent).toContain('<img');
   });
 });
+
+
+describe('card e a calibração epistêmica (T5/T8/T4)', () => {
+  const withHypotheses = {
+    ...detailed,
+    premises: ['Assumi que ela usa WhatsApp no trabalho.', 'Assumi acesso a celular pessoal.'],
+    heuristic_risks: [
+      { heuristic: 'Prevenção de erros', because: 'ela já perdeu uma planilha e teme repetir' },
+      { heuristic: 'Visibilidade do status', because: '' },
+    ],
+    ocean_method: 'mini-ipip',
+  };
+
+  it('mostra premissas também em proto-personas', () => {
+    expect(renderPersonaCardBody({ ...proto, premises: ['assumi o contexto'] })).toContain('assumi o contexto');
+  });
+
+  it('mostra as premissas com aviso de que não são fatos', () => {
+    const html = renderPersonaCardBody(withHypotheses);
+    expect(html).toContain('Premissas (assumidas sem evidência)');
+    expect(html).toContain('Assumi que ela usa WhatsApp no trabalho.');
+    expect(html).toContain('valide com usuários reais');
+  });
+
+  it('separa riscos de heurística do perfil e mostra a justificativa', () => {
+    const html = renderPersonaCardBody(withHypotheses);
+    expect(html).toContain('Riscos de usabilidade sugeridos');
+    expect(html).toContain('Prevenção de erros');
+    expect(html).toContain('ela já perdeu uma planilha');
+    expect(html).toContain('não traços da persona');
+    expect(html).not.toContain('Heurísticas de Interface Priorizadas');
+  });
+
+  it('converte nielsen_priorities antigo em riscos sem justificativa', () => {
+    const html = renderPersonaCardBody({ ...detailed, heuristic_risks: undefined });
+    expect(html).toContain('Riscos de usabilidade sugeridos');
+    expect(html).toContain('Visibilidade do status');
+  });
+
+  it('informa a origem do OCEAN', () => {
+    expect(renderPersonaCardBody(withHypotheses)).toContain('mini-IPIP');
+    expect(renderPersonaCardBody({ ...detailed, ocean_method: 'declarado' })).toContain('informados pela pessoa');
+    expect(renderPersonaCardBody(detailed)).toContain('Origem do OCEAN não registrada');
+  });
+});

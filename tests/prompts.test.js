@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { PERSONA_SYSTEM } from '../src/prompts/persona-system.js';
 import { PROTOPERSONA_SYSTEM } from '../src/prompts/protopersona-system.js';
 import { buildInterviewSystem, buildReportSystem } from '../src/prompts/interview-system.js';
+import { PERSONA_SYSTEM, PERSONA_FIELD_SYSTEM, buildPersonaFieldPrompt, buildWizardPersonaPrompt } from '../src/prompts/persona-system.js';
+import { MINI_IPIP_SYSTEM, buildMiniIPIPUserMessage } from '../src/prompts/mini-ipip-system.js';
 import { buildTrendPanelSystem, buildTrendReportSystem, buildTrendInterviewQuestions, buildTrendPersonaSystem } from '../src/prompts/trend-system.js';
 
 const persona = {
@@ -89,9 +90,59 @@ describe('prompts de tendências', () => {
     expect(buildTrendInterviewQuestions({ ...config, techniques: ['friction'] })).toHaveLength(3);
   });
 
-  it('o relatório especulativo declara confiança por evidência e admite pontos cegos', () => {
+  it('o relatório especulativo declara convergência (não confiança) e admite pontos cegos', () => {
     const system = buildTrendReportSystem({ hypothesis: 'IA no trabalho', domain: 'ferramentas', year: 2030 });
-    expect(system).toContain('nível de confiança');
+    expect(system).toContain('CONVERGÊNCIA');
+    expect(system).toContain('NÃO probabilidade');
+    expect(system).toContain('Convergência');
     expect(system).toContain('Onde este método tem pontos cegos');
+  });
+});
+
+
+describe('prompts de persona (T5/T8/T4)', () => {
+  const persona = {
+    name: 'Marina Alves',
+    age: 34,
+    profession: 'Professora',
+    location: 'Porto Alegre',
+    bio: 'Dá aulas em três escolas.',
+    quote: 'Preciso de menos abas abertas.',
+    jtbd: 'Organizar as aulas.',
+    pains: ['Falta de tempo'],
+    goals: ['Ganhar tempo'],
+    ocean: { openness: 72, conscientiousness: 68, extraversion: 41, agreeableness: 80, neuroticism: 55 },
+  };
+
+  it('pede premissas explícitas e riscos de heurística justificados', () => {
+    expect(PERSONA_SYSTEM).toContain('"premises"');
+    expect(PERSONA_SYSTEM).toContain('"heuristic_risks"');
+    expect(PERSONA_SYSTEM).toContain('RISCOS DE INTERFACE');
+    expect(PERSONA_SYSTEM).toContain('não traços da persona');
+  });
+
+  it('o wizard exige premissas e riscos ao completar o perfil', () => {
+    const prompt = buildWizardPersonaPrompt('Banco X', 'Organizar finanças', persona);
+    expect(prompt).toContain('premissas');
+    expect(prompt).toContain('heuristic_risks');
+    expect(prompt).toContain('sem evidência');
+  });
+
+  it('o prompt de regeneração pede um único campo e mantém a persona', () => {
+    const prompt = buildPersonaFieldPrompt(persona, 'quote');
+    expect(prompt).toContain('REESCREVA APENAS O CAMPO: citação');
+    expect(prompt).toContain('Marina Alves');
+    expect(PERSONA_FIELD_SYSTEM).toContain('Não invente fatos externos');
+    expect(PERSONA_FIELD_SYSTEM).toContain('MESMA pessoa');
+    expect(PERSONA_FIELD_SYSTEM).toContain('{"value"');
+  });
+
+  it('o mini-IPIP lista os 20 itens e evita resposta circular', () => {
+    const user = buildMiniIPIPUserMessage(persona);
+    expect(user).toContain('1. Sou a alma da festa.');
+    expect(user).toContain('20. Não me interesso por ideias abstratas.');
+    expect(user).toContain('Marina Alves');
+    expect(MINI_IPIP_SYSTEM).toContain('NÃO tente reproduzir os números atuais de OCEAN');
+    expect(MINI_IPIP_SYSTEM).toContain('"answers"');
   });
 });

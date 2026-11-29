@@ -5,6 +5,7 @@
 import { store } from '../core/store.js';
 import { callAIStream, callAIJSON } from '../core/ai-provider.js';
 import { validatePersona, SCHEMA_HINTS } from '../core/schemas.js';
+import { calibrateOceanWithMiniIPIP } from '../core/ocean-calibration.js';
 import { PERSONA_SYSTEM, buildPersonaUserMessage } from '../prompts/persona-system.js';
 import { buildInterviewSystem, buildReportSystem, SUGGESTED_QUESTIONS } from '../prompts/interview-system.js';
 import { renderMarkdownReport } from '../utils/markdown.js';
@@ -206,6 +207,12 @@ async function handleGenerate(container) {
       2400,
       { validate: validatePersona, schemaHint: SCHEMA_HINTS.persona },
     );
+
+    // T4: o OCEAN vem de um mini-inventário respondido em personagem (ou fica 'estimado').
+    const loadingText = document.querySelector('#iv-loading .loading-text');
+    if (loadingText) loadingText.textContent = 'Calibrando OCEAN (mini-IPIP)…';
+    persona = await calibrateOceanWithMiniIPIP(persona);
+
     store.set({ currentPersona: persona });
     renderPersonaCard(persona);
 

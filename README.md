@@ -92,9 +92,22 @@ para a OpenRouter. Use uma chave com limite de crédito; nenhuma chave é enviad
   “Hipótese”; o card avisa que o perfil é sintético e não é medição psicométrica.
 - **Movimento reduzido**: `prefers-reduced-motion` desliga animações decorativas e o cursor piscante.
 
-As mudanças de **método** ainda não aplicadas (mini-IPIP, premissas, JTBD com oportunidade,
-convergência × confiança, revisão humana…) estão registradas em
-[`docs/BACKLOG-TEORICO.md`](docs/BACKLOG-TEORICO.md), com ID, esforço e critério de aceite.
+## Calibração do método
+
+- **OCEAN com origem declarada**: o perfil da entrevista passa por um **mini-IPIP** (20 itens
+  respondidos em personagem) e o escore é calculado no cliente; o card e o export mostram
+  `mini-ipip` (medido por inventário), `declarado` (sliders do wizard) ou `estimado` (fallback).
+- **Premissas explícitas**: cada persona lista o que o modelo assumiu sem evidência, com aviso de
+  que aquilo não é fato.
+- **Heurísticas de Nielsen como risco de interface**, ligadas a uma dor — não como traço da persona.
+- **Convergência, não confiança**: o relatório de tendências conta perfis que concordam com um
+  padrão e avisa que isso não é probabilidade.
+- **Fluxo seguro**: wizard com rascunho local, validação por passo, valores escapados, Magic Fill
+  que preserva o que você digitou e regeneração de um campo por vez (citação, bio ou JTBD).
+
+O que ainda não foi aplicado (JTBD com oportunidade, jornada com intensidade, revisão humana,
+síntese entre entrevistas…) está registrado em
+[`docs/BACKLOG-TEORICO.md`](docs/BACKLOG-TEORICO.md) e [`docs/ANALISE-PRODUTO.md`](docs/ANALISE-PRODUTO.md).
 
 ## Streaming das respostas
 
@@ -179,4 +192,5 @@ O diagnóstico completo do projeto (dívidas técnicas, riscos, sugestões prior
 
 O parecer técnico sobre a **teoria aplicada** — personas, Big Five/OCEAN, JTBD, heurísticas de
 Nielsen, jornada, foresight e validade dos usuários sintéticos, confrontados com os prompts e a UI —
-está em [`docs/ANALISE-TEORICA.md`](docs/ANALISE-TEORICA.md).
+está em [`docs/ANALISE-TEORICA.md`](docs/ANALISE-TEORICA.md). A análise de fundamentos, fluxo de
+criação e fila de funcionalidades está em [`docs/ANALISE-PRODUTO.md`](docs/ANALISE-PRODUTO.md).

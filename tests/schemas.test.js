@@ -6,6 +6,8 @@ import {
   validateProtopersona,
   validateTrendPanel,
   validateWizardProfile,
+  validateMiniIPIPAnswers,
+  validatePersonaField,
 } from '../src/core/schemas.js';
 
 describe('normalizeOcean', () => {
@@ -138,5 +140,71 @@ describe('validateTrendPanel', () => {
     expect(() => validateTrendPanel(null)).toThrow(/array/);
     // personas sem nome são descartadas
     expect(() => validateTrendPanel([{ archetype: 'entusiasta' }, { archetype: 'cetico' }])).toThrow();
+  });
+});
+
+
+describe('campos de hipótese: premissas e riscos (T5/T8)', () => {
+  it('normaliza premissas como lista de strings não vazias', () => {
+    const persona = validatePersona({ name: 'Ana', premises: ['assumi X', '', 3, 'assumi Y'] });
+    expect(persona.premises).toEqual(['assumi X', 'assumi Y']);
+    expect(validatePersona({ name: 'Ana' }).premises).toEqual([]);
+  });
+
+  it('aceita riscos de usabilidade estruturados', () => {
+    const persona = validatePersona({
+      name: 'Ana',
+      heuristic_risks: [{ heuristic: 'Prevenção de erros', because: 'medo de apagar dados' }, { heuristic: '', because: 'x' }],
+    });
+    expect(persona.heuristic_risks).toEqual([{ heuristic: 'Prevenção de erros', because: 'medo de apagar dados' }]);
+  });
+
+  it('converte nielsen_priorities legado em riscos sem justificativa', () => {
+    const persona = validatePersona({ name: 'Ana', nielsen_priorities: ['Visibilidade do status'] });
+    expect(persona.heuristic_risks).toEqual([{ heuristic: 'Visibilidade do status', because: '' }]);
+  });
+
+  it('descarta riscos inválidos e limita a cinco', () => {
+    const persona = validatePersona({
+      name: 'Ana',
+      heuristic_risks: [null, 3, { because: 'sem nome' }, ...Array.from({ length: 8 }, (_, i) => ({ heuristic: `H${i}`, because: 'porque' }))],
+    });
+    expect(persona.heuristic_risks).toHaveLength(5);
+    expect(persona.heuristic_risks[0]).toEqual({ heuristic: 'H0', because: 'porque' });
+  });
+});
+
+describe('origem do OCEAN (T4)', () => {
+  it('assume "estimado" quando o método não veio ou é desconhecido', () => {
+    expect(validatePersona({ name: 'Ana' }).ocean_method).toBe('estimado');
+    expect(validatePersona({ name: 'Ana', ocean_method: 'chute' }).ocean_method).toBe('estimado');
+  });
+
+  it('preserva métodos conhecidos', () => {
+    expect(validatePersona({ name: 'Ana', ocean_method: 'mini-ipip' }).ocean_method).toBe('mini-ipip');
+    expect(validatePersona({ name: 'Ana', ocean_method: 'declarado' }).ocean_method).toBe('declarado');
+  });
+});
+
+describe('validateMiniIPIPAnswers', () => {
+  it('aceita 20 inteiros de 1 a 5 (array ou { answers })', () => {
+    const answers = Array.from({ length: 20 }, (_, i) => (i % 5) + 1);
+    expect(validateMiniIPIPAnswers(answers)).toEqual({ answers });
+    expect(validateMiniIPIPAnswers({ answers })).toEqual({ answers });
+  });
+
+  it('rejeita lote incompleto, valores fora da escala e decimais', () => {
+    expect(() => validateMiniIPIPAnswers(Array(19).fill(3))).toThrow(/20 itens/);
+    expect(() => validateMiniIPIPAnswers(Array(20).fill(0))).toThrow(/1 a 5/);
+    expect(() => validateMiniIPIPAnswers(Array(20).fill(2.5))).toThrow(/inteiro/);
+    expect(() => validateMiniIPIPAnswers({})).toThrow(/20 itens/);
+  });
+});
+
+describe('validatePersonaField', () => {
+  it('aceita apenas { value } não vazio', () => {
+    expect(validatePersonaField({ value: '  nova citação ' })).toEqual({ value: 'nova citação' });
+    expect(() => validatePersonaField({ value: '' })).toThrow(/value/);
+    expect(() => validatePersonaField({})).toThrow(/value/);
   });
 });

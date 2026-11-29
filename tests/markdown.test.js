@@ -73,3 +73,37 @@ Texto corrido da seção.
     expect(renderMarkdownReport('', {})).toContain('Relatório de Insights Sintéticos');
   });
 });
+
+
+describe('convergência nos estudos de tendências (T1)', () => {
+  const trendReport = `## Resumo especulativo
+Painel aponta adoção desigual.
+
+## Hipóteses especulativas
+1. Agentes de IA viram interface padrão — Convergência: alta (4 perfis)
+2. Compra assistida cresce no varejo — Convergência: média
+3. Privacidade vira diferencial — Convergência: baixa`;
+
+  it('rotula o badge como Convergência e não como Confiança', () => {
+    const host = render(renderMarkdownReport(trendReport, { type: 'trend', config: { domain: 'trabalho', year: 2029, hypothesis: 'IA' } }));
+    const badges = [...host.querySelectorAll('.hyp-confidence')].map(b => b.textContent);
+    expect(badges).toEqual(['Convergência alta', 'Convergência média', 'Convergência baixa']);
+    expect(host.textContent).not.toContain('Confiança alta');
+  });
+
+  it('explica que convergência não é probabilidade', () => {
+    const host = render(renderMarkdownReport(trendReport, { type: 'trend', config: { domain: 'trabalho', year: 2029, hypothesis: 'IA' } }));
+    expect(host.textContent).toContain('não é probabilidade');
+  });
+
+  it('aceita relatórios antigos que ainda dizem "confiança"', () => {
+    const legacy = trendReport.replace(/Convergência/g, 'Confiança');
+    const host = render(renderMarkdownReport(legacy, { type: 'trend', config: {} }));
+    expect(host.querySelectorAll('.hyp-confidence')[0].textContent).toBe('Convergência alta');
+  });
+
+  it('na entrevista mantém o rótulo Confiança', () => {
+    const host = render(renderMarkdownReport('## Hipóteses para validar com usuários reais\n1. H1 confiança: alta', { personaName: 'Ana' }));
+    expect(host.querySelector('.hyp-confidence').textContent).toBe('Confiança alta');
+  });
+});

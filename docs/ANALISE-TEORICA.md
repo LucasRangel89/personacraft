@@ -8,8 +8,9 @@
 >
 > **Data:** novembro de 2026 · **Código auditado:** `master` @ `58e912f` + entrega de streaming.
 >
-> **Status (29/11/2026):** o **P0** do backlog foi aplicado — T14 (normalizador único de OCEAN),
-> T15 (idade opcional) e T2 (anti-fabricação). Ver §8.1 e [`BACKLOG-TEORICO.md`](BACKLOG-TEORICO.md).
+> **Status (29/11/2026):** aplicados o **P0** (T14, T15 e T2) e a rodada seguinte de método —
+> T4 (mini-IPIP), T5 (premissas), T8 (heurísticas como risco) e T1 (convergência). Ver §8.1,
+> [`BACKLOG-TEORICO.md`](BACKLOG-TEORICO.md) e [`ANALISE-PRODUTO.md`](ANALISE-PRODUTO.md).
 
 ---
 
@@ -408,16 +409,20 @@ Esses limites já aparecem em banners e seções do relatório — a recomendaç
 | C1 escala OCEAN | prompt de tendências em 0–100 (era 8–10) | `prompts/trend-system.js` | `tests/prompts.test.js` |
 | C5 idade 0 | schema devolve `age: null` (não `0`); `ageLabel()` omite a idade em prompts, card, tendências e export Markdown | `core/schemas.js`, `utils/helpers.js`, `library.js` | `tests/schemas.test.js`, `tests/helpers.test.js` |
 | §4.6 anti-fabricação | regra 11 da entrevista e regra 8 do painel proíbem inventar estatísticas, pesquisas, empresas, datas e eventos | `prompts/interview-system.js`, `prompts/trend-system.js` | `tests/prompts.test.js` |
+| C4 escala/fonte do OCEAN | **mini-IPIP** (20 itens em personagem) com escore local e `ocean_method` (`mini-ipip`/`declarado`/`estimado`) no card e no export | `utils/mini-ipip.js`, `core/ocean-calibration.js`, `persona-card.js` | `tests/mini-ipip.test.js`, `tests/ocean-calibration.test.js` |
+| §4.1 premissas | campo `premises` com aviso no card (“valide com usuários reais”) e no export | `core/schemas.js`, `persona-card.js` | `tests/schemas.test.js`, `tests/persona-card.test.js` |
+| §4.4 heurísticas | riscos de usabilidade com justificativa, em bloco separado (“não traços da persona”); legado convertido | `core/schemas.js`, `persona-card.js` | `tests/persona-card.test.js` |
+| §4.7 convergência | prompt e selo “Convergência”, com nota de que não é probabilidade; compatível com relatórios antigos | `prompts/trend-system.js`, `utils/markdown.js` | `tests/markdown.test.js`, `tests/prompts.test.js` |
 
 ### 8.2 Registrado para depois
 
 Todos os itens de método estão em [`BACKLOG-TEORICO.md`](BACKLOG-TEORICO.md), com prioridade,
 esforço, dependências e critério de aceite:
 
-- **P0:** T8 (heurísticas como risco), T1 (convergência × confiança).
-- **P1:** T5 (premissas), T6 (JTBD com oportunidade), T3 (ficha de memória).
-- **P2:** T4 (mini-IPIP), T7 (jornada com intensidade), T9 (recorte demográfico), T13 (triangulação).
-- **P3:** T10/T11 (revisão humana), T12 (estudo de validade sintético × real), T16 (axe no CI).
+- **P1:** T6 (JTBD com oportunidade), T3 (ficha de memória), T18 (desenho de pesquisa).
+- **P2:** T7 (jornada com intensidade), T9 (recorte demográfico), T17 (edição/versões), T13 (triangulação).
+- **P3:** T10/T11 (revisão humana), T19 (síntese entre entrevistas), T12 (estudo de validade
+  sintético × real), T16 (axe no CI).
 
 ---
 
