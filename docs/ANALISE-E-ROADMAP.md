@@ -163,14 +163,14 @@ No teste de carga sintético (45 respostas × 100 ms): **832 ms** contra ~4.500 
   em `#/`, `#/persona`, `#/interview`, `#/trends`, `#/library`; estado persistido e restauração
   de itens salvos validados.
 - Workflow de deploy validado em `master` (ver seção 6).
-- `npm test`: **339 testes Vitest** (sanitização, Markdown, relatórios, `parseJSON`,
+- `npm test`: **346 testes Vitest** (sanitização, Markdown, relatórios, `parseJSON`,
   schemas de persona/painel, timeout, retries, cancelamento, correção de JSON, catálogo de
   modelos, política de CSP, backup/import, concorrência, card de persona, streaming/SSE, contratos
   dos prompts, faixas OCEAN, normalizador único, idade opcional, anti-fabricação, mini-IPIP,
   premissas, riscos de heurística, convergência, jobs com oportunidade, jornada com intensidade,
   memória da entrevista, recorte e desenho do estudo, edição/versões, afirmações e
-  revisão, codificação/síntese, triangulação, rascunho do wizard, contraste/acessibilidade
-  e wizard) — verdes.
+  revisão, codificação/síntese, triangulação, rascunho do wizard, contraste/acessibilidade,
+  axe-core nas 6 rotas + wizard e wizard) — verdes. Protocolo de validade em `docs/pesquisa/`.
 - Teste de fumaça e2e com **dados maliciosos** injetados no `localStorage`: 23 verificações
   (5 rotas + biblioteca + persona + entrevista salva + estudo de tendência) sem nenhum
   `script`/`iframe`/`on*`/`img` executável e **0 erros de console**.
@@ -265,7 +265,7 @@ M = 1-2 dias, L = 3-5 dias (1 pessoa).
 | 10 | ✅ **Painel de tendências paralelo** (feito: teto de 6 requisições, progresso e retry das falhas) | ~5× mais rápido no fluxo mais pesado | S |
 | 11 | **Export PDF / `@media print`** dos relatórios | É o artefato que o pesquisador entrega ao time | M |
 | 12 | **Biblioteca 2.0**: tags, ordenação, renomear, duplicar, busca dentro das transcrições | Transforma “acervo” em ferramenta de trabalho | M |
-| 13 | ✅ **Acessibilidade baseline** (feito: contraste AA, foco visível, wizard modal com Esc/foco preso, `aria-label`; pendente: `axe-core` no CI — T16) | Requisito para uso corporativo e para qualquer auditoria | M |
+| 13 | ✅ **Acessibilidade** (contraste AA, foco visível, wizard modal com Esc/foco preso, `aria-label`, **axe-core nas 6 rotas + wizard no CI** — T16) | Requisito para uso corporativo e para qualquer auditoria | M |
 | 14 | **Tratamento de erro global** (`window.onerror`/`unhandledrejection` → toast + log) | Evita tela muda sem diagnóstico | S |
 | 14b | ✅ **CSP estrita** (feito: `csp.js` + plugin do Vite, só no build) | Segunda barreira contra XSS e exfiltração da chave | S |
 

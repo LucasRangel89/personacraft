@@ -28,10 +28,10 @@ o que é assumido, como o insight é sustentado e como o estudo é desenhado.
 | Recorte e amostragem | persona sem quotas parecia representativa | **`study_frame` opcional** (região, renda, acessibilidade) no wizard/entrevista + aviso “não representa a população” no card e no export (T9) | — |
 | Convergência | “confiança alta = 3+ personas” | prompt e relatório passam a falar **convergência**, com aviso de que não é probabilidade (T1) | — |
 | Evidência | relatório cita falas, mas não distingue fato de inferência | **triagem de afirmações não sustentadas** com motivo e fala mais próxima, e **revisão por item** (hipótese/aceita/rejeitada/precisa de evidência) com nota, data e carimbo no export (T10/T11) | — |
-| Síntese | cada entrevista virava um relatório isolado | **codificação de falas** por tema e posição; página de síntese por perfil com convergência, divergência declarada e temas de um só perfil; **pacote de estudo** exportável (T19) | T12 (estudo de validade) |
-| Triangulação | painel sintético podia ser lido como sinal de mercado | **sinais externos e condições de mundo real** por estudo de tendências, com origem separada no relatório e no export (T13) | T12 (estudo de validade) |
+| Síntese | cada entrevista virava um relatório isolado | **codificação de falas** por tema e posição; página de síntese por perfil com convergência, divergência declarada e temas de um só perfil; **pacote de estudo** exportável (T19) | — |
+| Triangulação | painel sintético podia ser lido como sinal de mercado | **sinais externos e condições de mundo real** por estudo de tendências, com origem separada no relatório e no export (T13) | — |
 | Memória da persona | conversas longas podiam se contradizer | **fatos declarados extraídos por turno** (máx. 15) e injetados no prompt seguinte (T3) | — |
-| Validade | nenhum confronto com usuários reais | — | T12 (protocolo sintético × real) |
+| Validade | nenhum confronto com usuários reais | **protocolo pré-registrado** sintético × real, com codificação cega, métricas descritivas de divergência, limitações e template de relatório (T12) | execução do estudo (requer coleta real) |
 | Desenho de pesquisa | persona → conversa → relatório, sem pergunta/recorte/roteiro | **pergunta, objetivo e roteiro editável** na entrevista; o plano entra no briefing, no card, no relatório e no export, e o que falta é declarado (T18) | — |
 
 **Diagnóstico.** Aprofundar a teoria não é aumentar a precisão aparente (mais casas decimais, mais
@@ -41,7 +41,8 @@ perfis sintéticos servem para **hipóteses agregadas**, não para evidência in
 teórico real está em proveniência, premissas, convergência e validação.
 
 **Portanto:** o P0 anterior (consistência de OCEAN, idade opcional e anti-fabricação) foi somado
-de T1–T11 e T13–T19. O que resta é pesquisa de validade (T12) e infraestrutura (T16).
+de T1–T19 (T12 entregue como protocolo de pesquisa). A fila teórica está concluída; resta executar
+o estudo de validade e os itens de produto de §3.2.
 
 ---
 
@@ -87,6 +88,9 @@ de T1–T11 e T13–T19. O que resta é pesquisa de validade (T12) e infraestrut
   pacote de estudo exportável; convergência e divergência são separadas explicitamente (T19).
 - Triangulação externa em tendências: sinais e condições de mundo real declarados pelo
   pesquisador, com origem separada do painel sintético no relatório e no export (T13).
+- Protocolo de estudo de validade sintético × real em `docs/pesquisa/`, com template de relatório
+  comparativo e limitações obrigatórias (T12).
+- `axe-core` nas 6 rotas + wizard, com baseline versionado e quebra do CI em violação nova (T16).
 
 ### 3.2 Registradas (ordem sugerida)
 
@@ -96,8 +100,6 @@ de T1–T11 e T13–T19. O que resta é pesquisa de validade (T12) e infraestrut
 | F3 | Seletor de persona da biblioteca na entrevista | evita recriar o mesmo perfil | S |
 | F4 | Reaproveitar painel de tendências entre hipóteses | permite comparar cenários e ver convergência entre estudos | M |
 | F5 | Estimativa de tokens/custo e ações pós-salvar | custo e próximo passo visíveis | S |
-| T12 | Estudo de validade sintético × real | sustenta (ou derruba) a promessa do produto | L |
-| T16 | `axe-core` no CI | impede regressão de acessibilidade | M |
 
 ### 3.3 Decisões desta rodada
 
@@ -127,7 +129,7 @@ de T1–T11 e T13–T19. O que resta é pesquisa de validade (T12) e infraestrut
 
 **Não recomendado agora:** novos métodos (focus group sintético, teste de usabilidade sintético,
 análise de concorrentes) e geração de fotos realistas de persona. Todos aumentam a aparência de
-evidência antes de existir o estudo de validade (T12).
+evidência antes de executar o estudo de validade (T12).
 
 ---
 

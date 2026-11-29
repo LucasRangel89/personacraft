@@ -1,0 +1,10 @@
+{
+  "_note": "Violações de acessibilidade conhecidas e aceitas, por rota. O teste tests/a11y-axe.test.js falha quando aparece uma assinatura nova. Baseline vazio = nenhuma violação tolerada.",
+  "dashboard": [],
+  "persona": [],
+  "interview": [],
+  "trends": [],
+  "library": [],
+  "synthesis": [],
+  "wizard": []
+}

@@ -336,7 +336,8 @@ tema escuro (5,2:1 e 4,9:1 no claro); (b) metadados em 12 px; (c) lista textual 
 (o radar ficou `aria-hidden`); (d) wizard como `role="dialog"`/`aria-modal`, foco inicial, foco preso,
 Esc e devolução de foco; (e) `aria-label` em botões de ícone (biblioteca, tema, menu, chat, fechar);
 (f) `:focus-visible` global e `prefers-reduced-motion`. Regressão coberta por `tests/a11y.test.js` e
-`tests/wizard-a11y.test.js`. ※ Fica pendente o teste automatizado com `axe-core` (**T16**).
+`tests/wizard-a11y.test.js` e `tests/a11y-axe.test.js` (axe-core nas 6 rotas + wizard, com baseline
+versionado — T16).
 
 ---
 
@@ -426,13 +427,16 @@ Esses limites já aparecem em banners e seções do relatório — a recomendaç
 | §4.6/§6 evidência | triagem de afirmações sem apoio na transcrição; estado de revisão por item com nota, data e carimbo no export | `core/claims.js`, `prompts/interview-system.js`, `pages/interview.js` | `tests/claims.test.js`, `tests/prompts.test.js` |
 | §4.7/§3.2 síntese | codificação de falas por tema/posição, agrupamento por perfil e distinção explícita entre convergência, divergência e tema isolado; pacote de estudo | `core/synthesis.js`, `pages/interview.js`, `pages/synthesis.js` | `tests/synthesis.test.js`, `tests/store.test.js` |
 | §4.7 triangulação | sinais externos e condições de mundo real declarados pelo pesquisador; painel e origem externa em seções separadas no export | `core/triangulation.js`, `pages/trend.js`, `pages/library.js` | `tests/triangulation.test.js`, `tests/store.test.js` |
+| §6 validade | protocolo pré-registrado sintético × real, com codificação cega, métricas descritivas e template de relatório | `docs/pesquisa/` | revisão do protocolo |
+| §4.8 acessibilidade | axe-core em 6 rotas + wizard; baseline versionado e falha em violação nova | `tests/a11y-axe.test.js`, `tests/a11y-baseline.json` | `tests/a11y-axe.test.js` |
 
 ### 8.2 Registrado para depois
 
 Todos os itens de método estão em [`BACKLOG-TEORICO.md`](BACKLOG-TEORICO.md), com prioridade,
 esforço, dependências e critério de aceite:
 
-- **P3:** T12 (estudo de validade sintético × real), T16 (axe no CI).
+A fila teórica está concluída. O protocolo de validade (T12) está em
+[`pesquisa/PROTOCOLO-VALIDADE.md`](pesquisa/PROTOCOLO-VALIDADE.md), aguardando execução.
 
 ---
 
