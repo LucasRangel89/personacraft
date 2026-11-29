@@ -12,7 +12,8 @@
 > T4 (mini-IPIP), T5 (premissas), T8 (heurísticas como risco), T1 (convergência), T6 (jobs com
 > oportunidade), T7 (jornada com intensidade), T3 (memória da entrevista), T9 (recorte com aviso
 > de amostragem), T18 (pergunta → recorte → roteiro), T17 (edição e versões), T10/T11 (afirmações
-> não sustentadas e revisão humana) e T19 (codificação e síntese entre entrevistas). Ver §8.1,
+> não sustentadas e revisão humana), T19 (codificação e síntese entre entrevistas) e T13
+> (triangulação externa em tendências). Ver §8.1,
 > [`BACKLOG-TEORICO.md`](BACKLOG-TEORICO.md) e [`ANALISE-PRODUTO.md`](ANALISE-PRODUTO.md).
 
 ---
@@ -424,13 +425,13 @@ Esses limites já aparecem em banners e seções do relatório — a recomendaç
 | §2 edição/versões | edição livre dos campos textuais, `version`/`promptVersion`, histórico comparável e restauração sem duplicar | `core/persona-history.js`, `core/store.js`, `pages/persona-generator.js` | `tests/persona-history.test.js`, `tests/store.test.js` |
 | §4.6/§6 evidência | triagem de afirmações sem apoio na transcrição; estado de revisão por item com nota, data e carimbo no export | `core/claims.js`, `prompts/interview-system.js`, `pages/interview.js` | `tests/claims.test.js`, `tests/prompts.test.js` |
 | §4.7/§3.2 síntese | codificação de falas por tema/posição, agrupamento por perfil e distinção explícita entre convergência, divergência e tema isolado; pacote de estudo | `core/synthesis.js`, `pages/interview.js`, `pages/synthesis.js` | `tests/synthesis.test.js`, `tests/store.test.js` |
+| §4.7 triangulação | sinais externos e condições de mundo real declarados pelo pesquisador; painel e origem externa em seções separadas no export | `core/triangulation.js`, `pages/trend.js`, `pages/library.js` | `tests/triangulation.test.js`, `tests/store.test.js` |
 
 ### 8.2 Registrado para depois
 
 Todos os itens de método estão em [`BACKLOG-TEORICO.md`](BACKLOG-TEORICO.md), com prioridade,
 esforço, dependências e critério de aceite:
 
-- **P2:** T13 (triangulação).
 - **P3:** T12 (estudo de validade sintético × real), T16 (axe no CI).
 
 ---

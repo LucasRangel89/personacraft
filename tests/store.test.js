@@ -90,3 +90,25 @@ describe('store.updateInterview (T19)', () => {
     expect(store.getKey('interviews')).toHaveLength(1);
   });
 });
+
+describe('store.updateTrendStudy (T13)', () => {
+  it('atualiza o estudo salvo sem duplicar', () => {
+    const saved = store.saveTrendStudy({ hypothesis: 'IA no trabalho', reportText: 'x' });
+    const updated = store.updateTrendStudy(saved.id, {
+      signals: [{ title: 'Relatório setorial' }],
+      checks: ['infraestrutura'],
+    });
+
+    expect(store.getKey('trends')).toHaveLength(1);
+    expect(updated.id).toBe(saved.id);
+    expect(updated.signals).toHaveLength(1);
+    expect(updated.checks).toEqual(['infraestrutura']);
+    expect(updated.reportText).toBe('x');
+  });
+
+  it('id inexistente não altera nada', () => {
+    store.saveTrendStudy({ hypothesis: 'IA' });
+    expect(store.updateTrendStudy('nope', { checks: ['x'] })).toBeNull();
+    expect(store.getKey('trends')).toHaveLength(1);
+  });
+});

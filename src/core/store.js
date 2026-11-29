@@ -206,6 +206,21 @@ function createStore() {
       return entry;
     },
 
+    /** Atualiza um estudo de tendências salvo (ex.: triangulação) sem duplicar. */
+    updateTrendStudy(id, patch) {
+      let updated = null;
+      state.trends = state.trends.map((study) => {
+        if (study.id !== id) return study;
+        updated = { ...study, ...patch, id, savedAt: new Date().toISOString() };
+        return updated;
+      });
+      if (updated) {
+        this._persist();
+        this._notify();
+      }
+      return updated;
+    },
+
     deleteTrendStudy(id) {
       state.trends = state.trends.filter(t => t.id !== id);
       this._persist();

@@ -122,10 +122,14 @@ para a OpenRouter. Use uma chave com limite de crédito; nenhuma chave é enviad
 - **Síntese entre entrevistas**: codifique falas por tema e posição, veja convergências,
   divergências declaradas e temas de um só perfil, e exporte o pacote de estudo com planos e falas
   de origem.
+- **Triangulação em tendências**: registre sinais externos (links e notas) e as condições que
+  precisariam ser verdade no mundo real; o export separa o mapa do painel sintético da evidência
+  externa declarada pelo pesquisador.
 - **Fluxo seguro**: wizard com rascunho local, validação por passo, valores escapados, Magic Fill
   que preserva o que você digitou e regeneração de um campo por vez (citação, bio ou JTBD).
 
-O que ainda não foi aplicado (triangulação em tendências, estudo de validade…) está registrado em
+O que ainda não foi aplicado (estudo de validade sintético × real, acessibilidade automatizada no
+CI) está registrado em
 [`docs/BACKLOG-TEORICO.md`](docs/BACKLOG-TEORICO.md) e [`docs/ANALISE-PRODUTO.md`](docs/ANALISE-PRODUTO.md).
 
 ## Streaming das respostas

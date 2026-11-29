@@ -22,13 +22,14 @@ o que é assumido, como o insight é sustentado e como o estudo é desenhado.
 |---|---|---|---|
 | OCEAN | modelo escolhia 5 números; usuário arrastava sliders sem âncora | **mini-IPIP** respondido em personagem + escore local + `ocean_method` visível no card e no export (T4) | `ocean_method` em painéis de tendências |
 | JTBD | uma frase, sem métrica | **2–3 jobs com importância/satisfação e oportunidade (1–9)**, ordenados no card e no export (T6) | — |
-| Jornada | 5 estágios fixos, 1 adjetivo por etapa | **estágios livres (4–6), intensidade 1–5** e curva no card (T7) | T13 (triangulação externa) |
+| Jornada | 5 estágios fixos, 1 adjetivo por etapa | **estágios livres (4–6), intensidade 1–5** e curva no card (T7) | — |
 | Heurísticas | apareciam como traço da persona | **riscos de usabilidade** com justificativa ligada a uma dor; bloco separado do perfil (T8) | T6 (ranking de oportunidades) |
 | Premissas | inexistentes | campo `premises` no schema, prompt, card e export (T5) | — |
 | Recorte e amostragem | persona sem quotas parecia representativa | **`study_frame` opcional** (região, renda, acessibilidade) no wizard/entrevista + aviso “não representa a população” no card e no export (T9) | — |
-| Convergência | “confiança alta = 3+ personas” | prompt e relatório passam a falar **convergência**, com aviso de que não é probabilidade (T1) | T13 (triangulação externa) |
+| Convergência | “confiança alta = 3+ personas” | prompt e relatório passam a falar **convergência**, com aviso de que não é probabilidade (T1) | — |
 | Evidência | relatório cita falas, mas não distingue fato de inferência | **triagem de afirmações não sustentadas** com motivo e fala mais próxima, e **revisão por item** (hipótese/aceita/rejeitada/precisa de evidência) com nota, data e carimbo no export (T10/T11) | — |
 | Síntese | cada entrevista virava um relatório isolado | **codificação de falas** por tema e posição; página de síntese por perfil com convergência, divergência declarada e temas de um só perfil; **pacote de estudo** exportável (T19) | T12 (estudo de validade) |
+| Triangulação | painel sintético podia ser lido como sinal de mercado | **sinais externos e condições de mundo real** por estudo de tendências, com origem separada no relatório e no export (T13) | T12 (estudo de validade) |
 | Memória da persona | conversas longas podiam se contradizer | **fatos declarados extraídos por turno** (máx. 15) e injetados no prompt seguinte (T3) | — |
 | Validade | nenhum confronto com usuários reais | — | T12 (protocolo sintético × real) |
 | Desenho de pesquisa | persona → conversa → relatório, sem pergunta/recorte/roteiro | **pergunta, objetivo e roteiro editável** na entrevista; o plano entra no briefing, no card, no relatório e no export, e o que falta é declarado (T18) | — |
@@ -40,8 +41,7 @@ perfis sintéticos servem para **hipóteses agregadas**, não para evidência in
 teórico real está em proveniência, premissas, convergência e validação.
 
 **Portanto:** o P0 anterior (consistência de OCEAN, idade opcional e anti-fabricação) foi somado
-de T1–T11, T14, T15 e T17–T19. O que resta é triangulação em tendências (T13), pesquisa de
-validade (T12) e infraestrutura (T16).
+de T1–T11 e T13–T19. O que resta é pesquisa de validade (T12) e infraestrutura (T16).
 
 ---
 
@@ -85,6 +85,8 @@ validade (T12) e infraestrutura (T16).
   aceite, rejeição, falta de evidência), nota, data e carimbos no export (T10/T11).
 - Codificação de falas por tema e posição declarada, com página de síntese entre entrevistas e
   pacote de estudo exportável; convergência e divergência são separadas explicitamente (T19).
+- Triangulação externa em tendências: sinais e condições de mundo real declarados pelo
+  pesquisador, com origem separada do painel sintético no relatório e no export (T13).
 
 ### 3.2 Registradas (ordem sugerida)
 
@@ -93,7 +95,6 @@ validade (T12) e infraestrutura (T16).
 | F1 | Explicar a diferença entre gerador rápido e wizard | escolha informada, sem retrabalho | S |
 | F3 | Seletor de persona da biblioteca na entrevista | evita recriar o mesmo perfil | S |
 | F4 | Reaproveitar painel de tendências entre hipóteses | permite comparar cenários e ver convergência entre estudos | M |
-| T13 | Triangulação externa em tendências | distingue painel de sinal de mercado | M |
 | F5 | Estimativa de tokens/custo e ações pós-salvar | custo e próximo passo visíveis | S |
 | T12 | Estudo de validade sintético × real | sustenta (ou derruba) a promessa do produto | L |
 | T16 | `axe-core` no CI | impede regressão de acessibilidade | M |
@@ -120,6 +121,9 @@ validade (T12) e infraestrutura (T16).
 - **Síntese não é saturação**: agrupar falas por tema mostra repetição entre perfis, não esgota o
   campo. “Divergente” só aparece quando o pesquisador declara posições opostas em 2+ perfis; tema
   de um perfil continua isolado e não é generalizado.
+- **Painel e sinal externo não se misturam**: sinais externos são declarados pelo pesquisador e
+  não são coletados nem verificados pelo app. O export mantém “mapa do painel” e “triangulação
+  externa” em seções separadas, e as condições de mundo real são hipóteses de validação.
 
 **Não recomendado agora:** novos métodos (focus group sintético, teste de usabilidade sintético,
 análise de concorrentes) e geração de fotos realistas de persona. Todos aumentam a aparência de
