@@ -1,0 +1,178 @@
+import { describe, it, expect } from 'vitest';
+import {
+  renderPersonaCardBody,
+  renderPersonaCardHTML,
+  isDetailedPersona,
+  personaTypeLabel,
+} from '../src/components/persona-card.js';
+
+/** Monta o HTML num container jsdom e devolve o elemento raiz. */
+function mount(html) {
+  const root = document.createElement('div');
+  root.innerHTML = html;
+  return root;
+}
+
+const proto = {
+  name: 'Marina Alves',
+  emoji: '👩',
+  profession: 'Professora',
+  age: 34,
+  location: 'Porto Alegre',
+  quote: 'Preciso de menos abas abertas.',
+  jtbd: 'Organizar as aulas sem perder o domingo.',
+  goals: ['Ganhar tempo'],
+  motivations: ['Reconhecimento'],
+  pains: ['Ferramentas espalhadas'],
+  type: 'protopersona',
+};
+
+const detailed = {
+  ...proto,
+  type: 'detailed',
+  bio: 'Professora da rede pública que concilia três escolas.',
+  ocean: {
+    openness: 72,
+    conscientiousness: 68,
+    extraversion: 41,
+    agreeableness: 80,
+    neuroticism: 55,
+  },
+  ocean_narrative: 'Curiosa, mas avessa a mudanças bruscas.',
+  digital_literacy: 'intermediário',
+  mental_model: 'Aprende por tentativa e erro.',
+  nielsen_priorities: ['Visibilidade do status', 'Prevenção de erros'],
+  journey: [
+    { stage: 'Descoberta', action: 'Recebe indicação de colega', touchpoint: 'WhatsApp', emotion: 'Curiosidade' },
+    { phase: 'Uso', action: 'Testa no intervalo', touchpoint: 'Celular', emotion: 'Pressa' },
+  ],
+};
+
+describe('isDetailedPersona / personaTypeLabel', () => {
+  it('reconhece persona detalhada pelo type ou pela presença de OCEAN', () => {
+    expect(isDetailedPersona(detailed)).toBe(true);
+    expect(isDetailedPersona({ ...proto, ocean: detailed.ocean })).toBe(true);
+    expect(isDetailedPersona(proto)).toBe(false);
+    expect(isDetailedPersona(null)).toBe(false);
+  });
+
+  it('rotula proto-persona e persona refinada', () => {
+    expect(personaTypeLabel(proto)).toBe('Proto-Persona');
+    expect(personaTypeLabel(detailed)).toBe('Persona Refinada');
+  });
+});
+
+describe('renderPersonaCardBody — conteúdo', () => {
+  it('mostra identidade, citação e JTBD da proto-persona', () => {
+    const root = mount(renderPersonaCardBody(proto));
+    expect(root.querySelector('.persona-card-name').textContent).toBe('Marina Alves');
+    expect(root.querySelector('.persona-card-meta').textContent).toContain('34 anos');
+    expect(root.querySelector('.persona-card-quote').textContent).toContain('menos abas abertas');
+    expect(root.textContent).toContain('Organizar as aulas sem perder o domingo.');
+    expect(root.textContent).toContain('Ganhar tempo');
+    expect(root.textContent).toContain('Ferramentas espalhadas');
+  });
+
+  it('usa selo "Hipótese" e esconde blocos exclusivos de persona detalhada', () => {
+    const root = mount(renderPersonaCardBody(proto));
+    expect(root.querySelector('.badge-hypothesis')).not.toBeNull();
+    expect(root.querySelector('.badge-detailed')).toBeNull();
+    expect(root.querySelector('svg')).toBeNull();
+    expect(root.textContent).not.toContain('Micro-Jornada');
+    expect(root.textContent).not.toContain('Comportamento');
+    expect(root.textContent).not.toContain('Psicografia');
+  });
+
+  it('renderiza OCEAN, comportamento, jornada e selo "High Confidence" na detalhada', () => {
+    const root = mount(renderPersonaCardBody(detailed));
+    expect(root.querySelector('.badge-detailed')).not.toBeNull();
+    expect(root.querySelector('.persona-tile-ocean svg')).not.toBeNull();
+    expect(root.textContent).toContain('Curiosa, mas avessa a mudanças bruscas.');
+    expect(root.textContent).toContain('Aprende por tentativa e erro.');
+    expect(root.textContent).toContain('Prevenção de erros');
+    expect(root.textContent).toContain('Micro-Jornada');
+    expect(root.textContent).toContain('Descoberta');
+    expect(root.textContent).toContain('Uso'); // etapa veio de `phase`
+    expect(root.textContent).toContain('WhatsApp');
+  });
+
+  it('omite a bio quando ela não existe', () => {
+    const root = mount(renderPersonaCardBody({ ...detailed, bio: '' }));
+    expect(root.querySelector('.persona-card-bio')).toBeNull();
+    expect(root.textContent).not.toContain('undefined');
+  });
+
+  it('não imprime undefined/null quando campos faltam', () => {
+    const root = mount(renderPersonaCardBody({ type: 'detailed', ocean: detailed.ocean }));
+    expect(root.textContent).not.toContain('undefined');
+    expect(root.textContent).not.toContain('null');
+    expect(root.querySelector('.persona-card-name')).not.toBeNull();
+    expect(root.querySelector('.persona-card-meta')).toBeNull();
+    expect(root.querySelector('.persona-card-quote')).toBeNull();
+  });
+
+  it('tolera persona vazia sem lançar erro', () => {
+    expect(() => renderPersonaCardBody({})).not.toThrow();
+    expect(() => renderPersonaCardBody(null)).not.toThrow();
+  });
+
+  it('protege contra campos com tipo inesperado (lista que não é array)', () => {
+    const html = renderPersonaCardBody({ ...proto, goals: 'não é lista', journey: 'x', nielsen_priorities: 3 });
+    const root = mount(html);
+    expect(root.textContent).toContain('Marina Alves');
+    expect(() => root.textContent).not.toThrow();
+  });
+});
+
+describe('renderPersonaCardBody — sanitização', () => {
+  const evil = '<img src=x onerror="alert(1)"><script>alert(2)</script>';
+
+  it('escapa HTML injetado em campos de texto e listas', () => {
+    const root = mount(renderPersonaCardBody({
+      ...detailed,
+      name: evil,
+      quote: evil,
+      bio: evil,
+      goals: [evil],
+      journey: [{ stage: evil, action: evil, touchpoint: evil, emotion: evil }],
+      nielsen_priorities: [evil],
+      ocean_narrative: evil,
+    }));
+    expect(root.querySelector('img')).toBeNull();
+    expect(root.querySelector('script')).toBeNull();
+    expect(root.querySelectorAll('[onerror]').length).toBe(0);
+    // O markup aparece como TEXTO escapado, não como elemento
+    expect(root.innerHTML).toContain('&lt;img src=x onerror=');
+    expect(root.textContent).toContain('<img src=x onerror="alert(1)">');
+  });
+
+  it('não destrói o objeto original da persona', () => {
+    const original = { ...detailed, name: '<b>Marina</b>' };
+    renderPersonaCardBody(original);
+    expect(original.name).toBe('<b>Marina</b>');
+  });
+});
+
+describe('renderPersonaCardHTML', () => {
+  it('monta a barra com título e ações quando pedido', () => {
+    const root = mount(renderPersonaCardHTML(proto, {
+      heading: 'Proto-Persona',
+      actionsHTML: '<button id="btn-save-persona">Salvar</button>',
+    }));
+    expect(root.querySelector('.persona-card-bar h2').textContent).toBe('Proto-Persona');
+    expect(root.querySelector('#btn-save-persona')).not.toBeNull();
+    expect(root.querySelector('.card.persona-card')).not.toBeNull();
+  });
+
+  it('não cria barra quando não há título nem ações', () => {
+    const root = mount(renderPersonaCardHTML(proto));
+    expect(root.querySelector('.persona-card-bar')).toBeNull();
+    expect(root.querySelector('.persona-card-name')).not.toBeNull();
+  });
+
+  it('escapa o título recebido', () => {
+    const root = mount(renderPersonaCardHTML(proto, { heading: '<img src=x onerror=alert(1)>' }));
+    expect(root.querySelector('.persona-card-bar img')).toBeNull();
+    expect(root.querySelector('.persona-card-bar h2').textContent).toContain('<img');
+  });
+});

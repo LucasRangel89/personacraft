@@ -69,6 +69,17 @@ para a OpenRouter. Use uma chave com limite de crédito; nenhuma chave é enviad
 - **Painel de tendências em paralelo**: 5 personas × 9 perguntas (45 chamadas) rodam com teto de
   **6 requisições simultâneas**, progresso por card e retry apenas das personas que falharam.
 
+## Card de persona compartilhado
+
+- **Uma única fonte**: `src/components/persona-card.js` (`renderPersonaCardBody` /
+  `renderPersonaCardHTML`) desenha o card na página **Persona** e na etapa 2 da
+  **Entrevista** — antes eram duas cópias de ~150 linhas que divergiam a cada ajuste.
+- **Escaping centralizado**: o componente recebe o objeto cru da IA e aplica
+  `escapeDeep` internamente; campos ausentes/malformados não imprimem `undefined`
+  nem quebram a renderização.
+- **Consistência garantida por teste**: `tests/persona-card.test.js` cobre proto-persona ×
+  persona detalhada, jornada (`stage`/`phase`), campos faltando e payloads XSS.
+
 ## Resiliência das chamadas de IA
 
 - **Timeout** de 60 s por requisição (`AbortController`), com mensagem clara e cancelamento externo.
@@ -122,7 +133,7 @@ src/
 ├─ utils/safe-html.js  # escape e sanitização de conteúdo não confiável (IA)
 ├─ utils/concurrency.js # paralelismo com teto de concorrência
 ├─ pages/         # dashboard, persona-generator, interview, trend, library
-├─ components/    # wizard modal, sliders OCEAN, radar SVG
+├─ components/    # card de persona compartilhado, wizard modal, sliders OCEAN, radar SVG
 ├─ utils/         # markdown → HTML, export, helpers
 └─ styles/        # tokens, reset, componentes e estilos por página
 prototypes/       # protótipos HTML originais (referência histórica)

@@ -1,0 +1,238 @@
+/* ═══════════════════════════════════════════
+   PersonaCraft — Card de Persona (compartilhado)
+   ═══════════════════════════════════════════
+
+   Antes o card existia em duas cópias quase idênticas (gerador de persona e
+   entrevista), que divergiam a cada ajuste visual. Agora as duas páginas usam
+   este componente.
+
+   O conteúdo vem da IA (ou de um backup importado) e NÃO é confiável: tudo é
+   escapado aqui, antes de entrar em innerHTML.
+*/
+
+import { renderOceanRadar } from './ocean-radar.js';
+import { escapeDeep, escapeHtml } from '../utils/safe-html.js';
+
+const TILE_STYLE = 'background:var(--bg-surface);border:1px solid var(--border-default);border-radius:var(--radius-md);padding:var(--space-5)';
+const TILE_TITLE = 'font-size:var(--text-sm);margin-bottom:var(--space-3);text-transform:uppercase;letter-spacing:1px';
+const SECTION_LABEL = 'font-size:var(--text-xs);color:var(--text-muted);margin-bottom:var(--space-2);text-transform:uppercase';
+
+/** Persona detalhada (wizard/entrevista) x proto-persona (gerador rápido). */
+export function isDetailedPersona(persona) {
+  return Boolean(persona) && (persona.type === 'detailed' || Boolean(persona.ocean));
+}
+
+/** Título humano do card, usado pela página do gerador. */
+export function personaTypeLabel(persona) {
+  return isDetailedPersona(persona) ? 'Persona Refinada' : 'Proto-Persona';
+}
+
+/** Nunca deixe `undefined`/`null` vazarem para o HTML. */
+const str = (value) => (value === null || value === undefined ? '' : String(value));
+const list = (value) => (Array.isArray(value) ? value : []);
+
+/** Cabeçalho: avatar, nome, selo de confiança, metadados e citação. */
+function identityHTML(persona, detailed) {
+  const badge = detailed
+    ? '<span class="badge badge-detailed" style="background:rgba(16,185,129,0.1);color:var(--success)">High Confidence</span>'
+    : '<span class="badge badge-hypothesis" style="background:rgba(59,130,246,0.1);color:var(--info)">Hipótese</span>';
+
+  const meta = [
+    str(persona.profession),
+    persona.age === null || persona.age === undefined || persona.age === '' ? '' : `${persona.age} anos`,
+    str(persona.location),
+  ].filter(Boolean).join(' • ');
+
+  const quote = str(persona.quote);
+
+  return `
+    <div class="persona-card-header" style="display:flex;gap:var(--space-5);align-items:flex-start;margin-bottom:var(--space-6);flex-wrap:wrap">
+      <div class="persona-card-avatar" style="width:80px;height:80px;border-radius:50%;background:var(--violet-dim);border:2px solid rgba(139,92,246,0.2);display:flex;align-items:center;justify-content:center;font-size:2.5rem;flex-shrink:0">
+        ${str(persona.emoji) || '👤'}
+      </div>
+      <div style="flex:1;min-width:260px">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:4px;flex-wrap:wrap">
+          <h1 class="persona-card-name" style="font-size:var(--text-2xl);font-family:var(--font-display);color:var(--amber-400)">${str(persona.name)}</h1>
+          ${badge}
+        </div>
+        ${meta ? `<div class="persona-card-meta" style="font-size:var(--text-sm);color:var(--text-secondary);margin-bottom:12px">${meta}</div>` : ''}
+        ${quote ? `
+          <div class="persona-card-quote" style="font-size:var(--text-base);font-style:italic;line-height:1.5;color:var(--text-primary);border-left:3px solid var(--violet-400);padding-left:16px">
+            "${quote}"
+          </div>
+        ` : ''}
+      </div>
+    </div>
+  `;
+}
+
+function bioHTML(persona, detailed) {
+  const bio = str(persona.bio);
+  if (!detailed || !bio) return '';
+  return `
+    <div class="persona-card-bio" style="margin-bottom:var(--space-6);line-height:1.6;color:var(--text-secondary)">
+      ${bio}
+    </div>
+  `;
+}
+
+function oceanTile(persona, detailed) {
+  if (!detailed || !persona.ocean) return '';
+  const narrative = str(persona.ocean_narrative);
+  return `
+    <div class="persona-tile persona-tile-ocean" style="${TILE_STYLE}">
+      <h3 style="${TILE_TITLE};color:var(--violet-400)">Psicografia (Big 5)</h3>
+      ${renderOceanRadar(persona.ocean)}
+      ${narrative ? `<p style="font-size:var(--text-xs);color:var(--text-muted);margin-top:var(--space-3);line-height:1.5">${narrative}</p>` : ''}
+    </div>
+  `;
+}
+
+function jtbdTile(persona) {
+  const goals = list(persona.goals);
+  const motivations = list(persona.motivations);
+  const pains = list(persona.pains);
+
+  return `
+    <div class="persona-tile persona-tile-jtbd" style="${TILE_STYLE}">
+      <h3 style="${TILE_TITLE};color:var(--success)">JTBD Primário</h3>
+      ${str(persona.jtbd) ? `<p style="font-size:var(--text-sm);line-height:1.5;margin-bottom:var(--space-5);font-weight:500">${str(persona.jtbd)}</p>` : ''}
+
+      ${goals.length || motivations.length ? `
+        <h4 style="${SECTION_LABEL}">Objetivos/Motivações</h4>
+        <ul style="padding-left:20px;font-size:var(--text-sm);color:var(--text-secondary);margin-bottom:var(--space-5)">
+          ${goals.map(g => `<li style="margin-bottom:4px">${str(g)}</li>`).join('')}
+          ${motivations.map(m => `<li style="margin-bottom:4px;color:var(--text-primary)">${str(m)}</li>`).join('')}
+        </ul>
+      ` : ''}
+
+      ${pains.length ? `
+        <h4 style="${SECTION_LABEL}">Dores & Fricções</h4>
+        <ul style="padding-left:20px;font-size:var(--text-sm);color:var(--danger);opacity:0.9">
+          ${pains.map(p => `<li style="margin-bottom:4px">${str(p)}</li>`).join('')}
+        </ul>
+      ` : ''}
+    </div>
+  `;
+}
+
+function behaviorTile(persona, detailed) {
+  const literacy = str(persona.digital_literacy);
+  const mentalModel = str(persona.mental_model);
+  const nielsen = list(persona.nielsen_priorities);
+
+  if (!detailed || (!literacy && !mentalModel && !nielsen.length)) return '';
+
+  return `
+    <div class="persona-tile persona-tile-behavior" style="${TILE_STYLE}">
+      <h3 style="${TILE_TITLE};color:var(--info)">Comportamento</h3>
+
+      <div style="margin-bottom:var(--space-4)">
+        <div style="font-size:var(--text-xs);color:var(--text-faint);margin-bottom:4px">Alfabetização Digital</div>
+        <div class="tag">${literacy || 'intermediário'}</div>
+      </div>
+
+      ${mentalModel ? `
+        <div style="margin-bottom:var(--space-4)">
+          <div style="font-size:var(--text-xs);color:var(--text-faint);margin-bottom:4px">Modelo Mental</div>
+          <div style="font-size:var(--text-sm);color:var(--text-secondary);line-height:1.5">${mentalModel}</div>
+        </div>
+      ` : ''}
+
+      ${nielsen.length ? `
+        <div>
+          <div style="font-size:var(--text-xs);color:var(--text-faint);margin-bottom:8px">Heurísticas de Interface Priorizadas</div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            ${nielsen.map(n => `<div style="font-size:var(--text-xs);background:rgba(255,255,255,0.05);border:1px solid var(--border-subtle);padding:6px;border-radius:4px">${str(n)}</div>`).join('')}
+          </div>
+        </div>
+      ` : ''}
+    </div>
+  `;
+}
+
+function tilesHTML(persona, detailed) {
+  const tiles = [oceanTile(persona, detailed), jtbdTile(persona), behaviorTile(persona, detailed)]
+    .filter(Boolean)
+    .join('');
+
+  if (!tiles) return '';
+  return `<div class="persona-card-tiles" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));gap:var(--space-5)">${tiles}</div>`;
+}
+
+function journeyHTML(persona, detailed) {
+  const journey = list(persona.journey);
+  if (!detailed || !journey.length) return '';
+
+  return `
+    <div class="persona-card-journey" style="margin-top:var(--space-6);border-top:1px solid var(--border-default);padding-top:var(--space-5)">
+      <h3 style="font-size:var(--text-sm);color:var(--amber-400);margin-bottom:var(--space-4);text-transform:uppercase;letter-spacing:1px">Micro-Jornada</h3>
+      <div style="display:flex;flex-direction:column;gap:var(--space-3)">
+        ${journey.map((step, i) => {
+          const stage = str(step?.stage) || str(step?.phase);
+          const action = str(step?.action);
+          const touchpoint = str(step?.touchpoint);
+          const emotion = str(step?.emotion);
+          return `
+            <div style="display:flex;gap:var(--space-4);align-items:flex-start;background:var(--bg-surface);padding:var(--space-3);border-radius:var(--radius-sm);border:1px solid var(--border-default)">
+              <div style="width:28px;height:28px;border-radius:50%;background:var(--amber-dim);color:var(--amber-400);display:flex;align-items:center;justify-content:center;font-size:var(--text-xs);font-weight:bold;flex-shrink:0;border:1px solid rgba(245,158,11,0.2)">
+                ${i + 1}
+              </div>
+              <div style="flex:1">
+                ${stage ? `<div style="font-size:var(--text-xs);color:var(--amber-500);font-weight:600;margin-bottom:2px">${stage}</div>` : ''}
+                ${action ? `<div style="font-size:var(--text-sm);margin-bottom:6px">${action}</div>` : ''}
+                ${touchpoint || emotion ? `
+                  <div style="display:flex;gap:var(--space-3);font-size:11px;flex-wrap:wrap">
+                    ${touchpoint ? `<span style="color:var(--text-muted)"><strong style="color:var(--text-secondary)">Touchpoint:</strong> ${touchpoint}</span>` : ''}
+                    ${emotion ? `<span style="color:var(--text-muted)"><strong style="color:var(--text-secondary)">Emoção:</strong> ${emotion}</span>` : ''}
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
+/**
+ * Corpo do card de persona (sem o wrapper `.card`).
+ * Recebe o objeto cru vindo da IA e escapa tudo internamente.
+ * @param {object} personaRaw
+ * @returns {string} HTML já sanitizado
+ */
+export function renderPersonaCardBody(personaRaw) {
+  const persona = escapeDeep(personaRaw ?? {});
+  const detailed = isDetailedPersona(personaRaw);
+
+  return [
+    identityHTML(persona, detailed),
+    bioHTML(persona, detailed),
+    tilesHTML(persona, detailed),
+    journeyHTML(persona, detailed),
+  ].join('');
+}
+
+/**
+ * Card completo: barra de título/ações opcional + `.card` com o conteúdo.
+ * @param {object} personaRaw
+ * @param {{ heading?: string, actionsHTML?: string, className?: string }} [options]
+ *   `heading`/`actionsHTML` geram a barra superior (usada no gerador);
+ *   `actionsHTML` é HTML do próprio app (não deve receber conteúdo da IA).
+ * @returns {string} HTML já sanitizado
+ */
+export function renderPersonaCardHTML(personaRaw, { heading = '', actionsHTML = '', className = '' } = {}) {
+  const bar = (heading || actionsHTML) ? `
+    <div class="persona-card-bar" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--space-4);gap:12px;flex-wrap:wrap">
+      <h2 style="font-family:var(--font-display);font-size:var(--text-xl)">${escapeHtml(heading)}</h2>
+      <div style="display:flex;gap:12px;flex-wrap:wrap">${actionsHTML}</div>
+    </div>
+  ` : '';
+
+  return `${bar}
+    <div class="card persona-card${className ? ' ' + className : ''}" style="padding:var(--space-6)">
+      ${renderPersonaCardBody(personaRaw)}
+    </div>
+  `;
+}
