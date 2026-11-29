@@ -1,0 +1,76 @@
+# PersonaCraft — Synthetic UX Research
+
+Aplicativo web (SPA, 100% client-side) para gerar **personas sintéticas**, conduzir
+**entrevistas com IA** e explorar **tendências emergentes** com base em psicologia
+comportamental (OCEAN / Big Five).
+
+> ⚠️ Dados sintéticos servem para **gerar hipóteses**, não como substituição de usuários reais.
+> Todo relatório gerado traz esse alerta.
+
+## Funcionalidades
+
+| Fluxo | O que faz |
+|---|---|
+| **Nova Persona** | Gerador rápido (proto-persona) ou wizard em 5 passos com sliders OCEAN, JTBD, dores e motivações |
+| **Entrevista Sintética** | Persona entrevistável com anti-sycophancy, chat em tempo real e relatório de insights |
+| **Especulação de Tendências** | Painel de 5 arquétipos de adoção, entrevistas automáticas (3 técnicas) e mapa de consenso/fraturas |
+| **Biblioteca** | Acervo local com busca, filtros, exclusão e export JSON/Markdown |
+
+## Rodando localmente
+
+```bash
+npm install
+npm run dev      # http://localhost:3000
+npm run build    # gera dist/
+npm run preview  # serve o build em http://localhost:4173
+```
+
+Requer **Node 18+** (testado com Node 20/22).
+
+## Configuração da IA
+
+O app usa exclusivamente a [OpenRouter](https://openrouter.ai). Não há backend:
+
+1. Crie uma chave em <https://openrouter.ai/keys>.
+2. Cole a chave na barra lateral do app (campo “Cole sua API key...”).
+3. Escolha o modelo no seletor.
+
+A chave fica **somente no `localStorage` do seu navegador** e é enviada direto do navegador
+para a OpenRouter. Use uma chave com limite de crédito; nenhuma chave é enviada a este repositório.
+
+## Deploy (GitHub Pages)
+
+O deploy é automático via GitHub Actions em cada push na branch `master`
+(workflow: [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)).
+
+**URL:** https://lucasrangel89.github.io/personacraft/
+
+Para publicar manualmente: aba **Actions** → *Deploy no GitHub Pages* → **Run workflow**.
+
+Configuração necessária (uma única vez, em Settings → Pages):
+
+- **Source:** *GitHub Actions* (o workflow tenta habilitar isso automaticamente).
+- Repositórios **privados** exigem plano Pro/Team/Enterprise para usar GitHub Pages.
+
+O `vite.config.js` usa `base: './'`, então o build funciona em subpasta
+(`usuario.github.io/repo/`), em domínio próprio ou localmente, sem mudanças de configuração.
+
+## Estrutura
+
+```
+src/
+├─ core/          # router (hash), store + localStorage, cliente OpenRouter, event bus
+├─ prompts/       # engenharia de prompt (persona, entrevista, tendências, proto-persona)
+├─ pages/         # dashboard, persona-generator, interview, trend, library
+├─ components/    # wizard modal, sliders OCEAN, radar SVG
+├─ utils/         # markdown → HTML, export, helpers
+└─ styles/        # tokens, reset, componentes e estilos por página
+prototypes/       # protótipos HTML originais (referência histórica)
+prints/           # capturas de tela das versões anteriores
+docs/             # análise do projeto e roadmap
+```
+
+## Análise e roadmap
+
+O diagnóstico completo do projeto (dívidas técnicas, riscos, sugestões priorizadas) está em
+[`docs/ANALISE-E-ROADMAP.md`](docs/ANALISE-E-ROADMAP.md).
