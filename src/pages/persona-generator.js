@@ -9,8 +9,7 @@ import { validatePersona, validateProtopersona, SCHEMA_HINTS } from '../core/sch
 import { store } from '../core/store.js';
 import { showToast } from '../utils/helpers.js';
 import { openWizard } from '../components/wizard-modal.js';
-import { renderOceanRadar } from '../components/ocean-radar.js';
-import { escapeDeep } from '../utils/safe-html.js';
+import { renderPersonaCardHTML, personaTypeLabel } from '../components/persona-card.js';
 
 export function renderPersonaGenerator(container) {
   const personaToLoad = store.getKey('currentPersona');
@@ -152,7 +151,13 @@ export function renderPersonaGenerator(container) {
     const isSaved = !!personaToLoad; // If loaded from store, it's already saved
     loaderDiv.style.display = 'none';
     resultDiv.style.display = 'block';
-    resultDiv.innerHTML = renderPersonaCardHTML(data);
+    resultDiv.innerHTML = renderPersonaCardHTML(data, {
+      heading: personaTypeLabel(data),
+      actionsHTML: `
+        <button id="btn-retake" class="btn btn-ghost">← Refazer</button>
+        <button id="btn-save-persona" class="btn btn-primary">Salvar no Acervo</button>
+      `,
+    });
     
     // Save to store logic
     const saveBtn = container.querySelector('#btn-save-persona');
@@ -181,133 +186,4 @@ export function renderPersonaGenerator(container) {
       });
     }
   }
-}
-
-/** Render fully formed Persona HTML Card */
-function renderPersonaCardHTML(personaRaw) {
-  // Conteúdo da IA não é confiável: escapa tudo antes de entrar no innerHTML
-  const persona = escapeDeep(personaRaw);
-  const isDetailed = persona.type === 'detailed' || persona.ocean;
-
-  return `
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--space-4)">
-      <h2 style="font-family:var(--font-display);font-size:var(--text-xl)">${isDetailed ? 'Persona Refinada' : 'Proto-Persona'}</h2>
-      <div style="display:flex;gap:12px">
-        <button id="btn-retake" class="btn btn-ghost">← Refazer</button>
-        <button id="btn-save-persona" class="btn btn-primary">Salvar no Acervo</button>
-      </div>
-    </div>
-
-    <!-- Main Card -->
-    <div class="card" style="padding:var(--space-6);margin-bottom:var(--space-6)">
-      <!-- Header -->
-      <div style="display:flex;gap:var(--space-5);align-items:flex-start;margin-bottom:var(--space-6);flex-wrap:wrap">
-        <div style="width:80px;height:80px;border-radius:50%;background:var(--violet-dim);border:2px solid rgba(139,92,246,0.2);display:flex;align-items:center;justify-content:center;font-size:2.5rem;flex-shrink:0">
-          ${persona.emoji || '👤'}
-        </div>
-        <div style="flex:1;min-width:260px">
-          <div style="display:flex;align-items:center;gap:12px;margin-bottom:4px">
-            <h1 style="font-size:var(--text-2xl);font-family:var(--font-display);color:var(--amber-400)">${persona.name}</h1>
-            ${isDetailed ? '<span class="badge" style="background:rgba(16,185,129,0.1);color:var(--success)">High Confidence</span>' : '<span class="badge" style="background:rgba(59,130,246,0.1);color:var(--info)">Hipótese</span>'}
-          </div>
-          <div style="font-size:var(--text-sm);color:var(--text-secondary);margin-bottom:12px">
-            ${persona.profession} • ${persona.age} anos • ${persona.location}
-          </div>
-          <div style="font-size:var(--text-base);font-style:italic;line-height:1.5;color:var(--text-primary);border-left:3px solid var(--violet-400);padding-left:16px">
-            "${persona.quote}"
-          </div>
-        </div>
-      </div>
-
-      ${isDetailed && persona.bio ? `
-        <div style="margin-bottom:var(--space-6);line-height:1.6;color:var(--text-secondary)">
-          ${persona.bio}
-        </div>
-      ` : ''}
-
-      <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));gap:var(--space-5)">
-        
-        <!-- OCEAN (Detailed only) -->
-        ${isDetailed && persona.ocean ? `
-          <div style="background:var(--bg-surface);border:1px solid var(--border-default);border-radius:var(--radius-md);padding:var(--space-5)">
-            <h3 style="font-size:var(--text-sm);color:var(--violet-400);margin-bottom:var(--space-3);text-transform:uppercase;letter-spacing:1px">Psicografia (Big 5)</h3>
-            ${renderOceanRadar(persona.ocean)}
-            <p style="font-size:var(--text-xs);color:var(--text-muted);margin-top:var(--space-3);line-height:1.5">
-              ${persona.ocean_narrative || ''}
-            </p>
-          </div>
-        ` : ''}
-
-        <!-- Goals & Pains -->
-        <div style="background:var(--bg-surface);border:1px solid var(--border-default);border-radius:var(--radius-md);padding:var(--space-5)">
-          <h3 style="font-size:var(--text-sm);color:var(--success);margin-bottom:var(--space-3);text-transform:uppercase;letter-spacing:1px">JTBD Primário</h3>
-          <p style="font-size:var(--text-sm);line-height:1.5;margin-bottom:var(--space-5);font-weight:500">${persona.jtbd}</p>
-          
-          <h4 style="font-size:var(--text-xs);color:var(--text-muted);margin-bottom:var(--space-2);text-transform:uppercase">Objetivos/Motivações</h4>
-          <ul style="padding-left:20px;font-size:var(--text-sm);color:var(--text-secondary);margin-bottom:var(--space-5)">
-            ${(persona.goals || []).map(g => `<li style="margin-bottom:4px">${g}</li>`).join('')}
-            ${(persona.motivations || []).map(m => `<li style="margin-bottom:4px;color:var(--text-primary)">${m}</li>`).join('')}
-          </ul>
-          
-          <h4 style="font-size:var(--text-xs);color:var(--text-muted);margin-bottom:var(--space-2);text-transform:uppercase">Dores & Fricções</h4>
-          <ul style="padding-left:20px;font-size:var(--text-sm);color:var(--danger);opacity:0.9">
-            ${(persona.pains || []).map(p => `<li style="margin-bottom:4px">${p}</li>`).join('')}
-          </ul>
-        </div>
-        
-        <!-- Behavior (Detailed only) -->
-        ${isDetailed && (persona.digital_literacy || persona.mental_model) ? `
-          <div style="background:var(--bg-surface);border:1px solid var(--border-default);border-radius:var(--radius-md);padding:var(--space-5)">
-            <h3 style="font-size:var(--text-sm);color:var(--info);margin-bottom:var(--space-3);text-transform:uppercase;letter-spacing:1px">Comportamento</h3>
-            
-            <div style="margin-bottom:var(--space-4)">
-              <div style="font-size:var(--text-xs);color:var(--text-faint);margin-bottom:4px">Alfabetização Digital</div>
-              <div class="tag">${persona.digital_literacy || 'intermediário'}</div>
-            </div>
-            
-            ${persona.mental_model ? `
-              <div style="margin-bottom:var(--space-4)">
-                <div style="font-size:var(--text-xs);color:var(--text-faint);margin-bottom:4px">Modelo Mental</div>
-                <div style="font-size:var(--text-sm);color:var(--text-secondary);line-height:1.5">${persona.mental_model}</div>
-              </div>
-            ` : ''}
-            
-            ${persona.nielsen_priorities ? `
-              <div>
-                <div style="font-size:var(--text-xs);color:var(--text-faint);margin-bottom:8px">Heurísticas de Interface Priorizadas</div>
-                <div style="display:flex;flex-direction:column;gap:6px">
-                  ${persona.nielsen_priorities.map(n => `<div style="font-size:var(--text-xs);background:rgba(255,255,255,0.05);border:1px solid var(--border-subtle);padding:6px;border-radius:4px">${n}</div>`).join('')}
-                </div>
-              </div>
-            ` : ''}
-          </div>
-        ` : ''}
-      </div>
-
-      <!-- Journey (Detailed only) -->
-      ${isDetailed && persona.journey && persona.journey.length > 0 ? `
-        <div style="margin-top:var(--space-6);border-top:1px solid var(--border-default);padding-top:var(--space-5)">
-          <h3 style="font-size:var(--text-sm);color:var(--amber-400);margin-bottom:var(--space-4);text-transform:uppercase;letter-spacing:1px">Micro-Jornada</h3>
-          <div style="display:flex;flex-direction:column;gap:var(--space-3)">
-            ${persona.journey.map((step, i) => `
-              <div style="display:flex;gap:var(--space-4);align-items:flex-start;background:var(--bg-surface);padding:var(--space-3);border-radius:var(--radius-sm);border:1px solid var(--border-default)">
-                <div style="width:28px;height:28px;border-radius:50%;background:var(--amber-dim);color:var(--amber-400);display:flex;align-items:center;justify-content:center;font-size:var(--text-xs);font-weight:bold;flex-shrink:0;border:1px solid rgba(245,158,11,0.2)">
-                  ${i + 1}
-                </div>
-                <div style="flex:1">
-                  <div style="font-size:var(--text-xs);color:var(--amber-500);font-weight:600;margin-bottom:2px">${step.stage || step.phase}</div>
-                  <div style="font-size:var(--text-sm);margin-bottom:6px">${step.action}</div>
-                  <div style="display:flex;gap:var(--space-3);font-size:11px">
-                    <span style="color:var(--text-muted)"><strong style="color:var(--text-secondary)">Touchpoint:</strong> ${step.touchpoint}</span>
-                    <span style="color:var(--text-muted)"><strong style="color:var(--text-secondary)">Emoção:</strong> ${step.emotion}</span>
-                  </div>
-                </div>
-              </div>
-            `).join('')}
-          </div>
-        </div>
-      ` : ''}
-
-    </div>
-  `;
 }

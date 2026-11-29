@@ -120,6 +120,14 @@ O catálogo é renderizado com escape (`escapeHtml`) — nomes vindos da API nã
 
 No teste de carga sintético (45 respostas × 100 ms): **832 ms** contra ~4.500 ms em série — ~5,4× mais rápido, com concorrência limitada para não estourar o rate limit dos modelos gratuitos.
 
+### 3.2.5 Card de persona compartilhado — **feito na 6ª entrega**
+
+| # | Problema | Solução aplicada |
+|---|---|---|
+| U1 | O card da persona existia duas vezes (`persona-generator.js` e `interview.js`), ~150 linhas quase idênticas | `src/components/persona-card.js` com `renderPersonaCardBody()` (corpo) e `renderPersonaCardHTML()` (corpo + barra opcional de título/ações); as duas páginas passam a renderizar exatamente o mesmo HTML |
+| U2 | Cada cópia escapava o conteúdo por conta própria e imprimia `undefined` quando um campo faltava | `escapeDeep` aplicado dentro do componente + helpers que toleram campos ausentes e listas com tipo inesperado (a cópia antiga quebrava se `goals` não fosse array) |
+| U3 | Correções visuais precisavam ser feitas duas vezes (e divergiam) | Card marcado com classes (`persona-card`, `persona-tile-ocean/jtbd/behavior`, `persona-card-journey`) para os próximos ajustes/`@media print` acontecerem em um lugar só |
+
 ### 3.3 Verificações realizadas
 
 - `node --check` em todos os arquivos de `src/` — limpo após as correções.
@@ -128,9 +136,9 @@ No teste de carga sintético (45 respostas × 100 ms): **832 ms** contra ~4.500 
   em `#/`, `#/persona`, `#/interview`, `#/trends`, `#/library`; estado persistido e restauração
   de itens salvos validados.
 - Workflow de deploy validado em `master` (ver seção 6).
-- `npm test`: **87 testes Vitest** (sanitização, Markdown, relatórios, `parseJSON`,
+- `npm test`: **101 testes Vitest** (sanitização, Markdown, relatórios, `parseJSON`,
   schemas de persona/painel, timeout, retries, cancelamento, correção de JSON, catálogo de
-  modelos, política de CSP, backup/import e concorrência) — verdes.
+  modelos, política de CSP, backup/import, concorrência e card de persona) — verdes.
 - Teste de fumaça e2e com **dados maliciosos** injetados no `localStorage`: 23 verificações
   (5 rotas + biblioteca + persona + entrevista salva + estudo de tendência) sem nenhum
   `script`/`iframe`/`on*`/`img` executável e **0 erros de console**.
@@ -219,7 +227,7 @@ M = 1-2 dias, L = 3-5 dias (1 pessoa).
 | Ordem | Sugestão | Por quê | Esforço |
 |---|---|---|---|
 | 7 | ✅ **Importar JSON da biblioteca** + export com data + aviso de quota (feito: `backup.js` + `store.importData`) | Acervo agora é portátil e restaurável | S |
-| 8 | **Componente único de card de persona** (eliminar duplicação `renderPersonaCard*`) | Toda melhoria visual futura fica 2× mais barata | M |
+| 8 | ✅ **Componente único de card de persona** (feito: `components/persona-card.js`) | Toda melhoria visual futura fica 2× mais barata | M |
 | 9 | **Streaming das respostas** (SSE da OpenRouter) na entrevista e nos relatórios | Percepção de velocidade: 10-40 s → primeira palavra em ~1 s | M |
 | 10 | ✅ **Painel de tendências paralelo** (feito: teto de 6 requisições, progresso e retry das falhas) | ~5× mais rápido no fluxo mais pesado | S |
 | 11 | **Export PDF / `@media print`** dos relatórios | É o artefato que o pesquisador entrega ao time | M |
