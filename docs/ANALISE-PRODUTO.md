@@ -25,12 +25,12 @@ o que é assumido, como o insight é sustentado e como o estudo é desenhado.
 | Jornada | 5 estágios fixos, 1 adjetivo por etapa | **estágios livres (4–6), intensidade 1–5** e curva no card (T7) | T13 (triangulação externa) |
 | Heurísticas | apareciam como traço da persona | **riscos de usabilidade** com justificativa ligada a uma dor; bloco separado do perfil (T8) | T6 (ranking de oportunidades) |
 | Premissas | inexistentes | campo `premises` no schema, prompt, card e export (T5) | — |
-| Recorte e amostragem | persona sem quotas parecia representativa | **`study_frame` opcional** (região, renda, acessibilidade) no wizard/entrevista + aviso “não representa a população” no card e no export (T9) | T18 (pergunta e roteiro do estudo) |
+| Recorte e amostragem | persona sem quotas parecia representativa | **`study_frame` opcional** (região, renda, acessibilidade) no wizard/entrevista + aviso “não representa a população” no card e no export (T9) | — |
 | Convergência | “confiança alta = 3+ personas” | prompt e relatório passam a falar **convergência**, com aviso de que não é probabilidade (T1) | T13 (triangulação externa) |
 | Evidência | relatório cita falas, mas não distingue fato de inferência | — | T10/T11 (afirmações não sustentadas, revisão humana) |
 | Memória da persona | conversas longas podiam se contradizer | **fatos declarados extraídos por turno** (máx. 15) e injetados no prompt seguinte (T3) | T10/T11 (evidência e revisão) |
 | Validade | nenhum confronto com usuários reais | — | T12 (protocolo sintético × real) |
-| Desenho de pesquisa | persona → conversa → relatório, sem pergunta/recorte/roteiro | — | **T18** (novo, ver §4) |
+| Desenho de pesquisa | persona → conversa → relatório, sem pergunta/recorte/roteiro | **pergunta, objetivo e roteiro editável** na entrevista; o plano entra no briefing, no card, no relatório e no export, e o que falta é declarado (T18) | — |
 
 **Diagnóstico.** Aprofundar a teoria não é aumentar a precisão aparente (mais casas decimais, mais
 gráficos, “score de confiança”). A literatura que sustenta o parecer — Chapman & Milham (2006),
@@ -39,7 +39,7 @@ perfis sintéticos servem para **hipóteses agregadas**, não para evidência in
 teórico real está em proveniência, premissas, convergência e validação.
 
 **Portanto:** o P0 anterior (consistência de OCEAN, idade opcional e anti-fabricação) foi somado
-de T1, T3–T9. O que resta é majoritariamente epistemologia e desenho de estudo (T10–T13, T18) e
+de T1, T3–T9 e T18. O que resta é majoritariamente epistemologia e evidência (T10–T13, T19) e
 infraestrutura (T16).
 
 ---
@@ -76,12 +76,13 @@ infraestrutura (T16).
 - Jornada com estágios livres, intensidade e curva acessível (T7).
 - Memória da entrevista com fatos declarados, deduplicados e persistidos (T3).
 - Recorte do estudo opcional no wizard e na entrevista, com aviso de não representatividade (T9).
+- Desenho do estudo na entrevista: pergunta, objetivo e roteiro editável, usados no prompt e no
+  export; sem pergunta, o app avisa e registra “não declarada” (T18).
 
 ### 3.2 Registradas (ordem sugerida)
 
 | ID | Item | Por quê | Esforço |
 |---|---|---|---|
-| T18 | Desenho de pesquisa: pergunta, recorte, roteiro editável | hoje o app começa na persona, não no estudo | M |
 | F1 | Explicar a diferença entre gerador rápido e wizard | escolha informada, sem retrabalho | S |
 | F2 | Edição livre + histórico de versões por persona | “regerar” cobre um campo, não o estudo inteiro | M |
 | F3 | Seletor de persona da biblioteca na entrevista | evita recriar o mesmo perfil | S |
@@ -104,6 +105,9 @@ infraestrutura (T16).
 - **Memória é local**: fica no objeto da entrevista salva, como o resto do acervo.
 - **Recorte não é amostragem**: região/renda/acessibilidade orientam o perfil, mas o card e o
   export sempre dizem que um perfil não representa a população. Sem recorte, o aviso continua.
+- **Plano declarado não é evidência**: pergunta e roteiro organizam o estudo e permitem avaliar
+  cobertura; não provam nada. O relatório é instruído a apontar o que ficou sem resposta e a não
+  tratar o plano como dado de usuários reais.
 
 **Não recomendado agora:** novos métodos (focus group sintético, teste de usabilidade sintético,
 análise de concorrentes) e geração de fotos realistas de persona. Todos aumentam a aparência de
