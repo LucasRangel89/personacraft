@@ -27,8 +27,8 @@ function saveState(state) {
 function defaultState() {
   return {
     // Provider config
-    provider: 'anthropic',
-    model: 'claude-3-5-sonnet-latest',
+    provider: 'openrouter',
+    model: '', // definido no boot a partir do catálogo de modelos
     apiKeys: {
       anthropic: '',
       openai: '',
