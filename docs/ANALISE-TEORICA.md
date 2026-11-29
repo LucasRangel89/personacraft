@@ -10,7 +10,8 @@
 >
 > **Status (29/11/2026):** aplicados o **P0** (T14, T15 e T2) e as rodadas de método —
 > T4 (mini-IPIP), T5 (premissas), T8 (heurísticas como risco), T1 (convergência), T6 (jobs com
-> oportunidade), T7 (jornada com intensidade) e T3 (memória da entrevista). Ver §8.1,
+> oportunidade), T7 (jornada com intensidade), T3 (memória da entrevista) e T9 (recorte com aviso
+> de amostragem). Ver §8.1,
 > [`BACKLOG-TEORICO.md`](BACKLOG-TEORICO.md) e [`ANALISE-PRODUTO.md`](ANALISE-PRODUTO.md).
 
 ---
@@ -417,6 +418,7 @@ Esses limites já aparecem em banners e seções do relatório — a recomendaç
 | §4.3 JTBD com oportunidade | jobs com importância/satisfação (1–5), escore 1–9 e ordenação no card/export | `utils/jtbd.js`, `core/schemas.js`, `persona-card.js` | `tests/jtbd.test.js`, `tests/schemas.test.js` |
 | §4.5 jornada | estágios livres, `intensity` 1–5, curva decorativa e intensidade textual | `core/schemas.js`, `persona-card.js` | `tests/persona-card.test.js`, `tests/schemas.test.js` |
 | §4.6 memória | fatos declarados extraídos por turno (máx. 15), injetados no prompt e salvos com a entrevista | `core/interview-memory.js`, `pages/interview.js` | `tests/interview-memory.test.js`, `tests/prompts.test.js` |
+| §4.1 recorte/amostragem | `study_frame` opcional no wizard/entrevista; card e export mostram o recorte ou “sem recorte declarado”, sempre com aviso de não representatividade | `core/schemas.js`, `persona-card.js`, `library.js` | `tests/schemas.test.js`, `tests/persona-card.test.js` |
 
 ### 8.2 Registrado para depois
 
@@ -424,7 +426,7 @@ Todos os itens de método estão em [`BACKLOG-TEORICO.md`](BACKLOG-TEORICO.md), 
 esforço, dependências e critério de aceite:
 
 - **P1:** T18 (desenho de pesquisa), T17 (edição/versões).
-- **P2:** T9 (recorte demográfico), T13 (triangulação).
+- **P2:** T13 (triangulação).
 - **P3:** T10/T11 (revisão humana), T19 (síntese entre entrevistas), T12 (estudo de validade
   sintético × real), T16 (axe no CI).
 
