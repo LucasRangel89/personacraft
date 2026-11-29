@@ -6,6 +6,9 @@ import './styles/index.css';
 import { router } from './core/router.js';
 import { store } from './core/store.js';
 import { PROVIDERS } from './core/ai-provider.js';
+import { fetchModels, readCache, isCacheFresh, FALLBACK_MODELS, LEGACY_DEFAULT_MODELS } from './core/models.js';
+import { escapeHtml } from './utils/safe-html.js';
+import { showToast } from './utils/helpers.js';
 import { renderDashboard } from './pages/dashboard.js';
 import { renderPersonaGenerator } from './pages/persona-generator.js';
 import { renderInterview } from './pages/interview.js';
@@ -62,7 +65,11 @@ function renderShell() {
             <div class="provider-label" style="margin-bottom:6px">Provedor de IA</div>
             <div class="provider-pills" id="provider-pills"></div>
           </div>
-          <select id="model-select" class="provider-model-select" style="width:100%;margin-bottom:8px"></select>
+          <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px">
+            <select id="model-select" class="provider-model-select" style="flex:1;min-width:0"></select>
+            <button type="button" id="model-refresh" class="btn btn-ghost btn-sm" title="Atualizar catálogo de modelos" style="padding:6px 8px;flex-shrink:0">↻</button>
+          </div>
+          <div class="key-hint" id="models-status" style="margin-bottom:6px"></div>
           <input type="password" id="api-key-input" placeholder="Cole sua API key..." autocomplete="off" style="font-size:12px;padding:8px 10px;margin-bottom:4px">
           <div class="provider-status empty" id="provider-status">🔑 Sem chave</div>
           <div class="key-hint" id="key-hint"></div>
@@ -82,9 +89,73 @@ function setupProviderBar() {
   const keyInput = document.getElementById('api-key-input');
   const statusEl = document.getElementById('provider-status');
   const hintEl = document.getElementById('key-hint');
+  const modelsStatusEl = document.getElementById('models-status');
+  const refreshBtn = document.getElementById('model-refresh');
 
   // Hide pills since only OpenRouter is used
   if (pillsEl) pillsEl.style.display = 'none';
+
+  // Catálogo de modelos: cache local → rede → fallback
+  let models = FALLBACK_MODELS;
+  // Guarda o modelo escolhido automaticamente (fallback/cache) para poder
+  // trocá-lo quando o catálogo real chegar — sem sobrescrever escolha do usuário
+  let autoSelectedModel = null;
+  const optionHtml = (m) => `<option value="${escapeHtml(m.value)}">${escapeHtml(m.label)}</option>`;
+
+  function renderModelOptions({ source = 'fallback' } = {}) {
+    if (!models.length) return;
+
+    const stored = store.getKey('model') || '';
+    const isUnset = !stored || LEGACY_DEFAULT_MODELS.has(stored) || stored === autoSelectedModel;
+    const firstFree = models.find(m => m.free) || models[0];
+
+    let options = models;
+    if (!isUnset && !models.some(m => m.value === stored)) {
+      // Modelo escolhido fora do catálogo (id customizado): mantém disponível
+      options = [{ value: stored, label: `${stored} · atual`, free: false }, ...models];
+    }
+
+    const free = options.filter(m => m.free);
+    const paid = options.filter(m => !m.free);
+    selectEl.innerHTML = [
+      free.length ? `<optgroup label="Gratuitos (${free.length})">${free.map(optionHtml).join('')}</optgroup>` : '',
+      paid.length ? `<optgroup label="Pagos (${paid.length})">${paid.map(optionHtml).join('')}</optgroup>` : '',
+    ].join('');
+
+    const target = isUnset || !options.some(m => m.value === stored) ? firstFree.value : stored;
+    selectEl.value = target;
+    if (isUnset) autoSelectedModel = target;
+    if (store.getKey('model') !== target) store.set({ model: target });
+
+    if (modelsStatusEl) {
+      const totalFree = models.filter(m => m.free).length;
+      const totalPaid = models.length - totalFree;
+      modelsStatusEl.textContent = source === 'fallback'
+        ? '⚠️ Catálogo offline — usando lista padrão'
+        : `${totalFree} gratuitos · ${totalPaid} pagos`;
+    }
+  }
+
+  async function refreshModels({ force = false, notify = false } = {}) {
+    if (refreshBtn) refreshBtn.disabled = true;
+    try {
+      const result = await fetchModels({ force });
+      models = result.models;
+      renderModelOptions({ source: result.source });
+      if (notify) {
+        if (result.source === 'network') showToast('Catálogo de modelos atualizado', 'success');
+        else if (result.source === 'fallback') showToast('Sem conexão — usando lista padrão de modelos', 'warning');
+        else showToast('Não foi possível atualizar agora — usando a lista em cache', 'warning');
+      }
+    } catch (e) {
+      if (notify) showToast('Falha ao atualizar modelos: ' + e.message, 'error', 6000, {
+        label: 'Tentar de novo',
+        onClick: () => refreshModels({ force: true, notify: true }),
+      });
+    } finally {
+      if (refreshBtn) refreshBtn.disabled = false;
+    }
+  }
 
   function updateKeyInput() {
     const s = store.get();
@@ -96,23 +167,22 @@ function setupProviderBar() {
     const cfg = PROVIDERS.openrouter;
     store.set({ provider: 'openrouter' });
 
-    // Update models
-    selectEl.innerHTML = cfg.models.map(m => `<option value="${m.value}">${m.label}</option>`).join('');
-    const currentModel = store.getKey('model');
-    
-    if (cfg.models.some(m => m.value === currentModel)) {
-      selectEl.value = currentModel;
-    } else {
-      const defaultModel = cfg.models[0].value;
-      store.set({ model: defaultModel });
-      selectEl.value = defaultModel;
-    }
-
-    // Update hints
     keyInput.placeholder = cfg.placeholder;
     hintEl.innerHTML = `Obtenha em: <a href="${cfg.link}" target="_blank" rel="noopener noreferrer">${cfg.linkLabel}</a>`
       + `<br>🔒 A chave fica só neste navegador (localStorage). Use uma chave com limite de crédito.`;
-    
+
+    // Pinta com o cache (se houver) antes de qualquer requisição
+    const cache = readCache();
+    if (cache?.models?.length) {
+      models = cache.models;
+      renderModelOptions({ source: 'cache' });
+    } else {
+      renderModelOptions({ source: 'fallback' });
+    }
+
+    // Atualiza em segundo plano só se o cache estiver vencido/ausente
+    if (!isCacheFresh(cache)) refreshModels();
+
     updateKeyInput();
   }
 
@@ -123,7 +193,11 @@ function setupProviderBar() {
     statusEl.className = 'provider-status ' + (ok ? 'ok' : 'empty');
   }
 
-  selectEl.addEventListener('change', () => store.set({ model: selectEl.value }));
+  selectEl.addEventListener('change', () => {
+    autoSelectedModel = null; // escolha explícita do usuário
+    store.set({ model: selectEl.value });
+  });
+  refreshBtn?.addEventListener('click', () => refreshModels({ force: true, notify: true }));
 
   keyInput.addEventListener('input', () => {
     const s = store.get();

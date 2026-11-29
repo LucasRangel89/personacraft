@@ -12,7 +12,7 @@
 
 import { store } from './store.js';
 
-/** OpenRouter configuration */
+/** Configuração do provedor (o catálogo de modelos vem de src/core/models.js) */
 export const PROVIDERS = {
   openrouter: {
     label: 'OpenRouter (Recomendado)',
@@ -20,15 +20,6 @@ export const PROVIDERS = {
     link: 'https://openrouter.ai/keys',
     linkLabel: 'openrouter.ai/keys',
     placeholder: 'sk-or-v1-...',
-    models: [
-      { value: 'google/gemini-2.0-flash-001', label: 'Gemini 2.0 Flash (FREE ✨)' },
-      { value: 'deepseek/deepseek-chat', label: 'DeepSeek Chat (SOTA Free)' },
-      { value: 'meta-llama/llama-3.3-70b-instruct', label: 'Llama 3.3 70B (Pro logic)' },
-      { value: 'meta-llama/llama-3.1-8b-instruct:free', label: 'Llama 3.1 8B (Fast Free)' },
-      { value: 'qwen/qwen-2-72b-instruct:free', label: 'Qwen 72B (Versatile Free)' },
-      { value: 'mistralai/mistral-7b-instruct:free', label: 'Mistral 7B (Lightweight Free)' },
-      { value: 'microsoft/phi-3-mini-128k-instruct:free', label: 'Phi-3 Mini (Speed Free)' },
-    ],
   },
 };
 

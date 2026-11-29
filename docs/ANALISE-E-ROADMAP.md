@@ -99,6 +99,17 @@ em `devDependencies`. Isso é ótimo: baixo atrito, deploy trivial, sem supply c
 Os validadores também normalizam o dado na fronteira: OCEAN sempre 0-100 (aceita 0-10 legado),
 listas viram arrays limpos, letramento e arquétipos de tendência ganham chaves canônicas.
 
+### 3.2.3 Catálogo de modelos e CSP — **feito na 4ª entrega**
+
+| # | Problema | Solução aplicada |
+|---|---|---|
+| M1 | Lista de modelos fixa no código, com IDs que a OpenRouter descontinuou (erro garantido ao escolher) | `src/core/models.js`: catálogo carregado de `https://openrouter.ai/api/v1/models` (público), cache de 24 h em `localStorage`, cache vencido como fallback e lista mínima offline |
+| M2 | Usuário não via quais modelos eram gratuitos nem o tamanho de contexto | `<optgroup>` “Gratuitos (N)” / “Pagos (N)”, label com contexto (`128k ctx`) e selo `FREE`; contagem no rodapé da barra |
+| M3 | Sem forma de atualizar quando um modelo novo aparece | Botão **↻** que força refresh (com toast de confirmação/erro) e auto-seleção inteligente: se o usuário ainda não escolheu, o padrão passa a ser um modelo gratuito do catálogo real |
+| C1 | Sem CSP: qualquer XSS teria execução de script e exfiltração da chave | `src/core/csp.js` + plugin do Vite injeta `<meta http-equiv="Content-Security-Policy">` **no build de produção**: `script-src 'self'`, `connect-src https://openrouter.ai`, `object-src/base-uri/form-action 'none'` |
+
+O catálogo é renderizado com escape (`escapeHtml`) — nomes vindos da API não viram HTML.
+
 ### 3.3 Verificações realizadas
 
 - `node --check` em todos os arquivos de `src/` — limpo após as correções.
@@ -107,8 +118,9 @@ listas viram arrays limpos, letramento e arquétipos de tendência ganham chaves
   em `#/`, `#/persona`, `#/interview`, `#/trends`, `#/library`; estado persistido e restauração
   de itens salvos validados.
 - Workflow de deploy validado em `master` (ver seção 6).
-- `npm test`: **45 testes Vitest** (sanitização, Markdown, relatórios, `parseJSON`,
-  schemas de persona/painel, timeout, retries, cancelamento e correção de JSON) — verdes.
+- `npm test`: **63 testes Vitest** (sanitização, Markdown, relatórios, `parseJSON`,
+  schemas de persona/painel, timeout, retries, cancelamento, correção de JSON, catálogo de
+  modelos e política de CSP) — verdes.
 - Teste de fumaça e2e com **dados maliciosos** injetados no `localStorage`: 23 verificações
   (5 rotas + biblioteca + persona + entrevista salva + estudo de tendência) sem nenhum
   `script`/`iframe`/`on*`/`img` executável e **0 erros de console**.
@@ -127,7 +139,7 @@ listas viram arrays limpos, letramento e arquétipos de tendência ganham chaves
 | ✅ **Contrato de dados** | Resolvido: `callAIJSON` + `src/core/schemas.js` (validação, normalização e correção pedida ao modelo) |
 | **Estado global mutável** | `trend.js` e `interview.js` usam variáveis de módulo como estado de tela; `store` já existe mas não é a fonte única |
 | **Trechos ilegíveis** | `trend.js` concentra funções em linhas de 300+ caracteres (minificado à mão), difícil de manter |
-| **Modelos hardcoded** | Lista fixa em `ai-provider.js`, com IDs que a OpenRouter já descontinuou (ex.: `qwen/qwen-2-72b-instruct:free`) → usuário pode escolher modelo inexistente e receber erro |
+| ✅ **Catálogo de modelos** | Resolvido: catálogo dinâmico da OpenRouter com cache/fallback (`src/core/models.js`) |
 | ✅ **Timeout/retry/cancelamento** | Resolvido no `ai-provider` (AbortController, backoff, `signal` externo) |
 | **Sem streaming** | Relatórios de 2.500-3.500 tokens só aparecem no fim (10-40 s de “loading”) — pendente |
 | **Painel sequencial** | 5 personas × 3 perguntas = **15 chamadas em série** no fluxo de Tendências (1-3 min). Poderia ser paralelizado com limite de concorrência |
@@ -137,10 +149,13 @@ listas viram arrays limpos, letramento e arquétipos de tendência ganham chaves
 
 - ✅ **XSS por conteúdo de IA**: corrigido — todo texto de IA passa por escape (ou
   `sanitizeHtml`) antes de entrar no DOM; regressões cobertas por testes.
+- ✅ **CSP estrita** no build de produção (`src/core/csp.js` + plugin do Vite):
+  `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+  font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data:;
+  connect-src https://openrouter.ai; object-src 'none'; base-uri 'none'; form-action 'none'`.
+  Mesmo que um escape falhasse, script inline e exfiltração para terceiros ficam bloqueados.
 - 🟡 **Chave de API no `localStorage` em texto puro**: permanece (é inerente a um app 100%
-  client-side). Mitigações: avisar o usuário (item 3 do P0) e adicionar **CSP** — agora viável,
-  pois não há mais `onclick` inline. CSP sugerida:
-  `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://openrouter.ai; object-src 'none'; base-uri 'none'; form-action 'none'`.
+  client-side). Mitigações aplicadas: escape de todo conteúdo de IA, CSP estrita e aviso na UI.
 - 🟡 **Sem SRI/allowlist de dependências de terceiros**: hoje a única origem externa em runtime é
   a Google Fonts (CSS) + OpenRouter (API).
 
@@ -157,7 +172,7 @@ listas viram arrays limpos, letramento e arquétipos de tendência ganham chaves
 
 ### 4.4 Engenharia / processo
 
-- ✅ **Cobertura inicial de testes** (45 testes Vitest, `npm test`) — ainda sem lint/formatter.
+- ✅ **Cobertura inicial de testes** (63 testes Vitest, `npm test`) — ainda sem lint/formatter.
 - ✅ README, `description`, `engines` e `license` no `package.json` (LICENSE ainda não criado).
 - Sem `CHANGELOG` nem versionamento de prompts (mudar um prompt muda o contrato de dados sem
   rastro).
@@ -188,7 +203,7 @@ M = 1-2 dias, L = 3-5 dias (1 pessoa).
 | 3 | **Aviso claro de uso da chave**: banner “sua chave fica só neste navegador (localStorage); use uma chave com limite de crédito” + botão “apagar chave” | Transparência mínima para um app público | S |
 | 4 | ✅ **Validação + retry do JSON da IA** (feito: `callAIJSON` + `schemas.js`, com pedido de correção) | 1 resposta malformada não perde mais o fluxo | M |
 | 5 | ✅ **Timeout + `AbortController` + botão “Tentar de novo”** (feito em todos os fluxos) | Spinner eterno eliminado | S |
-| 6 | **Atualizar lista de modelos** (ou carregar `/api/v1/models` da OpenRouter dinamicamente e filtrar gratuitos) | Evita erro com IDs descontinuados | S |
+| 6 | ✅ **Catálogo de modelos dinâmico** (feito: `models.js` + cache/fallback + botão de refresh) | Fim dos IDs descontinuados | S |
 
 ### P1 — Primeira iteração de produto (2-3 semanas)
 
@@ -202,7 +217,7 @@ M = 1-2 dias, L = 3-5 dias (1 pessoa).
 | 12 | **Biblioteca 2.0**: tags, ordenação, renomear, duplicar, busca dentro das transcrições | Transforma “acervo” em ferramenta de trabalho | M |
 | 13 | **Acessibilidade baseline**: `aria-label` em ícones, `role="dialog"`/foco no wizard, `:focus-visible`, contraste AA, navegação por teclado | Requisito para uso corporativo e para qualquer auditoria | M |
 | 14 | **Tratamento de erro global** (`window.onerror`/`unhandledrejection` → toast + log) | Evita tela muda sem diagnóstico | S |
-| 14b | **CSP estrita** no `index.html` (sugestão pronta na seção 4.2) | Segunda barreira contra XSS e exfiltração da chave | S |
+| 14b | ✅ **CSP estrita** (feito: `csp.js` + plugin do Vite, só no build) | Segunda barreira contra XSS e exfiltração da chave | S |
 
 ### P2 — Consolidação e confiança no método (1-2 meses)
 

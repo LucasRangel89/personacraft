@@ -36,6 +36,11 @@ O app usa exclusivamente a [OpenRouter](https://openrouter.ai). Não há backend
 2. Cole a chave na barra lateral do app (campo “Cole sua API key...”).
 3. Escolha o modelo no seletor.
 
+O **catálogo de modelos é carregado da OpenRouter** (`/api/v1/models`, endpoint público), com
+gratuitos primeiro, selo `FREE`, tamanho de contexto e cache de 24 h em `localStorage`.
+O botão **↻** ao lado do seletor força a atualização; sem rede, o app usa o último cache e,
+na primeira visita offline, uma lista mínima embutida.
+
 A chave fica **somente no `localStorage` do seu navegador** e é enviada direto do navegador
 para a OpenRouter. Use uma chave com limite de crédito; nenhuma chave é enviada a este repositório.
 
@@ -45,7 +50,10 @@ para a OpenRouter. Use uma chave com limite de crédito; nenhuma chave é enviad
   (`escapeHtml`/`escapeDeep`) ou pelo sanitizador `sanitizeHtml` antes de entrar no DOM
   (`src/utils/safe-html.js`). Isso evita XSS via resposta do modelo — que, num app client-side,
   poderia ler a chave da API.
-- Não há `onclick` inline: handlers são registrados via `addEventListener` (pronto para CSP).
+- Não há `onclick` inline: handlers são registrados via `addEventListener`.
+- **CSP estrita** injetada no build de produção (`src/core/csp.js`): `script-src 'self'`,
+  `connect-src https://openrouter.ai`, `object-src 'none'` — bloqueia script inline e
+  exfiltração para origens de terceiros. Em dev a política não é aplicada (HMR do Vite).
 - Testes de regressão: `npm test` (Vitest + JSDOM).
 
 > ⚠️ A chave da OpenRouter fica no `localStorage` do visitante (não há backend). Por isso:
