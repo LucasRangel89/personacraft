@@ -46,11 +46,22 @@ export function toOption(model) {
   const context = formatContext(model?.context_length);
   const cleanName = name.replace(/\s*\(free\)\s*$/i, '').trim();
 
+  const hasPricing = Boolean(model?.pricing)
+    && model.pricing.prompt != null
+    && model.pricing.completion != null;
+  const promptPrice = Number(model?.pricing?.prompt);
+  const completionPrice = Number(model?.pricing?.completion);
+  const pricing = hasPricing && Number.isFinite(promptPrice) && Number.isFinite(completionPrice)
+    ? { prompt: promptPrice, completion: completionPrice }
+    : null;
+
   return {
     value: String(model?.id || '').trim(),
     label: [cleanName, context, free ? 'FREE' : ''].filter(Boolean).join(' · '),
     free,
     contextLength: Number(model?.context_length) || 0,
+    // preços por token, como a OpenRouter devolve (USD). Null quando o catálogo não informa.
+    pricing,
   };
 }
 

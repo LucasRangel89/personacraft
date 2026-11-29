@@ -7,19 +7,23 @@ import { renderMarkdownReport } from '../utils/markdown.js';
 import { createStreamingView } from '../components/streaming-view.js';
 import { copyToClipboard, exportMarkdown } from '../utils/export.js';
 import { normalizeSignals, addSignal, removeSignal, normalizeChecks, checksToText, trendStudyMarkdown } from '../core/triangulation.js';
+import { compareTrendStudies } from '../core/trend-compare.js';
+import { withEstimate } from '../core/cost.js';
 import { showToast, showInlineError, ageLabel, formatDate } from '../utils/helpers.js';
 import { escapeDeep, escapeHtml } from '../utils/safe-html.js';
 import { mapWithConcurrency, createLimiter } from '../utils/concurrency.js';
 
 let trendConfig = {}, trendPanel = [], trendTranscripts = [], trendReportText = '';
 let trendSignals = [], trendChecks = [], savedTrendId = null;
+let trendPanelSource = null;
 
 export function renderTrend(container) {
   const savedStudy = store.getKey('currentTrend');
   trendConfig = {}; trendPanel = []; trendTranscripts = []; trendReportText = '';
-  trendSignals = []; trendChecks = []; savedTrendId = null;
+  trendSignals = []; trendChecks = []; savedTrendId = null; trendPanelSource = null;
   container.innerHTML = buildTrendHTML();
   wireEvents(container);
+  renderSavedStudies(container);
   if (savedStudy) restoreStudy(container, savedStudy);
 }
 
@@ -39,6 +43,7 @@ function restoreStudy(c, s) {
   trendSignals = normalizeSignals(s.signals);
   trendChecks = normalizeChecks(s.checks);
   savedTrendId = s.id || null;
+  trendPanelSource = s.panelSource || null;
 
   // Recompõe o formulário da etapa 1
   const setVal = (sel, val) => { const el = c.querySelector(sel); if (el) el.value = val; };
@@ -97,10 +102,11 @@ function buildTrendHTML() {
         <label class="technique-card selected" id="tc-adjacent"><input type="checkbox" id="tech-adjacent" checked><div class="technique-name">Possível adjacente</div><div class="technique-desc">O que precisaria ser verdade?</div></label>
       </div>
     </div>
+    <div id="t-saved-studies"></div>
     <div id="t-error" class="error-msg" style="display:none"></div>
     <div class="mt-6 flex justify-end"><button class="btn btn-teal" id="t-start-btn">Gerar painel →</button></div>
   </div></div>
-  <div class="screen" id="t-screen-2"><div class="card"><div class="card-title">Gerando painel</div><div class="card-subtitle">5 perfis com arquétipos distintos sendo criados.</div><div id="t-panel-loading" class="loading"><div class="spinner spinner-teal"></div><div class="loading-text">Sintetizando 5 perfis...</div></div><div id="t-panel-grid" class="panel-grid" style="display:none"></div><div id="t-panel-error" class="error-msg" style="display:none"></div></div><div class="mt-6 flex gap-3 justify-end" id="t-panel-actions" style="display:none"><button class="btn btn-ghost" id="t-back-1">← Reconfigurar</button><button class="btn btn-teal" id="t-run-interviews">Iniciar entrevistas →</button></div></div>
+  <div class="screen" id="t-screen-2"><div class="card"><div class="card-title">Gerando painel</div><div class="card-subtitle" id="t-panel-subtitle">5 perfis com arquétipos distintos sendo criados.</div><div id="t-panel-source" style="display:none"></div><div id="t-panel-loading" class="loading"><div class="spinner spinner-teal"></div><div class="loading-text">Sintetizando 5 perfis...</div></div><div id="t-panel-grid" class="panel-grid" style="display:none"></div><div id="t-panel-error" class="error-msg" style="display:none"></div></div><div class="mt-6 flex gap-3 justify-end" id="t-panel-actions" style="display:none"><button class="btn btn-ghost" id="t-back-1">← Reconfigurar</button><button class="btn btn-teal" id="t-run-interviews">Iniciar entrevistas →</button></div></div>
   <div class="screen" id="t-screen-3"><div class="card"><div class="card-title">Entrevistando o painel</div><div class="card-subtitle" id="t3-sub">Entrevistas automáticas em andamento.</div><div class="progress-bar"><div class="progress-fill" id="t-progress" style="width:0%"></div></div><div class="panel-grid" id="t-interview-grid"></div></div><div class="mt-6 flex gap-3 justify-end" id="t3-actions" style="display:none"><button class="btn btn-ghost" id="t-back-2">← Painel</button><button class="btn btn-teal" id="t-gen-report">Gerar mapa →</button></div></div>
   <div class="screen" id="t-screen-4"><div id="t-rpt-loading" class="loading"><div class="spinner spinner-teal"></div><div class="loading-text">Mapeando consensos...</div></div><div id="t-rpt-content" style="display:none"><div class="card" id="t-rpt-card"></div><div id="t-triangulation"></div><div class="mt-6 flex gap-3 justify-end"><button class="btn btn-ghost" id="t-back-3">← Entrevistas</button><button class="btn btn-ghost" id="t-copy-rpt">Copiar</button><button class="btn btn-ghost" id="t-export">📄 .MD</button><button class="btn btn-ghost" id="t-save">💾 Salvar</button><button class="btn btn-teal" id="t-new">Novo estudo →</button></div></div></div>
 </div>`;
@@ -143,11 +149,43 @@ async function startStudy(c) {
     if(!hypothesis) throw new Error('Descreva a hipótese.'); if(!domain) throw new Error('Informe o domínio.');
     const techs=[]; if(document.getElementById('tech-temporal')?.checked) techs.push('temporal'); if(document.getElementById('tech-friction')?.checked) techs.push('friction'); if(document.getElementById('tech-adjacent')?.checked) techs.push('adjacent');
     if(!techs.length) throw new Error('Selecione ao menos uma técnica.');
-    trendConfig={hypothesis,domain,year,techniques:techs}; trendPanel=[]; trendTranscripts=[];
+    trendConfig={hypothesis,domain,year,techniques:techs}; trendPanel=[]; trendTranscripts=[]; trendReportText='';
+    trendSignals=[]; trendChecks=[]; savedTrendId=null; trendPanelSource=null;
     goTo(c,2); document.getElementById('t-panel-loading').style.display='flex'; document.getElementById('t-panel-grid').style.display='none'; document.getElementById('t-panel-actions').style.display='none';
+
+    // F4 — reaproveitar um painel salvo em vez de gerar outro (sem chamar a IA).
+    const reuseId = document.getElementById('t-reuse-select')?.value || '';
+    if (reuseId) {
+      const saved = (store.getKey('trends') || []).find(study => study.id === reuseId);
+      if (!saved || !Array.isArray(saved.panel) || saved.panel.length < 3) {
+        throw new Error('O estudo escolhido não tem um painel reaproveitável.');
+      }
+      trendPanel = saved.panel.map(profile => ({ ...profile }));
+      trendPanelSource = {
+        trendId: saved.id,
+        hypothesis: saved.hypothesis || saved.name || '',
+        domain: saved.domain || '',
+        year: saved.year || null,
+        reusedAt: new Date().toISOString(),
+      };
+      renderPanelCards();
+      return;
+    }
+
+    const panelSystem = buildTrendPanelSystem();
+    const panelMessage = `DOMÍNIO: ${domain}\nTENDÊNCIA: ${hypothesis}\n\nGere 5 personas realistas.`;
+    const panelLoadingText = document.querySelector('#t-panel-loading .loading-text');
+    if (panelLoadingText) {
+      panelLoadingText.textContent = withEstimate('Sintetizando 5 perfis...', {
+        modelId: store.getKey('model'),
+        system: panelSystem,
+        messages: [{ content: panelMessage }],
+        maxTokens: 3000,
+      });
+    }
     trendPanel = await callAIJSON(
-      buildTrendPanelSystem(),
-      [{ role: 'user', content: `DOMÍNIO: ${domain}\nTENDÊNCIA: ${hypothesis}\n\nGere 5 personas realistas.` }],
+      panelSystem,
+      [{ role: 'user', content: panelMessage }],
       3000,
       { validate: validateTrendPanel, schemaHint: SCHEMA_HINTS.trendPanel },
     );
@@ -167,6 +205,95 @@ function renderPanelCards() {
   const g=document.getElementById('t-panel-grid'); if(!g) return;
   g.innerHTML=trendPanel.map((pRaw,i)=>{const p=escapeDeep(pRaw);const at=ARCHETYPE_LABELS[p.archetype]||{label:p.archetype,color:'rgba(113,113,122,.15)',text:'#A1A1AA'};return`<div class="panel-persona-card" id="pcard-${i}"><div class="panel-row"><div class="panel-avatar">${p.emoji||'👤'}</div><div class="panel-info"><div class="panel-name">${p.name} <span class="archetype-badge" style="background:${at.color};color:${at.text}">${at.label}</span></div><div class="panel-role">${[p.profession, ageLabel(p.age), p.location].filter(Boolean).join(' · ')}</div><div class="panel-status pending" id="ps-${i}">Aguardando</div></div></div></div>`;}).join('');
   document.getElementById('t-panel-loading').style.display='none'; g.style.display='flex'; document.getElementById('t-panel-actions').style.display='flex';
+  renderPanelSource();
+}
+
+/** Aviso visível quando os perfis vêm de outro estudo (F4). */
+function renderPanelSource() {
+  const box = document.getElementById('t-panel-source');
+  const subtitle = document.getElementById('t-panel-subtitle');
+  if (!box) return;
+
+  if (!trendPanelSource) {
+    box.style.display = 'none';
+    box.innerHTML = '';
+    if (subtitle) subtitle.textContent = '5 perfis com arquétipos distintos sendo criados.';
+    return;
+  }
+
+  const origin = trendPanelSource.hypothesis || 'estudo anterior';
+  const year = trendPanelSource.year ? ` (${trendPanelSource.year})` : '';
+  box.style.display = 'block';
+  box.innerHTML = `<div style="background:var(--warning-dim);border:1px solid var(--warning);border-radius:var(--radius-sm);padding:12px 16px;font-size:var(--text-sm);color:var(--text-secondary)">
+    <strong style="color:var(--warning)">Painel reaproveitado</strong> de “${escapeHtml(origin)}”${escapeHtml(year)}, sem gerar perfis novos.
+    A hipótese atual é “${escapeHtml(trendConfig.hypothesis || '')}”. Os mesmos perfis não são evidência de como responderiam a esta hipótese — sirva-se deles para comparar cenários, não para confirmar um.
+  </div>`;
+  if (subtitle) subtitle.textContent = 'Perfis do estudo anterior, lidos sob a configuração atual.';
+}
+
+/** Lista estudos salvos: comparação de convergência e opção de reaproveitar painel. */
+function renderSavedStudies(c) {
+  const box = c.querySelector('#t-saved-studies');
+  if (!box) return;
+
+  const rows = compareTrendStudies(store.getKey('trends')).filter(row => row.id);
+  if (!rows.length) {
+    box.innerHTML = `<p style="font-size:var(--text-xs);color:var(--text-muted);margin:0 0 var(--space-5)">Nenhum estudo salvo ainda. Depois do primeiro, esta área mostra a convergência declarada por estudo e permite reaproveitar um painel.</p>`;
+    return;
+  }
+
+  const withPanel = rows.filter(row => row.profiles >= 3);
+  const options = withPanel
+    .map(row => `<option value="${escapeHtml(row.id)}">${escapeHtml(row.hypothesis.slice(0, 70))}${row.year ? ` · ${row.year}` : ''} · ${row.profiles} perfis</option>`)
+    .join('');
+
+  box.innerHTML = `<div class="card" style="margin-bottom:var(--space-5)">
+    <div class="card-title" style="font-size:var(--text-base)">Estudos anteriores</div>
+    <div class="card-subtitle">Compare a convergência que cada mapa declarou ou reaproveite um painel para um cenário novo.</div>
+    <div style="overflow-x:auto;margin-bottom:var(--space-4)">
+      <table style="width:100%;border-collapse:collapse;font-size:var(--text-sm)">
+        <caption style="text-align:left;font-size:var(--text-xs);color:var(--text-muted);margin-bottom:var(--space-2)">A coluna “Convergência” conta os rótulos escritos no relatório de cada estudo. Contagem entre estudos não é probabilidade nem evidência do mundo.</caption>
+        <thead><tr style="text-align:left;color:var(--text-muted);font-size:var(--text-xs)">
+          <th scope="col" style="padding:4px 8px 4px 0">Hipótese</th>
+          <th scope="col" style="padding:4px">Ano</th>
+          <th scope="col" style="padding:4px">Perfis</th>
+          <th scope="col" style="padding:4px">Sinais externos</th>
+          <th scope="col" style="padding:4px">Convergência</th>
+          <th scope="col" style="padding:4px"><span class="sr-only">Abrir</span></th>
+        </tr></thead>
+        <tbody>
+          ${rows.map(row => `<tr style="border-top:1px solid var(--border-default)">
+            <th scope="row" style="text-align:left;padding:6px 8px 6px 0;font-weight:normal">${escapeHtml(row.hypothesis.slice(0, 80))}${row.reusedFrom ? `<span style="display:block;font-size:var(--text-xs);color:var(--warning)">painel de “${escapeHtml(row.reusedFrom.slice(0, 50))}”</span>` : ''}</th>
+            <td style="padding:6px 4px">${row.year || '—'}</td>
+            <td style="padding:6px 4px">${row.profiles}</td>
+            <td style="padding:6px 4px">${row.signals}</td>
+            <td style="padding:6px 4px">${escapeHtml(row.label)}</td>
+            <td style="padding:6px 4px"><button type="button" class="btn btn-ghost btn-sm t-open-trend" data-trend-id="${escapeHtml(row.id)}">Abrir</button></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+    ${withPanel.length ? `<div class="form-row" style="margin-bottom:0">
+      <label for="t-reuse-select">Reaproveitar painel de um estudo salvo (opcional)</label>
+      <select id="t-reuse-select">
+        <option value="">Gerar um painel novo</option>
+        ${options}
+      </select>
+      <p style="font-size:var(--text-xs);color:var(--text-muted);margin-top:4px">Os 5 perfis são copiados sem nova chamada de IA. O estudo registra de onde vieram e mantém o aviso de que não são evidência da hipótese nova.</p>
+    </div>` : ''}
+  </div>`;
+
+  box.querySelectorAll('.t-open-trend').forEach((btn) => {
+    btn.addEventListener('click', () => openSavedTrend(c, btn.dataset.trendId));
+  });
+}
+
+/** Reabre um estudo salvo na própria página, sem passar pela Biblioteca. */
+function openSavedTrend(c, id) {
+  const study = (store.getKey('trends') || []).find(item => item.id === id);
+  if (!study) return showToast('Estudo não encontrado.', 'error');
+  store.set({ currentTrend: study });
+  renderTrend(c);
 }
 
 const PANEL_CONCURRENCY = 5;   // personas simultâneas
@@ -276,14 +403,23 @@ async function genReport(c) {
   }).join('\n---\n');
 
   const controller = new AbortController();
-  const view = createStreamingView(card, { label: 'Mapeando consensos…' });
+  const reportSystem = buildTrendReportSystem(trendConfig);
+  const reportUser = `TRANSCRIÇÕES:\n\n${txt}`;
+  const view = createStreamingView(card, {
+    label: withEstimate('Mapeando consensos…', {
+      modelId: store.getKey('model'),
+      system: reportSystem,
+      messages: [{ content: reportUser }],
+      maxTokens: 3500,
+    }),
+  });
   view?.onStop(() => controller.abort());
 
   let acc = '';
   try {
     const reply = await callAIStream(
-      buildTrendReportSystem(trendConfig),
-      [{ role: 'user', content: `TRANSCRIÇÕES:\n\n${txt}` }],
+      reportSystem,
+      [{ role: 'user', content: reportUser }],
       3500,
       {
         signal: controller.signal,
@@ -400,6 +536,7 @@ function exportText() {
     reportText: trendReportText,
     signals: trendSignals,
     checks: trendChecks,
+    panelSource: trendPanelSource,
   }, formatDate);
 }
 
@@ -424,6 +561,7 @@ function saveStudy() {
     reportText: trendReportText,
     signals: trendSignals,
     checks: trendChecks,
+    panelSource: trendPanelSource,
   };
 
   const updating = Boolean(savedTrendId);
@@ -438,5 +576,8 @@ function saveStudy() {
 
   savedTrendId = entry.id;
   renderTriangulationPanel(document);
-  showToast(updating ? 'Estudo atualizado!' : 'Estudo salvo!', 'success');
+  showToast(updating ? 'Estudo atualizado!' : 'Estudo salvo!', 'success', 9000, {
+    label: 'Ver na biblioteca',
+    onClick: () => { window.location.hash = '#/library'; },
+  });
 }

@@ -137,6 +137,16 @@ describe('exports com origem explícita (T13)', () => {
     expect(md).toContain('Nenhuma das camadas é previsão');
   });
 
+  it('registra a origem quando o painel foi reaproveitado', () => {
+    const md = trendStudyMarkdown({
+      hypothesis: 'Nova hipótese',
+      panelSource: { hypothesis: 'Hipótese antiga', year: 2027 },
+    });
+    expect(md).toContain('## Origem do painel');
+    expect(md).toContain('“Hipótese antiga” (2027)');
+    expect(md).toContain('não foram gerados para a hipótese atual');
+  });
+
   it('sem relatório nem sinais, o pacote diz o que falta', () => {
     const md = trendStudyMarkdown({ hypothesis: 'H' });
     expect(md).toContain('Relatório do painel não gerado.');

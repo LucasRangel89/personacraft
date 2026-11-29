@@ -90,6 +90,7 @@ function renderShell() {
             <button type="button" id="model-refresh" class="btn btn-ghost btn-sm" title="Atualizar catálogo de modelos" style="padding:6px 8px;flex-shrink:0">↻</button>
           </div>
           <div class="key-hint" id="models-status" style="margin-bottom:6px"></div>
+          <div class="key-hint" id="cost-hint" style="margin-bottom:6px">Custo exibido durante a geração = teto estimado (~4 caracteres/token), não medição real.</div>
           <input type="password" id="api-key-input" placeholder="Cole sua API key..." autocomplete="off" style="font-size:12px;padding:8px 10px;margin-bottom:4px">
           <div class="provider-status empty" id="provider-status">🔑 Sem chave</div>
           <div class="key-hint" id="key-hint"></div>

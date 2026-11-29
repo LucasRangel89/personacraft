@@ -65,6 +65,28 @@ describe('a11y automatizada (axe-core)', () => {
     });
   }
 
+  it('trends com estudos salvos e painel reaproveitado sem violação nova', async () => {
+    const panel = ['entusiasta', 'pragmatico', 'conservador', 'cetico', 'especialista']
+      .map((archetype, i) => ({ name: `Perfil ${i + 1}`, archetype, profession: 'Analista', age: 30 + i }));
+    const saved = store.saveTrendStudy({
+      hypothesis: 'IA no trabalho', domain: 'trabalho', year: 2030,
+      panel, reportText: 'Convergência: alta', signals: [], checks: [],
+    });
+
+    renderTrend(document.getElementById('app'));
+    await expectNoNewViolations('trends', '#app');
+
+    document.querySelector('#t-hypothesis').value = 'Nova hipótese';
+    document.querySelector('#t-domain').value = 'trabalho';
+    document.querySelector('#t-reuse-select').value = saved.id;
+    document.querySelector('#t-start-btn').click();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(document.querySelectorAll('#t-panel-grid .panel-persona-card')).toHaveLength(5);
+    await expectNoNewViolations('trends', '#app');
+  });
+
   it('wizard aberto sem violação nova', async () => {
     openWizard(() => {});
     const dialog = document.querySelector('[role="dialog"]');

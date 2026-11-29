@@ -182,6 +182,12 @@ export function trendStudyMarkdown(studyRaw, formatDate = (iso) => iso) {
     study.savedAt ? `**Salvo em:** ${formatDate(study.savedAt)}` : '',
   ].filter(Boolean).join(' · ');
 
+  const source = study.panelSource
+    ? `## Origem do painel
+
+Painel reaproveitado do estudo “${str(study.panelSource.hypothesis) || 'anterior'}”${study.panelSource.year ? ` (${Number(study.panelSource.year)})` : ''}. Os perfis não foram gerados para a hipótese atual.`
+    : '';
+
   const panel = `## Mapa do painel sintético (origem: personas simuladas)
 
 ${study.reportText || '_Relatório do painel não gerado._'}`;
@@ -191,6 +197,7 @@ ${study.reportText || '_Relatório do painel não gerado._'}`;
   return [
     `# Estudo de tendências: ${hypothesis}`,
     meta || '',
+    source,
     panel,
     external || '## Triangulação externa\n\nNenhum sinal externo registrado.',
     '_O painel sintético gera hipóteses; os sinais externos são declarados pelo pesquisador. Nenhuma das camadas é previsão._',
