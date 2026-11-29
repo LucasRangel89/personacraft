@@ -8,7 +8,7 @@
 > **Regra:** nada aqui deve ser implementado “de passagem”. Cada item entra em um PR próprio (ou
 > agrupado por tema), com teste de contrato do prompt e atualização desta tabela.
 >
-> Última atualização: **29/11/2026** — aplicados T1–T11, T14, T15, T17 e T18.
+> Última atualização: **29/11/2026** — aplicados T1–T11, T14, T15, T17, T18 e T19.
 
 ---
 
@@ -36,6 +36,7 @@
 | **T17 / §2** edição e versões | Edição livre de nome, citação, bio, JTBD, listas e premissas no gerador; `version`, `promptVersion` e `history` por persona; comparar e restaurar versões sem duplicar o item; histórico sobrevive a backup | `core/persona-history.js`, `core/store.js`, `core/schemas.js`, `pages/persona-generator.js`, `pages/library.js` |
 | **T10 / §4.6** afirmações não sustentadas | Triagem por IA lista afirmações do relatório sem apoio na transcrição, com motivo e fala mais próxima; cada item recebe carimbo e o estado vai para o export | `core/claims.js`, `prompts/interview-system.js`, `pages/interview.js`, `pages/library.js` |
 | **T11 / §6** revisão humana | Estado por afirmação: hipótese assumida, aceita, rejeitada ou precisa de evidência, com nota e data; sobrevive a salvar/abrir e aparece com carimbos no Markdown | `core/claims.js`, `pages/interview.js`, `pages/library.js` |
+| **T19 / §3.2** síntese entre entrevistas | Codificação de falas por tema e posição declarada; página de síntese agrupando temas por perfil, separando convergência, divergência e temas de um só perfil; pacote de estudo exportável | `core/synthesis.js`, `pages/interview.js`, `pages/synthesis.js`, `pages/library.js`, `main.js` |
 
 ---
 
@@ -69,23 +70,12 @@ forma barata; **P2** exige mudança de fluxo/UI; **P3** exige pesquisa ou produt
 - **Aceite:** job de CI falha com violação nova; baseline versionado.
 - **Esforço:** M · **Dependências:** nenhuma.
 
-### T19 — Síntese entre entrevistas (codificação e temas)
-
-- **Origem:** análise de produto §3.2.
-- **Problema:** cada entrevista vira um relatório isolado; não há como comparar 3–5 interlocutores
-  nem enxergar saturação.
-- **Implementação:** marcar trechos da transcrição com códigos/temas; tela de síntese agrupando
-  temas por frequência e por perfil; export do “pacote de estudo”.
-- **Aceite:** códigos persistem por entrevista; síntese cita a fala de origem; export distingue
-  convergência de divergência.
-- **Esforço:** L · **Dependências:** T10 — ✅ já aplicado.
-
 ---
 
 ## 3. Ordem sugerida
 
-1. **T19 → T13** (síntese entre entrevistas e triangulação em tendências).
-2. **T12 → T16** (pesquisa e infraestrutura).
+1. **T13** (triangulação externa em tendências).
+2. **T12 → T16** (pesquisa de validade e infraestrutura).
 
 ## 4. Como registrar a execução
 
