@@ -85,10 +85,10 @@ function buildTrendHTML() {
   <div class="screen active" id="t-screen-1"><div class="card">
     <div class="card-title">Configure seu estudo de tendências</div>
     <div class="card-subtitle">Defina a tendência que quer explorar. 5 personas sintéticas serão geradas e entrevistadas.</div>
-    <div class="form-row"><label>Hipótese de tendência</label><textarea id="t-hypothesis" placeholder="Ex: assistentes de IA integrados em apps de trabalho serão padrão" rows="2"></textarea></div>
+    <div class="form-row"><label for="t-hypothesis">Hipótese de tendência</label><textarea id="t-hypothesis" placeholder="Ex: assistentes de IA integrados em apps de trabalho serão padrão" rows="2"></textarea></div>
     <div class="form-grid">
-      <div class="form-row"><label>Domínio / contexto</label><input type="text" id="t-domain" placeholder="Ex: ferramentas de trabalho, saúde"></div>
-      <div class="form-row"><label>Ano futuro</label><input type="number" id="t-year" value="2028" min="2025" max="2040"></div>
+      <div class="form-row"><label for="t-domain">Domínio / contexto</label><input type="text" id="t-domain" placeholder="Ex: ferramentas de trabalho, saúde"></div>
+      <div class="form-row"><label for="t-year">Ano futuro</label><input type="number" id="t-year" value="2028" min="2025" max="2040"></div>
     </div>
     <div class="form-row"><label>Técnicas de interrogação</label>
       <div class="technique-grid">

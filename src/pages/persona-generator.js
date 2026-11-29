@@ -45,9 +45,9 @@ export function renderPersonaGenerator(container) {
     <div id="pg-generator-options" class="card" style="margin-bottom:var(--space-6); display:${personaToLoad ? 'none' : 'block'}">
       <!-- Quick Generator -->
       <div style="margin-bottom:var(--space-5)">
-        <h3 style="font-size:var(--text-base);margin-bottom:6px;display:flex;align-items:center;gap:8px">
+        <h2 style="font-size:var(--text-base);margin-bottom:6px;display:flex;align-items:center;gap:8px">
           ✨ Gerador Rápido
-        </h3>
+        </h2>
         <p style="color:var(--text-muted);font-size:var(--text-sm);margin-bottom:16px">
           Crie uma Proto-Persona baseada em hipóteses em 30 segundos
         </p>
@@ -58,7 +58,7 @@ export function renderPersonaGenerator(container) {
             <input type="text" id="pg-quick-desc" class="input" placeholder="ex: Mãe ocupada tentando organizar refeições da família">
           </div>
           <div class="form-group" style="width:200px;margin:0">
-            <label class="form-label">Contexto</label>
+            <label class="form-label" for="pg-quick-ctx">Contexto</label>
             <select id="pg-quick-ctx" class="input">
               ${CONTEXTS.map(c => `<option value="${c.value}">${c.label}</option>`).join('')}
             </select>
@@ -72,7 +72,7 @@ export function renderPersonaGenerator(container) {
       <!-- Detailed Wizard -->
       <div style="background:var(--bg-elevated);border-radius:var(--radius-md);padding:20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px">
         <div>
-          <h3 style="font-size:var(--text-base);margin-bottom:6px;color:var(--violet-400)">Persona Detalhada</h3>
+          <h2 style="font-size:var(--text-base);margin-bottom:6px;color:var(--violet-400)">Persona Detalhada</h2>
           <p style="color:var(--text-muted);font-size:var(--text-sm)">
             Use o wizard guiado por IA para criar uma persona psicograficamente densa. Ideal para pesquisa profunda.
           </p>
