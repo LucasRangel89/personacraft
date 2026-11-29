@@ -8,7 +8,7 @@
 > **Regra:** nada aqui deve ser implementado “de passagem”. Cada item entra em um PR próprio (ou
 > agrupado por tema), com teste de contrato do prompt e atualização desta tabela.
 >
-> Última atualização: **29/11/2026**.
+> Última atualização: **29/11/2026** — P0 aplicado: T2, T14 e T15.
 
 ---
 
@@ -21,6 +21,9 @@
 | #5 JTBD primário | Rótulo **“Job principal (hipótese)”** | `persona-card.js` |
 | #7 acessibilidade | Contraste AA nos dois temas, `--text-xs` 12 px, `aria-label` nos botões de ícone, wizard como `role="dialog"` com Esc/foco preso/devolução de foco, `:focus-visible`, `prefers-reduced-motion` | `styles/`, `wizard-modal.js`, `main.js`, `library.js` |
 | #4 escala OCEAN nos arquétipos | Prompt de tendências padronizado em 0–100 | `src/prompts/trend-system.js` |
+| **T14 / C2** normalizador de OCEAN | Um único `normalizeOcean(ocean, { scale })`, usado por schema, prompts, card e importação de backup — fim do “8 ou 80” | `src/core/schemas.js`, `prompts/interview-system.js`, `prompts/trend-system.js`, `core/backup.js` |
+| **T15 / C5** idade opcional | `asAge()` devolve `age: null` quando ausente/inválida; `ageLabel()` omite a idade em prompts, card, painel e export Markdown | `src/core/schemas.js`, `utils/helpers.js`, `persona-system.js`, `interview-system.js`, `trend-system.js`, `library.js` |
+| **T2 / §4.6** anti-fabricação | Regra explícita contra inventar estatísticas, pesquisas, empresas, datas e eventos na entrevista e no painel de tendências | `src/prompts/interview-system.js`, `src/prompts/trend-system.js` |
 
 ---
 
@@ -45,17 +48,6 @@ forma barata; **P2** exige mudança de fluxo/UI; **P3** exige pesquisa ou produt
   a “confiança” descrevendo contagem de personas.
 - **Esforço:** S · **Dependências:** nenhuma.
 
-### T2 — Regra anti-fabricação na entrevista e nas tendências
-
-- **Origem:** parecer §4.6.
-- **Problema:** o prompt pede especificidade e não proíbe inventar números, estudos, empresas e datas.
-- **Implementação:** adicionar às regras absolutas: “não invente estatísticas, pesquisas, nomes de
-  empresas, datas ou eventos; descreva apenas sua experiência pessoal e, se não souber, diga que não
-  sabe”. Espelhar em `buildTrendPersonaSystem`.
-- **Aceite:** `tests/prompts.test.js` verifica a presença da regra nos dois prompts; manual: pergunta
-  que pede “quantos % dos usuários” recebe recusa em personagem.
-- **Esforço:** S · **Dependências:** nenhuma.
-
 ### T3 — Ficha de memória na entrevista (anti-drift)
 
 - **Origem:** parecer §4.6.
@@ -76,7 +68,7 @@ forma barata; **P2** exige mudança de fluxo/UI; **P3** exige pesquisa ou produt
   invertidos incluídos) e derivar 0–100. Guardar `oceanMethod: 'mini-ipip' | 'estimado'` no objeto.
 - **Aceite:** `scoreMiniIPIP` com casos conhecidos; persona gerada traz `oceanMethod`; card indica o
   método; personas antigas continuam abrindo (fallback `estimado`).
-- **Esforço:** M · **Dependências:** T14 (normalizador único) antes.
+- **Esforço:** M · **Dependências:** T14 (normalizador único) — ✅ já aplicado.
 
 ### T5 — Premissas explícitas da persona e do estudo
 
@@ -162,25 +154,6 @@ forma barata; **P2** exige mudança de fluxo/UI; **P3** exige pesquisa ou produt
 - **Aceite:** campo persiste no estudo salvo; exportação distingue as origens.
 - **Esforço:** M · **Dependências:** T1.
 
-### T14 — Normalizador único de OCEAN
-
-- **Origem:** parecer C2 (§5).
-- **Problema:** `schemas.normalizeOcean` decide pelo objeto inteiro; `buildInterviewSystem.norm`
-  decide por valor. O mesmo dado pode virar 8 ou 80.
-- **Implementação:** exportar `normalizeOcean(values, { scale: '0-10' | '0-100' | 'auto' })`; usar em
-  schema, prompts e card; `auto` só para dados legados, com aviso no console.
-- **Aceite:** testes de borda (payload misto, 0–10, 0–100) garantem o mesmo resultado em qualquer
-  camada; nenhuma função local reimplementa a escala.
-- **Esforço:** S · **Dependências:** nenhuma (pré-requisito de T4).
-
-### T15 — Idade/região opcionais no schema
-
-- **Origem:** parecer C5.
-- **Problema:** `age` ausente vira `0` no schema (o card já esconde, mas o export mostra 0).
-- **Implementação:** `age: null` quando ausente/inválido; ajustar exportação e prompts.
-- **Aceite:** persona sem idade exporta `age: null`; testes de schema atualizados.
-- **Esforço:** S · **Dependências:** nenhuma.
-
 ### T16 — Acessibilidade automatizada no CI
 
 - **Origem:** parecer §4.8.
@@ -193,14 +166,14 @@ forma barata; **P2** exige mudança de fluxo/UI; **P3** exige pesquisa ou produt
 
 ## 3. Ordem sugerida
 
-1. **T14 → T15 → T2 → T8 → T1** (baratos, fecham riscos de interpretação).
+1. **T8 → T1** (fecham os riscos de interpretação restantes; T14/T15/T2 já foram).
 2. **T5 → T6 → T3** (método: premissas, priorização, consistência).
-3. **T4 → T7 → T9** (aprofundam o modelo).
+3. **T4 → T7 → T9** (aprofundam o modelo; T4 já pode usar o normalizador único).
 4. **T10 → T11 → T13** (revisão e triangulação).
 5. **T12 → T16** (pesquisa e infraestrutura).
 
 ## 4. Como registrar a execução
 
 Ao concluir um item: marcar aqui `✅ feito (data, PR #)`, mover a linha para a seção 1, atualizar o
-número de testes no README e, se o comportamento visível mudar, acrescentar uma nota em
-`ANALISE-TEORICA.md` §8 (Status).
+número de testes em `ANALISE-E-ROADMAP.md` §3.3 e, se o comportamento visível mudar, acrescentar
+uma nota em `ANALISE-TEORICA.md` §8 (Status).

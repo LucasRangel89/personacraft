@@ -7,6 +7,9 @@
 > pode induzir o pesquisador ao erro**.
 >
 > **Data:** novembro de 2026 · **Código auditado:** `master` @ `58e912f` + entrega de streaming.
+>
+> **Status (29/11/2026):** o **P0** do backlog foi aplicado — T14 (normalizador único de OCEAN),
+> T15 (idade opcional) e T2 (anti-fabricação). Ver §8.1 e [`BACKLOG-TEORICO.md`](BACKLOG-TEORICO.md).
 
 ---
 
@@ -399,18 +402,19 @@ Esses limites já aparecem em banners e seções do relatório — a recomendaç
 |---|---|---|---|
 | #1 rótulo "High Confidence" | "Perfil detalhado" / "Esboço (hipótese)"; título "Proto-persona (esboço)" | `components/persona-card.js` | `tests/persona-card.test.js` |
 | #2 precisão do OCEAN | faixas (baixa/média/alta) + lista textual acessível + aviso "não é medição psicométrica"; radar decorativo | `utils/personality.js`, `persona-card.js` | `tests/personality.test.js` |
+| #3 escalas OCEAN inconsistentes | **normalizador único** `normalizeOcean(ocean, { scale })` em schema, prompts, card e importação de backup — payload misto nunca é decidido por valor | `core/schemas.js`, `prompts/*`, `core/backup.js` | `tests/schemas.test.js`, `tests/prompts.test.js`, `tests/backup.test.js` |
 | #5 JTBD primário | "Job principal (hipótese)" | `persona-card.js` | `tests/persona-card.test.js` |
 | #7 acessibilidade | contraste AA nos dois temas, metadados 12 px, `aria-label`, wizard modal (Esc/foco), `:focus-visible`, `prefers-reduced-motion` | `styles/`, `wizard-modal.js`, `main.js`, `library.js`, `interview.js` | `tests/a11y.test.js`, `tests/wizard-a11y.test.js` |
 | C1 escala OCEAN | prompt de tendências em 0–100 (era 8–10) | `prompts/trend-system.js` | `tests/prompts.test.js` |
-| C5 idade 0 | card omite idade ausente/0 | `persona-card.js` | `tests/persona-card.test.js` |
+| C5 idade 0 | schema devolve `age: null` (não `0`); `ageLabel()` omite a idade em prompts, card, tendências e export Markdown | `core/schemas.js`, `utils/helpers.js`, `library.js` | `tests/schemas.test.js`, `tests/helpers.test.js` |
+| §4.6 anti-fabricação | regra 11 da entrevista e regra 8 do painel proíbem inventar estatísticas, pesquisas, empresas, datas e eventos | `prompts/interview-system.js`, `prompts/trend-system.js` | `tests/prompts.test.js` |
 
 ### 8.2 Registrado para depois
 
 Todos os itens de método estão em [`BACKLOG-TEORICO.md`](BACKLOG-TEORICO.md), com prioridade,
 esforço, dependências e critério de aceite:
 
-- **P0:** T14 (normalizador único de OCEAN), T15 (idade/região opcionais), T2 (anti-fabricação),
-  T8 (heurísticas como risco), T1 (convergência × confiança).
+- **P0:** T8 (heurísticas como risco), T1 (convergência × confiança).
 - **P1:** T5 (premissas), T6 (JTBD com oportunidade), T3 (ficha de memória).
 - **P2:** T4 (mini-IPIP), T7 (jornada com intensidade), T9 (recorte demográfico), T13 (triangulação).
 - **P3:** T10/T11 (revisão humana), T12 (estudo de validade sintético × real), T16 (axe no CI).
