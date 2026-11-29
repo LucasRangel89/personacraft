@@ -13,8 +13,8 @@
   /* ── Text ── */
   --text-primary: #1A1A1E;
   --text-secondary: #52525B;
-  --text-muted: #71717A;
-  --text-faint: #A1A1AA;
+  --text-muted: #5A5A63;   /* 6,3:1 no branco */
+  --text-faint: #6A6A74;   /* 4,9:1 no branco */
 
   /* ── Borders ── */
   --border-subtle: rgba(0, 0, 0, 0.04);

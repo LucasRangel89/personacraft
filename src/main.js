@@ -46,33 +46,33 @@ function renderShell() {
   app.innerHTML = `
     <div class="aurora"></div>
     <div class="grain"></div>
-    <button class="mobile-toggle" id="mobile-toggle">☰</button>
+    <button class="mobile-toggle" id="mobile-toggle" aria-label="Abrir menu de navegação" aria-controls="sidebar" aria-expanded="false">☰</button>
     <div class="app-shell">
       <aside class="sidebar" id="sidebar">
         <div class="sidebar-header">
           <div class="sidebar-logo">Persona<span>Craft</span></div>
-          <button class="theme-toggle" id="theme-toggle" title="Alternar tema">🌙</button>
+          <button class="theme-toggle" id="theme-toggle" title="Alternar tema" aria-label="Alternar tema">🌙</button>
         </div>
         <nav class="sidebar-nav">
           <div class="sidebar-section">
             <div class="sidebar-section-title">Menu</div>
             <a href="#/" class="sidebar-link" data-route="/">
-              <span class="sidebar-icon">🏠</span> Dashboard
+              <span class="sidebar-icon" aria-hidden="true">🏠</span> Dashboard
             </a>
             <a href="#/persona" class="sidebar-link" data-route="/persona">
-              <span class="sidebar-icon">✨</span> Nova Persona
+              <span class="sidebar-icon" aria-hidden="true">✨</span> Nova Persona
             </a>
             <a href="#/interview" class="sidebar-link" data-route="/interview">
-              <span class="sidebar-icon">💬</span> Entrevista Sintética
+              <span class="sidebar-icon" aria-hidden="true">💬</span> Entrevista Sintética
             </a>
             <a href="#/trends" class="sidebar-link" data-route="/trends">
-              <span class="sidebar-icon">🔭</span> Tendências
+              <span class="sidebar-icon" aria-hidden="true">🔭</span> Tendências
             </a>
           </div>
           <div class="sidebar-section">
             <div class="sidebar-section-title">Acervo</div>
             <a href="#/library" class="sidebar-link" data-route="/library">
-              <span class="sidebar-icon">📚</span> Biblioteca
+              <span class="sidebar-icon" aria-hidden="true">📚</span> Biblioteca
             </a>
           </div>
         </nav>
@@ -250,8 +250,10 @@ function setupRouter() {
 
 /* ── Mobile Menu ── */
 function setupMobileMenu() {
-  document.getElementById('mobile-toggle')?.addEventListener('click', () => {
-    document.getElementById('sidebar')?.classList.toggle('open');
+  document.getElementById('mobile-toggle')?.addEventListener('click', (e) => {
+    const sidebar = document.getElementById('sidebar');
+    const open = sidebar?.classList.toggle('open');
+    e.currentTarget.setAttribute('aria-expanded', String(Boolean(open)));
   });
 }
 
@@ -277,7 +279,13 @@ function applyTheme(theme) {
     document.documentElement.removeAttribute('data-theme');
   }
   const btn = document.getElementById('theme-toggle');
-  if (btn) btn.textContent = theme === 'light' ? '☀️' : '🌙';
+  if (btn) {
+    btn.textContent = theme === 'light' ? '☀️' : '🌙';
+    btn.setAttribute(
+      'aria-label',
+      theme === 'light' ? 'Ativar tema escuro' : 'Ativar tema claro',
+    );
+  }
 }
 
 /* ── Boot ── */

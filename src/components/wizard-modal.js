@@ -9,15 +9,18 @@ import { MAGIC_FILL_SYSTEM, buildMagicFillPrompt } from '../prompts/persona-syst
 import { showToast } from '../utils/helpers.js';
 
 export function openWizard(onComplete) {
+  // Devolve o foco ao botão que abriu o wizard quando ele fechar
+  const opener = document.activeElement;
+
   const backdrop = document.createElement('div');
   backdrop.className = 'wizard-backdrop';
-  
+
   backdrop.innerHTML = `
-    <div class="wizard-panel">
+    <div class="wizard-panel" role="dialog" aria-modal="true" aria-labelledby="wiz-title wiz-step-title" aria-describedby="wiz-step-desc">
       <div class="wizard-header">
         <div class="wizard-header-row">
-          <div class="wizard-title">Persona Wizard Detalhado</div>
-          <button class="wizard-close" id="wiz-close-x">&times;</button>
+          <div class="wizard-title" id="wiz-title">Persona Wizard Detalhado</div>
+          <button class="wizard-close" id="wiz-close-x" aria-label="Fechar wizard">&times;</button>
         </div>
         <div class="wizard-progress-row" style="display:flex;justify-content:space-between;align-items:center;margin-top:2px">
           <div class="wizard-step-label">Passo <span id="wiz-step-num">1</span> de 5</div>
@@ -50,12 +53,46 @@ export function openWizard(onComplete) {
   const stepNum = backdrop.querySelector('#wiz-step-num');
   const progress = backdrop.querySelector('#wiz-progress');
   
-  function closeModal(force = false) {
-    console.log('[Wizard] Closing modal, force:', force);
-    if (force || currentStep === 1 || confirm('Cancelar a criação da persona? Os dados serão perdidos.')) {
-      backdrop.remove();
+  function destroy() {
+    backdrop.remove();
+    if (opener && typeof opener.focus === 'function' && document.contains(opener)) {
+      opener.focus();
     }
   }
+
+  function closeModal(force = false) {
+    if (force || currentStep === 1 || confirm('Cancelar a criação da persona? Os dados serão perdidos.')) {
+      destroy();
+    }
+  }
+
+  /** Mantém o Tab dentro do modal (ele é aria-modal). */
+  function trapFocus(event) {
+    if (event.key !== 'Tab') return;
+    const focusables = [...backdrop.querySelectorAll('button, input, textarea, select, a[href], [tabindex]:not([tabindex="-1"])')]
+      .filter((el) => !el.disabled);
+    if (!focusables.length) return;
+
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  backdrop.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closeModal();
+      return;
+    }
+    trapFocus(event);
+  });
   
   // -- Steps Definitions -- //
   function saveStep1() {
@@ -279,12 +316,16 @@ export function openWizard(onComplete) {
       btnNext.className = 'btn btn-primary';
     }
     
-    let html = `<div class="wizard-step-title">${stepDef.title}</div>`;
-    html += `<div class="wizard-step-desc">${stepDef.desc}</div>`;
+    let html = `<div class="wizard-step-title" id="wiz-step-title">${stepDef.title}</div>`;
+    html += `<div class="wizard-step-desc" id="wiz-step-desc">${stepDef.desc}</div>`;
     html += stepDef.render();
-    
+
     bodyEl.innerHTML = html;
     if (stepDef.attach) stepDef.attach(bodyEl);
+
+    // Foco vai para o primeiro campo do passo (leitor de tela anuncia o contexto)
+    const firstField = bodyEl.querySelector('input, textarea, select, button');
+    (firstField || backdrop.querySelector('#wiz-close-x'))?.focus();
   }
   
   function goToStep(s) {
@@ -302,7 +343,7 @@ export function openWizard(onComplete) {
         showToast('Preencha pelo menos Nome e Informações do Produto nos primeiros passos.', 'error');
         return;
       }
-      backdrop.remove();
+      destroy();
       onComplete(wizardData);
     } else {
       goToStep(currentStep + 1);
