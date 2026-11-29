@@ -11,6 +11,7 @@ import { buildInterviewSystem, buildReportSystem, SUGGESTED_QUESTIONS, GUIDE_SYS
 import { addFacts, extractFacts } from '../core/interview-memory.js';
 import { normalizeStudy, guideToText, hasStudy, studyWarnings, studyMarkdown, validateGuideResponse } from '../core/study.js';
 import { normalizeClaims, mergeClaims, setClaimReview, validateClaimsResponse, claimsMarkdown, reviewedCount, REVIEW_LABELS, REVIEW_STATUSES } from '../core/claims.js';
+import { normalizeCoding, addCode, removeCode, codingMarkdown, STANCES, STANCE_LABELS } from '../core/synthesis.js';
 import { renderMarkdownReport } from '../utils/markdown.js';
 import { copyToClipboard, exportMarkdown, exportText } from '../utils/export.js';
 import { showToast, showInlineError, formatDate } from '../utils/helpers.js';
@@ -23,6 +24,8 @@ let conversationHistory = [];
 let memory = [];
 let study = normalizeStudy(null);
 let claims = [];
+let coding = [];
+let savedInterviewId = null;
 let reportText = '';
 let currentScreen = 1;
 let questionCount = 0;
@@ -37,6 +40,8 @@ export function renderInterview(container) {
   memory = Array.isArray(sessionToLoad?.memory) ? sessionToLoad.memory : [];
   study = normalizeStudy(sessionToLoad?.study || persona?.study);
   claims = normalizeClaims(sessionToLoad?.claims);
+  coding = normalizeCoding(sessionToLoad?.coding);
+  savedInterviewId = sessionToLoad?.id || null;
   reportText = sessionToLoad ? sessionToLoad.reportText : '';
   questionCount = sessionToLoad ? sessionToLoad.questionCount : 0;
   
@@ -126,9 +131,11 @@ export function renderInterview(container) {
         <div id="iv-report-content" style="display:none">
           <div class="card" id="iv-report-card"></div>
           <div id="iv-claims-panel"></div>
+          <div id="iv-coding-panel"></div>
           <div class="mt-6 flex gap-3 justify-end">
             <button class="btn btn-ghost" id="iv-back-3">← Continuar entrevistando</button>
             <button class="btn btn-ghost" id="iv-claims-btn">🔎 Afirmações</button>
+            <button class="btn btn-ghost" id="iv-coding-btn">🏷️ Codificar</button>
             <button class="btn btn-ghost" id="iv-copy-report">Copiar</button>
             <button class="btn btn-ghost" id="iv-download-md">📄 .MD</button>
             <button class="btn btn-ghost" id="iv-save-interview">💾 Salvar Relatório</button>
@@ -169,11 +176,13 @@ function wireEvents(container) {
   container.querySelector('#iv-send-btn')?.addEventListener('click', () => sendMessage());
   container.querySelector('#iv-save-persona')?.addEventListener('click', (e) => savePersonaFromInterview(e.target));
   container.querySelector('#iv-claims-btn')?.addEventListener('click', (e) => handleClaimsReview(e.currentTarget));
+  container.querySelector('#iv-coding-btn')?.addEventListener('click', () => toggleCodingPanel());
   container.querySelector('#iv-copy-report')?.addEventListener('click', (e) => copyToClipboard(reportText, e.target));
   container.querySelector('#iv-download-md')?.addEventListener('click', downloadReport);
   container.querySelector('#iv-save-interview')?.addEventListener('click', saveInterview);
   container.querySelector('#iv-new-study')?.addEventListener('click', () => {
-    persona = null; conversationHistory = []; memory = []; study = normalizeStudy(null); claims = []; reportText = ''; questionCount = 0;
+    persona = null; conversationHistory = []; memory = []; study = normalizeStudy(null); claims = []; coding = [];
+    savedInterviewId = null; reportText = ''; questionCount = 0;
     store.set({ currentPersona: null, currentInterview: null, conversationHistory: [] });
     goToScreen(container, 1);
   });
@@ -589,12 +598,120 @@ async function generateReport(container) {
   }
 }
 
+/** Codificação das falas (T19), disponível depois de salvar a entrevista. */
+function toggleCodingPanel() {
+  const panel = document.getElementById('iv-coding-panel');
+  if (!panel) return;
+
+  if (panel.innerHTML.trim() && panel.style.display !== 'none') {
+    panel.innerHTML = '';
+    panel.style.display = 'none';
+    return;
+  }
+
+  if (!savedInterviewId) {
+    showToast('Salve o relatório antes de codificar as falas — os códigos ficam na entrevista salva.', 'warning', 9000);
+    return;
+  }
+
+  renderCodingPanel(panel);
+}
+
+function persistCoding() {
+  if (!savedInterviewId) return;
+  const updated = store.updateInterview(savedInterviewId, { coding });
+  if (!updated) showToast('Não foi possível salvar a codificação.', 'error');
+}
+
+function renderCodingPanel(panel) {
+  panel.style.display = 'block';
+  const turns = conversationHistory
+    .map((message, index) => ({ message, index }))
+    .filter(({ message }) => (message?.content || '').trim());
+
+  if (!turns.length) {
+    panel.innerHTML = '<div class="card" style="margin-top:var(--space-4)"><div class="card-title">Codificar falas</div><p style="font-size:var(--text-sm);color:var(--text-muted)">A transcrição está vazia.</p></div>';
+    return;
+  }
+
+  panel.innerHTML = `
+    <section class="card coding-panel" style="margin-top:var(--space-4)">
+      <div class="card-title">Codificar falas</div>
+      <div class="card-subtitle">${coding.length} ${coding.length === 1 ? 'trecho codificado' : 'trechos codificados'}. O tema e a posição são seus: a síntese agrupa por tema e separa convergência de divergência declarada.</div>
+      <div style="max-height:520px;overflow:auto;margin-top:var(--space-3)">
+        ${turns.map(({ message, index }) => {
+          const isUser = message.role === 'user';
+          const speaker = isUser ? 'Pesquisador' : (persona?.name || 'Persona');
+          const codes = coding.filter(code => code.turnIndex === index);
+          return `
+            <div class="coding-turn" data-index="${index}" style="border-top:1px solid var(--border-default);padding:var(--space-3) 0">
+              <div style="font-size:var(--text-xs);color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">${escapeHtml(speaker)}</div>
+              <p style="font-size:var(--text-sm);margin-bottom:var(--space-2)">${escapeHtml(message.content)}</p>
+              ${codes.length ? `<div class="coding-chips" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:var(--space-2)">
+                ${codes.map(code => `<span class="coding-chip" style="font-size:var(--text-xs);border:1px solid var(--border-default);border-radius:999px;padding:2px 8px">${escapeHtml(code.theme)} · ${escapeHtml(STANCE_LABELS[code.stance])} <button type="button" class="coding-remove" data-id="${escapeHtml(code.id)}" aria-label="Remover tema ${escapeHtml(code.theme)}" style="border:0;background:none;color:inherit;cursor:pointer">×</button></span>`).join('')}
+              </div>` : ''}
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                <input type="text" class="coding-theme" placeholder="Tema (ex: preço, confiança)" aria-label="Tema do trecho" style="flex:1;min-width:180px" maxlength="80">
+                <select class="coding-stance" aria-label="Posição declarada" style="width:150px">
+                  ${STANCES.map(stance => `<option value="${stance}">${STANCE_LABELS[stance]}</option>`).join('')}
+                </select>
+                <button type="button" class="btn btn-ghost coding-add" style="font-size:var(--text-xs)">＋ Codificar</button>
+              </div>
+            </div>`;
+        }).join('')}
+      </div>
+    </section>`;
+
+  panel.querySelectorAll('.coding-turn').forEach((turnEl) => {
+    const index = Number(turnEl.dataset.index);
+    const message = conversationHistory[index];
+    const isUser = message?.role === 'user';
+
+    turnEl.querySelector('.coding-add')?.addEventListener('click', () => {
+      const theme = turnEl.querySelector('.coding-theme')?.value.trim();
+      const stance = turnEl.querySelector('.coding-stance')?.value || 'neutra';
+      if (!theme) {
+        turnEl.querySelector('.coding-theme')?.focus();
+        return;
+      }
+
+      const before = coding.length;
+      coding = addCode(coding, {
+        turnIndex: index,
+        role: isUser ? 'user' : 'persona',
+        speaker: isUser ? 'Pesquisador' : (persona?.name || 'Persona'),
+        quote: message.content,
+        theme,
+        stance,
+      });
+
+      if (coding.length === before) {
+        showToast('Esse tema já está codificado neste trecho.', 'info');
+        return;
+      }
+
+      persistCoding();
+      renderCodingPanel(panel);
+    });
+  });
+
+  panel.querySelectorAll('.coding-remove').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      coding = removeCode(coding, btn.dataset.id);
+      persistCoding();
+      renderCodingPanel(panel);
+    });
+  });
+}
+
 /** Export do relatório com desenho do estudo (T18) e revisão (T10/T11). */
 function downloadReport() {
   if (!persona) return;
   const parts = [studyMarkdown(study, persona.study_frame), reportText];
   const review = claimsMarkdown(claims, formatDate);
   if (review) parts.push(review);
+  const codes = codingMarkdown(coding, formatDate);
+  if (codes) parts.push(codes);
   const name = persona.name.toLowerCase().replace(/\s+/g, '-');
   exportMarkdown(parts.join('\n\n---\n\n'), `entrevista-${name}`);
 }
@@ -697,7 +814,8 @@ function renderClaims() {
 
 function saveInterview() {
   if (!persona || conversationHistory.length < 2) return;
-  store.saveInterview({
+
+  const payload = {
     persona: { name: persona.name, emoji: persona.emoji, profession: persona.profession },
     name: `Entrevista com ${persona.name}`,
     conversationHistory,
@@ -706,6 +824,19 @@ function saveInterview() {
     questionCount,
     study,
     claims,
-  });
-  showToast('Entrevista salva na biblioteca!', 'success');
+    coding,
+  };
+
+  const updating = Boolean(savedInterviewId);
+  const entry = updating
+    ? store.updateInterview(savedInterviewId, payload)
+    : store.saveInterview(payload);
+
+  if (!entry) {
+    showToast('Não foi possível salvar a entrevista.', 'error');
+    return;
+  }
+
+  savedInterviewId = entry.id;
+  showToast(updating ? 'Entrevista atualizada.' : 'Entrevista salva na biblioteca!', 'success');
 }
