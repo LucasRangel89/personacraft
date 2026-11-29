@@ -498,3 +498,70 @@ select option {
     grid-template-columns: 1fr;
   }
 }
+
+/* ═══════════════════════════════════════════
+   Streaming (respostas e relatórios)
+   ═══════════════════════════════════════════ */
+
+.stream-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.stream-status .stream-stop {
+  margin-left: auto;
+}
+
+.stream-dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--violet-400);
+  animation: stream-pulse 1.4s ease-in-out infinite;
+}
+
+.stream-status.stream-stopping {
+  color: var(--amber-400);
+}
+
+.stream-status.stream-stopping .stream-dot {
+  background: var(--amber-400);
+  animation: none;
+}
+
+.stream-body {
+  font-size: var(--text-sm);
+  line-height: 1.65;
+  color: var(--text-secondary);
+  word-break: break-word;
+}
+
+.stream-caret {
+  display: inline-block;
+  margin-left: 2px;
+  color: var(--violet-400);
+  animation: caret-blink 1s steps(1) infinite;
+}
+
+.stream-meta {
+  margin-top: var(--space-3);
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+}
+
+/* Na bolha do chat o texto segue o estilo da mensagem */
+.msg-bubble .stream-caret {
+  color: var(--violet-300, var(--violet-400));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stream-dot,
+  .stream-caret {
+    animation: none;
+  }
+}
