@@ -8,7 +8,7 @@
 > **Regra:** nada aqui deve ser implementado “de passagem”. Cada item entra em um PR próprio (ou
 > agrupado por tema), com teste de contrato do prompt e atualização desta tabela.
 >
-> Última atualização: **29/11/2026** — P0 aplicado: T2, T14 e T15.
+> Última atualização: **29/11/2026** — aplicados T1, T2, T4, T5, T8, T14 e T15.
 
 ---
 
@@ -24,6 +24,10 @@
 | **T14 / C2** normalizador de OCEAN | Um único `normalizeOcean(ocean, { scale })`, usado por schema, prompts, card e importação de backup — fim do “8 ou 80” | `src/core/schemas.js`, `prompts/interview-system.js`, `prompts/trend-system.js`, `core/backup.js` |
 | **T15 / C5** idade opcional | `asAge()` devolve `age: null` quando ausente/inválida; `ageLabel()` omite a idade em prompts, card, painel e export Markdown | `src/core/schemas.js`, `utils/helpers.js`, `persona-system.js`, `interview-system.js`, `trend-system.js`, `library.js` |
 | **T2 / §4.6** anti-fabricação | Regra explícita contra inventar estatísticas, pesquisas, empresas, datas e eventos na entrevista e no painel de tendências | `src/prompts/interview-system.js`, `src/prompts/trend-system.js` |
+| **T1 / §4.7** convergência | Relatório de tendências pede **convergência** (alta/média/baixa) com definição; selo “Convergência” + nota “não é probabilidade”; parser aceita relatórios antigos | `prompts/trend-system.js`, `utils/markdown.js` |
+| **T4 / §4.2** mini-IPIP | OCEAN derivado de 20 itens respondidos em personagem, escore local e `ocean_method` visível no card/export | `utils/mini-ipip.js`, `prompts/mini-ipip-system.js`, `core/ocean-calibration.js`, `pages/interview.js` |
+| **T5 / §4.1** premissas | Campo `premises` (3 hipóteses assumidas), exibido no card com aviso e incluído no export | `core/schemas.js`, `persona-system.js`, `persona-card.js`, `library.js` |
+| **T8 / §4.4** heurísticas como risco | `heuristic_risks: [{ heuristic, because }]` ligados a dores, em bloco separado (“não são traços da persona”); legado `nielsen_priorities` convertido | `core/schemas.js`, `persona-system.js`, `persona-card.js` |
 
 ---
 
@@ -31,22 +35,6 @@
 
 Legenda de prioridade: **P0** corrige risco de interpretação errada; **P1** melhora o método de
 forma barata; **P2** exige mudança de fluxo/UI; **P3** exige pesquisa ou produto novo.
-
-### T1 — Trocar “confiança” por “convergência” nos estudos de tendências
-
-- **Origem:** parecer §4.7 e achado #4/C6.
-- **Problema:** “alta (3+ personas), média (2), baixa (1)” sugere confiança estatística a partir de
-  cinco perfis gerados pelo mesmo modelo.
-- **Implementação:**
-  1. `buildTrendReportSystem`: pedir “**convergência** (alta/média/baixa)” com definição explícita:
-     quantos perfis independentes apontam o mesmo padrão — e uma frase dizendo que é concordância
-     interna, não probabilidade.
-  2. `renderMarkdownReport`/`normalizeConfidence`: aceitar “convergência/convergência alta” além de
-     “confiança …” e rotular o badge como “Convergência alta”.
-  3. Aviso fixo na tela 4: “Convergência entre perfis sintéticos não é probabilidade.”
-- **Aceite:** badge aparece com o novo texto; teste de parser cobre as duas grafias; nenhuma menção
-  a “confiança” descrevendo contagem de personas.
-- **Esforço:** S · **Dependências:** nenhuma.
 
 ### T3 — Ficha de memória na entrevista (anti-drift)
 
@@ -57,28 +45,6 @@ forma barata; **P2** exige mudança de fluxo/UI; **P3** exige pesquisa ou produt
   “FATOS QUE VOCÊ JÁ DISSE — mantenha consistência”. Limitar a ~15 fatos.
 - **Aceite:** teste unitário de `buildInterviewSystem(persona, { memory })`; e2e com 6 turnos não
   repete contradição sobre o mesmo fato no roteiro de teste.
-- **Esforço:** M · **Dependências:** nenhuma.
-
-### T4 — OCEAN a partir de mini-inventário em personagem
-
-- **Origem:** parecer §4.2 / recomendação “médio prazo”.
-- **Problema:** hoje o modelo “escolhe” cinco números; não há consistência interna entre traços.
-- **Implementação:** novo prompt em duas etapas: (1) responder 20 itens Mini-IPIP em personagem
-  (Likert 1–5); (2) calcular escore com `scoreMiniIPIP()` em `src/utils/personality.js` (itens
-  invertidos incluídos) e derivar 0–100. Guardar `oceanMethod: 'mini-ipip' | 'estimado'` no objeto.
-- **Aceite:** `scoreMiniIPIP` com casos conhecidos; persona gerada traz `oceanMethod`; card indica o
-  método; personas antigas continuam abrindo (fallback `estimado`).
-- **Esforço:** M · **Dependências:** T14 (normalizador único) — ✅ já aplicado.
-
-### T5 — Premissas explícitas da persona e do estudo
-
-- **Origem:** parecer §4.1 e §4.7.
-- **Problema:** bio e citação são plausíveis e não falsificáveis (efeito Barnum).
-- **Implementação:** campo `premissas: string[]` no schema de persona e `premissasDoEstudo` nas
-  tendências; prompt pede “3 premissas que você assumiu sem evidência”; exibir no card e exportar
-  no Markdown.
-- **Aceite:** schema valida array de strings (tolera ausência); card mostra bloco “Premissas”; teste
-  de sanitização cobre o novo campo.
 - **Esforço:** M · **Dependências:** nenhuma.
 
 ### T6 — JTBD com importância/satisfação e *opportunity score*
@@ -100,16 +66,6 @@ forma barata; **P2** exige mudança de fluxo/UI; **P3** exige pesquisa ou produt
 - **Aceite:** schema aceita `intensity` ausente (default 3); card desenha a curva; teste de
   normalização cobre estágios customizados.
 - **Esforço:** M · **Dependências:** nenhuma.
-
-### T8 — Heurísticas como “risco de violação”, com evidência
-
-- **Origem:** parecer §4.4.
-- **Problema:** heurísticas de Nielsen não são traço de persona.
-- **Implementação:** renomear o campo para `riscos_de_heuristica`, exigindo `{ heuristica, porque }`
-  ligado a uma dor; mover a exibição para “Oportunidades de design” no relatório e remover do card.
-- **Aceite:** prompt exige o par heurística+justificativa; relatório cita a dor; card não mostra mais
-  a lista isolada.
-- **Esforço:** S · **Dependências:** T6 (ranking de oportunidades).
 
 ### T9 — Recorte demográfico explícito e aviso de amostragem
 
@@ -162,15 +118,46 @@ forma barata; **P2** exige mudança de fluxo/UI; **P3** exige pesquisa ou produt
 - **Aceite:** job de CI falha com violação nova; baseline versionado.
 - **Esforço:** M · **Dependências:** nenhuma.
 
+### T17 — Edição livre e histórico de versões por persona
+
+- **Origem:** análise de produto (§2, item 7).
+- **Problema:** hoje só é possível regerar um campo; não há edição direta, desfazer nem histórico.
+- **Implementação:** modo de edição no card (nome, citação, bio, JTBD, listas), `version` e
+  `promptVersion` salvos por item; comparar versões e restaurar.
+- **Aceite:** editar e salvar não duplica o item (`store.updatePersona`); histórico sobrevive a
+  export/import; teste de contrato do schema cobre `promptVersion`.
+- **Esforço:** M · **Dependências:** nenhuma.
+
+### T18 — Desenho de pesquisa explícito (pergunta → recorte → roteiro)
+
+- **Origem:** análise de produto §1 (“falta uma camada inteira”).
+- **Problema:** o app começa na persona; não registra pergunta de pesquisa, recorte amostral nem
+  roteiro, então o relatório não pode ser avaliado contra um plano.
+- **Implementação:** bloco “Estudo” com pergunta, objetivo, recorte (T9) e roteiro editável
+  (gerado e revisável); salvar junto da entrevista/painel e exportar no pacote.
+- **Aceite:** estudo sem pergunta avisa antes de gerar; roteiro editado é o usado na entrevista;
+  export inclui pergunta e roteiro.
+- **Esforço:** M · **Dependências:** T9.
+
+### T19 — Síntese entre entrevistas (codificação e temas)
+
+- **Origem:** análise de produto §3.2.
+- **Problema:** cada entrevista vira um relatório isolado; não há como comparar 3–5 interlocutores
+  nem enxergar saturação.
+- **Implementação:** marcar trechos da transcrição com códigos/temas; tela de síntese agrupando
+  temas por frequência e por perfil; export do “pacote de estudo”.
+- **Aceite:** códigos persistem por entrevista; síntese cita a fala de origem; export distingue
+  convergência de divergência.
+- **Esforço:** L · **Dependências:** T10.
+
 ---
 
 ## 3. Ordem sugerida
 
-1. **T8 → T1** (fecham os riscos de interpretação restantes; T14/T15/T2 já foram).
-2. **T5 → T6 → T3** (método: premissas, priorização, consistência).
-3. **T4 → T7 → T9** (aprofundam o modelo; T4 já pode usar o normalizador único).
-4. **T10 → T11 → T13** (revisão e triangulação).
-5. **T12 → T16** (pesquisa e infraestrutura).
+1. **T6 → T7 → T3** (priorização, jornada e consistência da entrevista).
+2. **T9 → T18 → T17** (recorte, desenho de pesquisa e versões).
+3. **T10 → T11 → T19 → T13** (evidência, revisão humana, síntese e triangulação).
+4. **T12 → T16** (pesquisa e infraestrutura).
 
 ## 4. Como registrar a execução
 
