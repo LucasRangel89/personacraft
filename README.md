@@ -21,6 +21,7 @@ comportamental (OCEAN / Big Five).
 ```bash
 npm install
 npm run dev      # http://localhost:3000
+npm run test     # Vitest (sanitização, Markdown, relatórios)
 npm run build    # gera dist/
 npm run preview  # serve o build em http://localhost:4173
 ```
@@ -37,6 +38,18 @@ O app usa exclusivamente a [OpenRouter](https://openrouter.ai). Não há backend
 
 A chave fica **somente no `localStorage` do seu navegador** e é enviada direto do navegador
 para a OpenRouter. Use uma chave com limite de crédito; nenhuma chave é enviada a este repositório.
+
+## Segurança
+
+- Todo conteúdo gerado pela IA é tratado como **não confiável**: passa por escape
+  (`escapeHtml`/`escapeDeep`) ou pelo sanitizador `sanitizeHtml` antes de entrar no DOM
+  (`src/utils/safe-html.js`). Isso evita XSS via resposta do modelo — que, num app client-side,
+  poderia ler a chave da API.
+- Não há `onclick` inline: handlers são registrados via `addEventListener` (pronto para CSP).
+- Testes de regressão: `npm test` (Vitest + JSDOM).
+
+> ⚠️ A chave da OpenRouter fica no `localStorage` do visitante (não há backend). Por isso:
+> use uma chave com limite de crédito e nunca cole uma chave com permissões amplas.
 
 ## Deploy (GitHub Pages)
 
@@ -78,6 +91,7 @@ O `vite.config.js` usa `base: './'`, então o build funciona em subpasta
 src/
 ├─ core/          # router (hash), store + localStorage, cliente OpenRouter, event bus
 ├─ prompts/       # engenharia de prompt (persona, entrevista, tendências, proto-persona)
+├─ utils/safe-html.js  # escape e sanitização de conteúdo não confiável (IA)
 ├─ pages/         # dashboard, persona-generator, interview, trend, library
 ├─ components/    # wizard modal, sliders OCEAN, radar SVG
 ├─ utils/         # markdown → HTML, export, helpers
@@ -85,6 +99,7 @@ src/
 prototypes/       # protótipos HTML originais (referência histórica)
 prints/           # capturas de tela das versões anteriores
 docs/             # análise do projeto e roadmap
+tests/            # Vitest: sanitização, Markdown e relatórios
 ```
 
 ## Análise e roadmap

@@ -2,6 +2,7 @@
 import { store } from '../core/store.js';
 import { exportJSON, exportMarkdown, exportText } from '../utils/export.js';
 import { formatDate, showToast } from '../utils/helpers.js';
+import { escapeDeep } from '../utils/safe-html.js';
 
 let currentFilter = 'all';
 let searchQuery = '';
@@ -138,7 +139,9 @@ function exportItemAsMarkdown(type, id) {
   }
 }
 
-function renderCard(item) {
+function renderCard(itemRaw) {
+  // Itens salvos vêm da IA: escapa antes de montar o card
+  const item = escapeDeep(itemRaw);
   const cfg = {
     persona: { icon: item.emoji || '👤', avatarClass: 'persona', color: 'violet' },
     interview: { icon: '💬', avatarClass: 'interview', color: 'amber' },
