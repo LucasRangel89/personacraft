@@ -229,7 +229,8 @@ M = 1-2 dias, L = 3-5 dias (1 pessoa).
 - `.github/workflows/deploy.yml`: em cada push em `master` (ou execução manual via
   *workflow_dispatch*) → `npm ci` → `npm run build` → `actions/configure-pages` (tenta habilitar o
   Pages com source “GitHub Actions”) → `upload-pages-artifact` → `deploy-pages`.
-- URL esperada: **https://lucasrangel89.github.io/personacraft/**
+- **URL publicada: https://lucasrangel89.github.io/personacraft/** (repositório público,
+  Pages com source *GitHub Actions*).
 
 ### Requisitos / observações importantes
 

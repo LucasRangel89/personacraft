@@ -110,7 +110,8 @@ function setupProviderBar() {
 
     // Update hints
     keyInput.placeholder = cfg.placeholder;
-    hintEl.innerHTML = `Obtenha em: <a href="${cfg.link}" target="_blank">${cfg.linkLabel}</a> · 🔒 Só local`;
+    hintEl.innerHTML = `Obtenha em: <a href="${cfg.link}" target="_blank" rel="noopener noreferrer">${cfg.linkLabel}</a>`
+      + `<br>🔒 A chave fica só neste navegador (localStorage). Use uma chave com limite de crédito.`;
     
     updateKeyInput();
   }
