@@ -18,6 +18,6 @@
   "description": "PersonaCraft — personas sintéticas, entrevistas com IA e especulação de tendências (Vite, 100% client-side).",
   "license": "MIT",
   "engines": {
-    "node": ">=18"
+    "node": ">=22.12"
   }
 }
