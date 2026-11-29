@@ -4,6 +4,9 @@
 
 import { ageLabel } from '../utils/helpers.js';
 
+/** Versão do prompt registrada em cada persona gerada (T17). */
+export const PERSONA_PROMPT_VERSION = 'persona-2026-11';
+
 export const PERSONA_SYSTEM = `Você é PersonaCraft, um sistema especializado em criar personas de UX baseadas em psicologia comportamental real.
 
 REGRAS CRÍTICAS — ANTI-IDEALIZAÇÃO:

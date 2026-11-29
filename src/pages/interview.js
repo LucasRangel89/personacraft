@@ -6,7 +6,7 @@ import { store } from '../core/store.js';
 import { callAIStream, callAIJSON } from '../core/ai-provider.js';
 import { validatePersona, SCHEMA_HINTS } from '../core/schemas.js';
 import { calibrateOceanWithMiniIPIP } from '../core/ocean-calibration.js';
-import { PERSONA_SYSTEM, buildPersonaUserMessage } from '../prompts/persona-system.js';
+import { PERSONA_SYSTEM, PERSONA_PROMPT_VERSION, buildPersonaUserMessage } from '../prompts/persona-system.js';
 import { buildInterviewSystem, buildReportSystem, SUGGESTED_QUESTIONS, GUIDE_SYSTEM, buildGuideUserMessage } from '../prompts/interview-system.js';
 import { addFacts, extractFacts } from '../core/interview-memory.js';
 import { normalizeStudy, guideToText, hasStudy, studyWarnings, studyMarkdown, validateGuideResponse } from '../core/study.js';
@@ -292,7 +292,7 @@ async function handleGenerate(container) {
       2400,
       { validate: validatePersona, schemaHint: SCHEMA_HINTS.persona },
     );
-    persona = { ...persona, study_frame: frame, study };
+    persona = { ...persona, study_frame: frame, study, promptVersion: PERSONA_PROMPT_VERSION };
 
     // T4: o OCEAN vem de um mini-inventário respondido em personagem (ou fica 'estimado').
     const loadingText = document.querySelector('#iv-loading .loading-text');

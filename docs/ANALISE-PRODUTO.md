@@ -54,7 +54,7 @@ infraestrutura (T16).
 | 4 | Magic Fill sobrescrevia tudo que o usuário digitou | `Object.assign(wizardData, data)` | **Corrigido** — preenche só campos vazios |
 | 5 | Valores do wizard interpolados sem escape em atributos | `value="${wizardData.name}"` | **Corrigido** — `escapeHtml` em inputs, textareas e revisão |
 | 6 | OCEAN sem âncora (usuário inventa números) | sliders do passo 3 | **Mitigado** — o OCEAN do wizard fica marcado como `declarado`; o da entrevista é calibrado por mini-IPIP |
-| 7 | Nada editável depois de gerar; “Refazer” refazia tudo | `persona-generator.js` | **Parcial** — “✨ Regerar” por campo (citação, bio, JTBD); edição livre e versões ficam em F2/T19 |
+| 7 | Nada editável depois de gerar; “Refazer” refazia tudo | `persona-generator.js` | **Resolvido** — edição livre de nome, citação, bio, JTBD, listas e premissas; “✨ Regerar” por campo; histórico de versões com comparação e restauração (T17) |
 | 8 | Entrevista não oferece seletor da biblioteca | `interview.js` usa `currentPersona` | **Registrado** (F3) |
 | 9 | Tendências sempre geram painel novo; impossível comparar estudos | `trend.js` | **Registrado** (F4) |
 | 10 | Sem estimativa de custo/tempo nem ação pós-salvar | loader genérico | **Registrado** (F5) |
@@ -78,13 +78,14 @@ infraestrutura (T16).
 - Recorte do estudo opcional no wizard e na entrevista, com aviso de não representatividade (T9).
 - Desenho do estudo na entrevista: pergunta, objetivo e roteiro editável, usados no prompt e no
   export; sem pergunta, o app avisa e registra “não declarada” (T18).
+- Edição da persona no gerador, com `version`/`promptVersion`, histórico local, comparação campo a
+  campo e restauração sem duplicar o item (T17).
 
 ### 3.2 Registradas (ordem sugerida)
 
 | ID | Item | Por quê | Esforço |
 |---|---|---|---|
 | F1 | Explicar a diferença entre gerador rápido e wizard | escolha informada, sem retrabalho | S |
-| F2 | Edição livre + histórico de versões por persona | “regerar” cobre um campo, não o estudo inteiro | M |
 | F3 | Seletor de persona da biblioteca na entrevista | evita recriar o mesmo perfil | S |
 | F4 | Reaproveitar painel de tendências entre hipóteses | permite comparar cenários e ver convergência entre estudos | M |
 | T10 | “Afirmações não sustentadas” com carimbo de hipótese | separa fala de interpretação no relatório | L |
@@ -108,6 +109,9 @@ infraestrutura (T16).
 - **Plano declarado não é evidência**: pergunta e roteiro organizam o estudo e permitem avaliar
   cobertura; não provam nada. O relatório é instruído a apontar o que ficou sem resposta e a não
   tratar o plano como dado de usuários reais.
+- **Edição não é regeneração**: corrigir o texto não muda a origem sintética. O histórico guarda as
+  versões dos campos editáveis e a versão do prompt que gerou o perfil; restaurar não reescreve o
+  passado.
 
 **Não recomendado agora:** novos métodos (focus group sintético, teste de usabilidade sintético,
 análise de concorrentes) e geração de fotos realistas de persona. Todos aumentam a aparência de

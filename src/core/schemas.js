@@ -14,6 +14,7 @@
 */
 
 import { normalizeStudy } from './study.js';
+import { normalizeHistory } from './persona-history.js';
 import { normalizeJobs } from '../utils/jtbd.js';
 
 export const OCEAN_KEYS = ['openness', 'conscientiousness', 'extraversion', 'agreeableness', 'neuroticism'];
@@ -193,6 +194,12 @@ function normalizeBase(src) {
     goals: asList(src.goals),
     pains: asList(src.pains),
     jtbd: asString(src.jtbd),
+    // T17: versão do item e do prompt que o gerou + histórico de edições
+    version: Number.isFinite(Number(src.version)) && Number(src.version) > 0
+      ? Math.floor(Number(src.version))
+      : 1,
+    promptVersion: asString(src.promptVersion),
+    history: normalizeHistory(src.history),
   };
 }
 

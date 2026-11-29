@@ -23,3 +23,49 @@ describe('store.updatePersona', () => {
     expect(store.getKey('personas')).toHaveLength(1);
   });
 });
+
+describe('store.updatePersona — versões (T17)', () => {
+  it('edição salva cria versão sem duplicar o item', () => {
+    const saved = store.savePersona({ name: 'Ana', quote: 'antiga' });
+    const updated = store.updatePersona(saved.id, { quote: 'nova' });
+
+    expect(store.getKey('personas')).toHaveLength(1);
+    expect(updated.version).toBe(2);
+    expect(updated.history).toHaveLength(1);
+    expect(updated.history[0].snapshot.quote).toBe('antiga');
+  });
+
+  it('salvar sem mudança não cria versão nem altera savedAt', () => {
+    const saved = store.savePersona({ name: 'Ana', quote: 'igual' });
+    const same = store.updatePersona(saved.id, { name: 'Ana', quote: 'igual' });
+
+    expect(same.version).toBe(1);
+    expect(same.history).toHaveLength(0);
+    expect(same.savedAt).toBe(saved.savedAt);
+  });
+
+  it('restaura versão anterior mantendo a atual no histórico', () => {
+    const saved = store.savePersona({ name: 'Ana', quote: 'v1' });
+    const edited = store.updatePersona(saved.id, { quote: 'v2' });
+    const restored = store.restorePersonaVersion(saved.id, 1);
+
+    expect(restored.quote).toBe('v1');
+    expect(restored.version).toBe(edited.version + 1);
+    expect(restored.history.at(-1).snapshot.quote).toBe('v2');
+    expect(store.getKey('personas')).toHaveLength(1);
+    expect(store.restorePersonaVersion(saved.id, 99)).toBeNull();
+  });
+
+  it('histórico sobrevive ao export/import', () => {
+    const saved = store.savePersona({ name: 'Ana', quote: 'v1' });
+    store.updatePersona(saved.id, { quote: 'v2' });
+
+    const backup = JSON.parse(JSON.stringify(store.exportData()));
+    store.reset();
+    store.importData(backup);
+
+    const imported = store.getKey('personas')[0];
+    expect(imported.version).toBe(2);
+    expect(imported.history[0].snapshot.quote).toBe('v1');
+  });
+});

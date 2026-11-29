@@ -154,6 +154,7 @@ function exportItemAsMarkdown(type, id) {
       `**Profissão:** ${item.profession || '—'}`,
       item.age ? `**Idade:** ${ageLabel(item.age)}` : null,
       `**Localização:** ${item.location || '—'}`,
+      `**Versão:** v${item.version || 1}${item.promptVersion ? ` · prompt ${item.promptVersion}` : ''}`,
     ].filter(Boolean).join('\n');
     const oceanBlock = item.ocean
       ? `### Perfil OCEAN (sintético)\n${describeOcean(item.ocean)

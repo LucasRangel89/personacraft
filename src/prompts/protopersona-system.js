@@ -1,5 +1,8 @@
 /* PersonaCraft — Protopersona Quick Generator Prompt */
 
+/** Versão do prompt registrada em cada proto-persona (T17). */
+export const PROTOPERSONA_PROMPT_VERSION = 'protopersona-2026-11';
+
 export const PROTOPERSONA_SYSTEM = `Você é PersonaCraft no modo rápido. Gere uma PROTO‑PERSONA simplificada — um esboço baseado em hipóteses do pesquisador.
 
 REGRAS:

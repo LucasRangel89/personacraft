@@ -9,12 +9,23 @@ import {
   PERSONA_FIELD_SYSTEM,
   PERSONA_FIELD_LABELS,
   buildPersonaFieldPrompt,
+  PERSONA_PROMPT_VERSION,
 } from '../prompts/persona-system.js';
-import { PROTOPERSONA_SYSTEM, CONTEXTS, buildProtopersonaMessage } from '../prompts/protopersona-system.js';
+import { PROTOPERSONA_SYSTEM, PROTOPERSONA_PROMPT_VERSION, CONTEXTS, buildProtopersonaMessage } from '../prompts/protopersona-system.js';
 import { callAIJSON } from '../core/ai-provider.js';
 import { validatePersona, validateProtopersona, validatePersonaField, SCHEMA_HINTS } from '../core/schemas.js';
 import { store } from '../core/store.js';
-import { showToast } from '../utils/helpers.js';
+import { showToast, formatDate } from '../utils/helpers.js';
+import { escapeHtml } from '../utils/safe-html.js';
+import {
+  applyEdit,
+  restoreVersion,
+  snapshotPersona,
+  diffSnapshots,
+  versionLabel,
+  EDITABLE_FIELDS,
+  FIELD_LABELS,
+} from '../core/persona-history.js';
 import { openWizard } from '../components/wizard-modal.js';
 import { renderPersonaCardHTML, personaTypeLabel, isDetailedPersona } from '../components/persona-card.js';
 
@@ -104,7 +115,7 @@ export function renderPersonaGenerator(container) {
         validate: validateProtopersona,
         schemaHint: SCHEMA_HINTS.protopersona,
       });
-      finishLoading(data, { fresh: true });
+      finishLoading({ ...data, promptVersion: PROTOPERSONA_PROMPT_VERSION }, { fresh: true });
     } catch (e) {
       failLoading(e.message, () => btnQuick.click());
     }
@@ -122,7 +133,7 @@ export function renderPersonaGenerator(container) {
           schemaHint: SCHEMA_HINTS.persona,
         });
         // O OCEAN veio dos sliders do usuário, não do modelo: registre a origem (T4).
-        const persona = { ...data, ocean_method: 'declarado', study_frame: wizardData.study_frame };
+        const persona = { ...data, ocean_method: 'declarado', study_frame: wizardData.study_frame, promptVersion: PERSONA_PROMPT_VERSION };
         finishLoading(persona, { fresh: true });
       } catch (e) {
         failLoading(e.message, () => btnWizard.click());
@@ -170,13 +181,41 @@ export function renderPersonaGenerator(container) {
       .map(field => `<button class="btn btn-ghost regen-field" data-field="${field}" title="Regerar apenas ${PERSONA_FIELD_LABELS[field]}">✨ ${PERSONA_FIELD_LABELS[field]}</button>`)
       .join('');
 
+    const historyCount = Array.isArray(data.history) ? data.history.length : 0;
+
     resultDiv.innerHTML = renderPersonaCardHTML(data, {
-      heading: personaTypeLabel(data),
+      heading: `${personaTypeLabel(data)} · v${data.version || 1}`,
       actionsHTML: `
         <button id="btn-retake" class="btn btn-ghost">← Refazer</button>
         ${regenHTML}
+        <button id="btn-edit-persona" class="btn btn-ghost">✏️ Editar</button>
+        ${savedId ? `<button id="btn-history-persona" class="btn btn-ghost" ${historyCount ? '' : 'disabled'}>🕘 Histórico (${historyCount})</button>` : ''}
         <button id="btn-save-persona" class="btn btn-primary">${savedId ? 'Salvar alterações' : 'Salvar no Acervo'}</button>
       `,
+    });
+
+    resultDiv.insertAdjacentHTML('beforeend', `
+      <div id="pg-edit-panel" class="card" style="display:none;margin-top:var(--space-4)"></div>
+      <div id="pg-history-panel" class="card" style="display:none;margin-top:var(--space-4)"></div>
+    `);
+
+    const editPanel = resultDiv.querySelector('#pg-edit-panel');
+    const historyPanel = resultDiv.querySelector('#pg-history-panel');
+
+    resultDiv.querySelector('#btn-edit-persona')?.addEventListener('click', () => {
+      if (!editPanel) return;
+      const open = editPanel.style.display !== 'none';
+      if (open) { editPanel.style.display = 'none'; return; }
+      if (historyPanel) historyPanel.style.display = 'none';
+      renderEditPanel(editPanel);
+    });
+
+    resultDiv.querySelector('#btn-history-persona')?.addEventListener('click', () => {
+      if (!historyPanel) return;
+      const open = historyPanel.style.display !== 'none';
+      if (open) { historyPanel.style.display = 'none'; return; }
+      if (editPanel) editPanel.style.display = 'none';
+      renderHistoryPanel(historyPanel);
     });
 
     // Regerar só um campo (não descarta a persona inteira)
@@ -231,5 +270,172 @@ export function renderPersonaGenerator(container) {
         optsDiv.style.display = 'block';
       });
     }
+  }
+
+  /** Campos de lista viram textarea (uma linha por item). */
+  function editFieldValue(field) {
+    const value = currentPersona?.[field];
+    return Array.isArray(value) ? value.join('\n') : (value || '');
+  }
+
+  function editInput(field) {
+    const label = FIELD_LABELS[field];
+    const id = `edit-${field}`;
+    if (field === 'bio' || field === 'jtbd') {
+      return `<div class="form-row"><label for="${id}">${label}</label><textarea id="${id}" rows="3">${escapeHtml(editFieldValue(field))}</textarea></div>`;
+    }
+    if (['goals', 'pains', 'motivations', 'premises'].includes(field)) {
+      return `<div class="form-row"><label for="${id}">${label} (uma por linha)</label><textarea id="${id}" rows="3">${escapeHtml(editFieldValue(field))}</textarea></div>`;
+    }
+    return `<div class="form-row"><label for="${id}">${label}</label><input type="text" id="${id}" value="${escapeHtml(editFieldValue(field))}"></div>`;
+  }
+
+  const splitLines = (value) => String(value || '')
+    .split(/\r?\n/)
+    .map(line => line.trim())
+    .filter(Boolean);
+
+  /** Modo de edição (T17): mesmos campos editáveis do histórico. */
+  function renderEditPanel(panel) {
+    panel.style.display = 'block';
+    panel.innerHTML = `
+      <div class="card-title">Editar persona</div>
+      <div class="card-subtitle">Salvar registra uma versão nova; a anterior continua no histórico para comparar ou restaurar.</div>
+      <div class="form-grid">
+        ${editInput('name')}
+        ${editInput('quote')}
+      </div>
+      ${editInput('bio')}
+      ${editInput('jtbd')}
+      <div class="form-grid">
+        ${editInput('goals')}
+        ${editInput('pains')}
+      </div>
+      <div class="form-grid">
+        ${editInput('motivations')}
+        ${editInput('premises')}
+      </div>
+      <div id="pg-edit-error" class="error-msg" style="display:none"></div>
+      <div class="mt-4 flex justify-end gap-3">
+        <button class="btn btn-ghost" id="pg-edit-cancel">Cancelar</button>
+        <button class="btn btn-primary" id="pg-edit-save">Salvar edição</button>
+      </div>`;
+
+    panel.querySelector('#pg-edit-cancel')?.addEventListener('click', () => {
+      panel.style.display = 'none';
+    });
+
+    panel.querySelector('#pg-edit-save')?.addEventListener('click', () => {
+      const read = (field) => panel.querySelector(`#edit-${field}`)?.value ?? '';
+      const patch = {};
+      for (const field of EDITABLE_FIELDS) {
+        patch[field] = ['goals', 'pains', 'motivations', 'premises'].includes(field)
+          ? splitLines(read(field))
+          : read(field).trim();
+      }
+
+      const errEl = panel.querySelector('#pg-edit-error');
+      if (!patch.name) {
+        if (errEl) { errEl.textContent = 'O nome não pode ficar vazio.'; errEl.style.display = 'block'; }
+        return;
+      }
+
+      let updated;
+      if (savedId) {
+        updated = store.updatePersona(savedId, patch);
+      } else {
+        updated = applyEdit(currentPersona, patch).persona;
+      }
+
+      if (!updated) {
+        if (errEl) { errEl.textContent = 'Não foi possível salvar a edição.'; errEl.style.display = 'block'; }
+        return;
+      }
+
+      if (savedId) store.set({ currentPersona: updated });
+      finishLoading(updated);
+      showToast(
+        savedId ? `Edição salva como v${updated.version}.` : 'Edição aplicada — salve no acervo para manter.',
+        'success',
+      );
+    });
+  }
+
+  /** Histórico de versões (T17): comparar e restaurar. */
+  function renderHistoryPanel(panel) {
+    const history = [...(Array.isArray(currentPersona?.history) ? currentPersona.history : [])].reverse();
+    panel.style.display = 'block';
+
+    if (!history.length) {
+      panel.innerHTML = `
+        <div class="card-title">Histórico de versões</div>
+        <p style="font-size:var(--text-sm);color:var(--text-muted)">Nenhuma versão anterior. Cada edição salva guarda a anterior aqui.</p>`;
+      return;
+    }
+
+    panel.innerHTML = `
+      <div class="card-title">Histórico de versões</div>
+      <div class="card-subtitle">Versão atual: v${currentPersona.version || 1}. Restaurar não apaga a versão atual — ela também entra no histórico.</div>
+      <div class="hist-list">
+        ${history.map(entry => `
+          <div class="hist-entry" data-version="${entry.version}" style="border-top:1px solid var(--border-default);padding:var(--space-3) 0">
+            <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center">
+              <div>
+                <strong style="font-size:var(--text-sm)">${escapeHtml(versionLabel(entry, formatDate))}</strong>
+                ${entry.promptVersion ? `<div style="font-size:var(--text-xs);color:var(--text-muted)">prompt: ${escapeHtml(entry.promptVersion)}</div>` : ''}
+              </div>
+              <div style="display:flex;gap:8px">
+                <button class="btn btn-ghost hist-compare" data-version="${entry.version}" style="font-size:var(--text-xs)">Comparar</button>
+                <button class="btn btn-ghost hist-restore" data-version="${entry.version}" style="font-size:var(--text-xs)">Restaurar</button>
+              </div>
+            </div>
+            <div class="hist-diff" id="hist-diff-${entry.version}" style="display:none;margin-top:var(--space-2);font-size:var(--text-xs);color:var(--text-secondary)"></div>
+          </div>`).join('')}
+      </div>`;
+
+    panel.querySelectorAll('.hist-compare').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const version = Number(btn.dataset.version);
+        const entry = history.find(e => e.version === version);
+        const diffEl = panel.querySelector(`#hist-diff-${version}`);
+        if (!entry || !diffEl) return;
+
+        const changes = diffSnapshots(entry.snapshot, snapshotPersona(currentPersona));
+        if (!changes.length) {
+          diffEl.innerHTML = '<p>Sem diferenças nos campos editáveis.</p>';
+        } else {
+          diffEl.innerHTML = changes.map(change => `
+            <div style="margin-bottom:var(--space-2)">
+              <strong>${escapeHtml(change.label)}</strong>
+              <div style="white-space:pre-line;color:var(--text-muted)">antes: ${escapeHtml(change.before)}</div>
+              <div style="white-space:pre-line">agora: ${escapeHtml(change.after)}</div>
+            </div>`).join('');
+        }
+        diffEl.style.display = 'block';
+      });
+    });
+
+    panel.querySelectorAll('.hist-restore').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const version = Number(btn.dataset.version);
+        if (!window.confirm(`Restaurar a v${version}? A versão atual continua no histórico.`)) return;
+
+        let updated;
+        if (savedId) {
+          updated = store.restorePersonaVersion(savedId, version);
+        } else {
+          updated = restoreVersion(currentPersona, version).persona;
+        }
+
+        if (!updated) {
+          showToast('Não foi possível restaurar essa versão.', 'error');
+          return;
+        }
+
+        if (savedId) store.set({ currentPersona: updated });
+        finishLoading(updated);
+        showToast(`Versão v${version} restaurada.`, 'success');
+      });
+    });
   }
 }

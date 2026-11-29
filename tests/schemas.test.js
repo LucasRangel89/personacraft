@@ -315,3 +315,26 @@ describe('desenho do estudo no schema (T18)', () => {
     expect(validatePersona({ name: 'Ana' }).study).toEqual({ question: '', objective: '', guide: [] });
   });
 });
+
+describe('versão e promptVersion no schema (T17)', () => {
+  it('normaliza versão, prompt e histórico', () => {
+    const persona = validatePersona({
+      name: 'Marina',
+      version: '3',
+      promptVersion: ' persona-2026-11 ',
+      history: [{ version: 2, savedAt: '2026-01-01', snapshot: { name: 'Marina', quote: 'v2' } }],
+    });
+    expect(persona.version).toBe(3);
+    expect(persona.promptVersion).toBe('persona-2026-11');
+    expect(persona.history).toHaveLength(1);
+    expect(persona.history[0].snapshot.quote).toBe('v2');
+  });
+
+  it('defaults seguros para dados antigos', () => {
+    const persona = validatePersona({ name: 'Ana' });
+    expect(persona.version).toBe(1);
+    expect(persona.promptVersion).toBe('');
+    expect(persona.history).toEqual([]);
+    expect(validateProtopersona({ name: 'Ana' }).version).toBe(1);
+  });
+});

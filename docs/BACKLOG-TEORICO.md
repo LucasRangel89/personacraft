@@ -8,7 +8,7 @@
 > **Regra:** nada aqui deve ser implementado “de passagem”. Cada item entra em um PR próprio (ou
 > agrupado por tema), com teste de contrato do prompt e atualização desta tabela.
 >
-> Última atualização: **29/11/2026** — aplicados T1–T9, T14, T15 e T18.
+> Última atualização: **29/11/2026** — aplicados T1–T9, T14, T15, T17 e T18.
 
 ---
 
@@ -33,6 +33,7 @@
 | **T3 / §4.6** memória da entrevista | Fatos declarados extraídos por turno, deduplicados (máx. 15) e injetados no system prompt seguinte; salvos com a entrevista | `core/interview-memory.js`, `prompts/memory-system.js`, `pages/interview.js` |
 | **T9 / §4.1** recorte e amostragem | `study_frame` (região, renda, acessibilidade) opcional no wizard e na entrevista; card/export mostram o recorte ou “sem recorte declarado”, sempre com “não representa a população” | `core/schemas.js`, `wizard-modal.js`, `pages/interview.js`, `persona-card.js`, `library.js` |
 | **T18 / §4.1** desenho do estudo | Pergunta de pesquisa, objetivo e roteiro editável (com sugestão por IA) na entrevista; sem pergunta o app avisa e registra o que falta; briefing, card, relatório e export usam o plano sem tratá-lo como evidência | `core/study.js`, `prompts/interview-system.js`, `pages/interview.js`, `persona-card.js`, `library.js` |
+| **T17 / §2** edição e versões | Edição livre de nome, citação, bio, JTBD, listas e premissas no gerador; `version`, `promptVersion` e `history` por persona; comparar e restaurar versões sem duplicar o item; histórico sobrevive a backup | `core/persona-history.js`, `core/store.js`, `core/schemas.js`, `pages/persona-generator.js`, `pages/library.js` |
 
 ---
 
@@ -82,16 +83,6 @@ forma barata; **P2** exige mudança de fluxo/UI; **P3** exige pesquisa ou produt
 - **Aceite:** job de CI falha com violação nova; baseline versionado.
 - **Esforço:** M · **Dependências:** nenhuma.
 
-### T17 — Edição livre e histórico de versões por persona
-
-- **Origem:** análise de produto (§2, item 7).
-- **Problema:** hoje só é possível regerar um campo; não há edição direta, desfazer nem histórico.
-- **Implementação:** modo de edição no card (nome, citação, bio, JTBD, listas), `version` e
-  `promptVersion` salvos por item; comparar versões e restaurar.
-- **Aceite:** editar e salvar não duplica o item (`store.updatePersona`); histórico sobrevive a
-  export/import; teste de contrato do schema cobre `promptVersion`.
-- **Esforço:** M · **Dependências:** nenhuma.
-
 ### T19 — Síntese entre entrevistas (codificação e temas)
 
 - **Origem:** análise de produto §3.2.
@@ -107,9 +98,8 @@ forma barata; **P2** exige mudança de fluxo/UI; **P3** exige pesquisa ou produt
 
 ## 3. Ordem sugerida
 
-1. **T17** (edição e versões de personas).
-2. **T10 → T11 → T19 → T13** (evidência, revisão humana, síntese e triangulação).
-3. **T12 → T16** (pesquisa e infraestrutura).
+1. **T10 → T11 → T19 → T13** (evidência, revisão humana, síntese e triangulação).
+2. **T12 → T16** (pesquisa e infraestrutura).
 
 ## 4. Como registrar a execução
 
