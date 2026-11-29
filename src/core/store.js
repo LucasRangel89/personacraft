@@ -2,6 +2,8 @@
    PersonaCraft — State Store + LocalStorage
    ═══════════════════════════════════════════ */
 
+import { buildBackup, mergeBackup } from './backup.js';
+
 const STORAGE_KEY = 'personacraft_data';
 
 /** Load persisted state from LocalStorage */
@@ -14,12 +16,14 @@ function loadState() {
   }
 }
 
-/** Save state to LocalStorage */
+/** Save state to LocalStorage. Devolve false quando a gravação falha (quota). */
 function saveState(state) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    return true;
   } catch (e) {
     console.warn('PersonaCraft: Failed to save state', e);
+    return false;
   }
 }
 
@@ -66,6 +70,7 @@ function createStore() {
   }
 
   const listeners = new Set();
+  let persistErrorHandler = null;
 
   const store = {
     /** Get current state (readonly copy) */
@@ -179,7 +184,37 @@ function createStore() {
 
     _persist() {
       const { currentPersona, conversationHistory, currentTrendConfig, currentTrendPanel, currentTrendTranscripts, ...persistable } = state;
-      saveState(persistable);
+      const ok = saveState(persistable);
+      if (!ok && persistErrorHandler) {
+        try { persistErrorHandler(); } catch (e) { console.error(e); }
+      }
+      return ok;
+    },
+
+    /** Notifica quando o localStorage recusa a gravação (quota cheia). */
+    onPersistError(fn) {
+      persistErrorHandler = fn;
+    },
+
+    // ── Backup ──
+
+    /** Objeto pronto para exportar em JSON. */
+    exportData() {
+      return buildBackup(state);
+    },
+
+    /**
+     * Importa um backup (já validado por `parseBackup`).
+     * @param {{personas?:Array, interviews?:Array, trends?:Array}} backup
+     * @param {{mode?: 'merge'|'replace'}} [options]
+     * @returns {{added:number, skipped:number, mode:string}}
+     */
+    importData(backup, { mode = 'merge' } = {}) {
+      const { updates, summary } = mergeBackup(state, backup || {}, { mode });
+      state = { ...state, ...updates };
+      this._persist();
+      this._notify();
+      return summary;
     },
 
     _notify() {

@@ -1,6 +1,7 @@
 /* PersonaCraft — Library Page */
 import { store } from '../core/store.js';
-import { exportJSON, exportMarkdown, exportText } from '../utils/export.js';
+import { exportJSON, exportMarkdown } from '../utils/export.js';
+import { parseBackup } from '../core/backup.js';
 import { formatDate, showToast } from '../utils/helpers.js';
 import { escapeDeep } from '../utils/safe-html.js';
 
@@ -44,8 +45,12 @@ function updateLibrary(container) {
         <button class="filter-pill ${currentFilter === 'trend' ? 'active' : ''}" data-filter="trend">🔭 Tendências (${trends.length})</button>
       </div>
     </div>
+    <div class="flex justify-end mb-4" style="gap:8px;align-items:center">
+      <input type="file" id="lib-import-file" accept="application/json,.json" hidden>
+      <button class="btn btn-ghost btn-sm" id="lib-import">📤 Importar backup</button>
+      ${items.length > 0 ? '<button class="btn btn-ghost btn-sm" id="lib-export">📥 Exportar tudo (JSON)</button>' : ''}
+    </div>
     ${items.length > 0 ? `
-      <div class="flex justify-end mb-4"><button class="btn btn-ghost btn-sm" id="lib-export">📥 Exportar tudo (JSON)</button></div>
       <div class="library-grid stagger-children">${items.map(item => renderCard(item)).join('')}</div>
     ` : `
       <div class="empty-state">
@@ -62,8 +67,31 @@ function updateLibrary(container) {
   });
   container.querySelector('#lib-search')?.addEventListener('input', (e) => { searchQuery = e.target.value; updateLibrary(container); });
   container.querySelector('#lib-export')?.addEventListener('click', () => {
-    exportJSON({ personas, interviews, trends, exportedAt: new Date().toISOString() }, 'personacraft-library');
-    showToast('Biblioteca exportada!', 'success');
+    const backup = store.exportData();
+    const stamp = new Date().toISOString().slice(0, 10);
+    exportJSON(backup, `personacraft-backup-${stamp}`);
+    showToast('Backup exportado!', 'success');
+  });
+
+  // Importação de backup (JSON) — mescla por padrão, nunca apaga em silêncio
+  const importFile = container.querySelector('#lib-import-file');
+  container.querySelector('#lib-import')?.addEventListener('click', () => importFile?.click());
+  importFile?.addEventListener('change', async () => {
+    const file = importFile.files?.[0];
+    if (!file) return;
+    try {
+      const backup = parseBackup(await file.text());
+      const mode = total === 0 ? 'replace' : 'merge';
+      const summary = store.importData(backup, { mode });
+      const partes = [`${summary.added} ${summary.added === 1 ? 'item importado' : 'itens importados'}`];
+      if (summary.skipped) partes.push(`${summary.skipped} já ${summary.skipped === 1 ? 'existia' : 'existiam'}`);
+      showToast(partes.join(' · '), 'success', 5000);
+      updateLibrary(container);
+    } catch (e) {
+      showToast('Falha ao importar: ' + e.message, 'error', 9000);
+    } finally {
+      importFile.value = '';
+    }
   });
   container.querySelectorAll('.lib-delete').forEach(btn => {
     btn.addEventListener('click', (e) => {

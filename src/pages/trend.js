@@ -7,6 +7,7 @@ import { renderMarkdownReport } from '../utils/markdown.js';
 import { copyToClipboard } from '../utils/export.js';
 import { showToast, showInlineError } from '../utils/helpers.js';
 import { escapeDeep } from '../utils/safe-html.js';
+import { mapWithConcurrency, createLimiter } from '../utils/concurrency.js';
 
 let trendConfig = {}, trendPanel = [], trendTranscripts = [], trendReportText = '';
 
@@ -159,16 +160,88 @@ function renderPanelCards() {
   document.getElementById('t-panel-loading').style.display='none'; g.style.display='flex'; document.getElementById('t-panel-actions').style.display='flex';
 }
 
+const PANEL_CONCURRENCY = 5;   // personas simultâneas
+const PANEL_MAX_INFLIGHT = 6;  // teto global de requisições simultâneas (evita 429 nas grátis)
+
 async function runInterviews(c) {
-  goTo(c,3); trendTranscripts=[]; const g=document.getElementById('t-interview-grid'); if(!g) return;
-  g.innerHTML=trendPanel.map((pRaw,i)=>{const p=escapeDeep(pRaw);const at=ARCHETYPE_LABELS[p.archetype]||{label:p.archetype,color:'rgba(113,113,122,.15)',text:'#A1A1AA'};return`<div class="panel-persona-card" id="ic-${i}"><div class="panel-row"><div class="panel-avatar">${p.emoji||'👤'}</div><div class="panel-info"><div class="panel-name">${p.name} <span class="archetype-badge" style="background:${at.color};color:${at.text}">${at.label}</span></div><div class="panel-role">${p.profession} · ${p.age}a</div><div class="panel-status pending" id="is-${i}">⏳ Aguardando...</div></div></div><div class="transcript-accordion" id="it-${i}"></div></div>`;}).join('');
-  const questions=buildTrendInterviewQuestions(trendConfig);
-  for(let i=0;i<trendPanel.length;i++){
-    updCard(i,'running','💬 Entrevistando...'); document.getElementById('t-progress').style.width=`${(i/trendPanel.length)*100}%`;
-    try { const sys=buildTrendPersonaSystem(trendPanel[i],trendConfig); const qas=[]; for(const q of questions){const a=await callAI(sys,[{role:'user',content:q}],400);qas.push({q,a});} trendTranscripts.push({persona:trendPanel[i],qas}); renderTrans(i,qas); updCard(i,'done','✓ Concluída');
-    } catch(e){ updCard(i,'error','⚠ '+e.message); trendTranscripts.push({persona:trendPanel[i],qas:[],error:e.message}); }
+  goTo(c, 3);
+  trendTranscripts = [];
+  const g = document.getElementById('t-interview-grid');
+  if (!g) return;
+
+  g.innerHTML = trendPanel.map((pRaw, i) => {
+    const p = escapeDeep(pRaw);
+    const at = ARCHETYPE_LABELS[p.archetype] || { label: p.archetype, color: 'rgba(113,113,122,.15)', text: '#A1A1AA' };
+    return `<div class="panel-persona-card" id="ic-${i}"><div class="panel-row"><div class="panel-avatar">${p.emoji || '👤'}</div><div class="panel-info"><div class="panel-name">${p.name} <span class="archetype-badge" style="background:${at.color};color:${at.text}">${at.label}</span></div><div class="panel-role">${p.profession} · ${p.age}a</div><div class="panel-status pending" id="is-${i}">⏳ Aguardando...</div></div></div><div class="transcript-accordion" id="it-${i}"></div></div>`;
+  }).join('');
+
+  trendTranscripts = new Array(trendPanel.length).fill(null);
+  const questions = buildTrendInterviewQuestions(trendConfig);
+
+  const progress = document.getElementById('t-progress');
+  if (progress) progress.style.width = '0%';
+  const sub = document.getElementById('t3-sub');
+  if (sub) sub.textContent = `Entrevistando ${trendPanel.length} personas (até ${PANEL_CONCURRENCY} ao mesmo tempo)…`;
+
+  const limit = createLimiter(PANEL_MAX_INFLIGHT);
+  await runPanelBatch(questions, trendPanel.map((_, i) => i), limit);
+
+  if (progress) progress.style.width = '100%';
+  if (sub) sub.textContent = 'Todas concluídas.';
+  const actions = document.getElementById('t3-actions');
+  if (actions) actions.style.display = 'flex';
+}
+
+/** Entrevista um subconjunto de personas, respeitando o limite de concorrência. */
+async function runPanelBatch(questions, indexes, limit = createLimiter(PANEL_MAX_INFLIGHT)) {
+  const total = indexes.length || 1;
+  let done = 0;
+  const failed = [];
+  const progress = document.getElementById('t-progress');
+
+  await mapWithConcurrency(indexes, PANEL_CONCURRENCY, async (i) => {
+    try {
+      await interviewOne(i, questions, limit);
+    } catch (e) {
+      failed.push(i);
+      console.warn('[Trend] persona falhou:', e?.message);
+    } finally {
+      done++;
+      if (progress) progress.style.width = `${Math.round((done / total) * 100)}%`;
+    }
+  });
+
+  if (failed.length) {
+    showToast(`${failed.length} persona(s) falharam na entrevista`, 'error', 12000, {
+      label: 'Tentar de novo',
+      onClick: () => runPanelBatch(questions, failed, createLimiter(PANEL_MAX_INFLIGHT)),
+    });
   }
-  document.getElementById('t-progress').style.width='100%'; document.getElementById('t3-sub').textContent='Todas concluídas.'; document.getElementById('t3-actions').style.display='flex';
+
+  return failed;
+}
+
+/** Entrevista uma persona: perguntas independentes rodam em paralelo. */
+async function interviewOne(i, questions, limit = (fn) => fn()) {
+  const persona = trendPanel[i];
+  updCard(i, 'running', '💬 Entrevistando...');
+
+  try {
+    const sys = buildTrendPersonaSystem(persona, trendConfig);
+    const answers = await Promise.all(
+      questions.map(q => limit(() => callAI(sys, [{ role: 'user', content: q }], 400)))
+    );
+    const qas = questions.map((q, idx) => ({ q, a: answers[idx] }));
+
+    trendTranscripts[i] = { persona, qas };
+    renderTrans(i, qas);
+    updCard(i, 'done', '✓ Concluída');
+    return qas;
+  } catch (e) {
+    trendTranscripts[i] = { persona, qas: [], error: e.message };
+    updCard(i, 'error', '⚠ ' + e.message);
+    throw e;
+  }
 }
 
 function updCard(i,s,m){const c=document.getElementById('ic-'+i),st=document.getElementById('is-'+i); if(c)c.className='panel-persona-card '+s; if(st){st.className='panel-status '+s;st.textContent=m;}}
@@ -177,7 +250,7 @@ function renderTrans(i,qas){const el=document.getElementById('it-'+i);if(!el)ret
 
 async function genReport(c){
   goTo(c,4); document.getElementById('t-rpt-loading').style.display='flex'; document.getElementById('t-rpt-content').style.display='none';
-  const txt=trendTranscripts.map(t=>{const at=ARCHETYPE_LABELS[t.persona.archetype];return`=== ${t.persona.name} [${at?.label||t.persona.archetype}] ===\n${(t.qas||[]).map(qa=>`P: ${qa.q}\n${t.persona.name.split(' ')[0].toUpperCase()}: ${qa.a}`).join('\n\n')}`;}).join('\n---\n');
+  const txt=trendTranscripts.filter(Boolean).map(t=>{const at=ARCHETYPE_LABELS[t.persona.archetype];return`=== ${t.persona.name} [${at?.label||t.persona.archetype}] ===\n${(t.qas||[]).map(qa=>`P: ${qa.q}\n${t.persona.name.split(' ')[0].toUpperCase()}: ${qa.a}`).join('\n\n')}`;}).join('\n---\n');
   try{const r=await callAI(buildTrendReportSystem(trendConfig),[{role:'user',content:`TRANSCRIÇÕES:\n\n${txt}`}],3500);trendReportText=r;const card=document.getElementById('t-rpt-card');if(card)card.innerHTML=renderMarkdownReport(r,{type:'trend',config:trendConfig});document.getElementById('t-rpt-loading').style.display='none';document.getElementById('t-rpt-content').style.display='block';}
   catch(e){
     document.getElementById('t-rpt-loading').style.display='none';
@@ -187,4 +260,4 @@ async function genReport(c){
   }
 }
 
-function saveStudy(){if(!trendConfig.hypothesis)return;store.saveTrendStudy({name:trendConfig.hypothesis?.substring(0,60),hypothesis:trendConfig.hypothesis,domain:trendConfig.domain,year:trendConfig.year,techniques:trendConfig.techniques,panel:trendPanel,transcripts:trendTranscripts,reportText:trendReportText});showToast('Estudo salvo!','success');}
+function saveStudy(){if(!trendConfig.hypothesis)return;store.saveTrendStudy({name:trendConfig.hypothesis?.substring(0,60),hypothesis:trendConfig.hypothesis,domain:trendConfig.domain,year:trendConfig.year,techniques:trendConfig.techniques,panel:trendPanel,transcripts:trendTranscripts.filter(Boolean),reportText:trendReportText});showToast('Estudo salvo!','success');}

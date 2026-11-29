@@ -22,6 +22,22 @@ function init() {
   setupProviderBar();
   setupRouter();
   setupMobileMenu();
+  setupPersistenceWarnings();
+}
+
+/* ── Aviso de armazenamento cheio ── */
+function setupPersistenceWarnings() {
+  let warned = false;
+  store.onPersistError(() => {
+    if (warned) return; // evita uma enxurrada de toasts
+    warned = true;
+    showToast(
+      'Armazenamento do navegador cheio: as últimas alterações não foram salvas. Exporte um backup na Biblioteca e remova itens antigos.',
+      'error',
+      15000
+    );
+    setTimeout(() => { warned = false; }, 30000);
+  });
 }
 
 /* ── App Shell ── */
