@@ -19,6 +19,14 @@ export function mount(container, htmlContent) {
   container.innerHTML = typeof htmlContent === 'string' ? htmlContent : '';
 }
 
+/** Idade é opcional: devolve "34 anos" / "34a" ou '' quando ausente. */
+export function ageLabel(age, { short = false } = {}) {
+  const n = Number(age);
+  if (!Number.isFinite(n) || n <= 0) return '';
+  const value = Math.round(n);
+  return short ? `${value}a` : `${value} anos`;
+}
+
 /** Format date as locale string */
 export function formatDate(dateStr) {
   if (!dateStr) return '';

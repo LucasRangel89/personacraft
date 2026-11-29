@@ -2,6 +2,8 @@
    PersonaCraft — Persona System Prompts
    ═══════════════════════════════════════════ */
 
+import { ageLabel } from '../utils/helpers.js';
+
 export const PERSONA_SYSTEM = `Você é PersonaCraft, um sistema especializado em criar personas de UX baseadas em psicologia comportamental real.
 
 REGRAS CRÍTICAS — ANTI-IDEALIZAÇÃO:
@@ -52,7 +54,7 @@ export function buildWizardPersonaPrompt(product, problem, wizardData) {
 PROBLEMA: ${problem}
 
 Crie a persona preenchendo as lacunas da seguinte fundação, mantendo OBRIGATORIAMENTE estes dados iniciais:
-Nome: ${wizardData.name} (${wizardData.age} anos, ${wizardData.profession}, ${wizardData.location})
+Nome: ${wizardData.name} (${[ageLabel(wizardData.age), wizardData.profession, wizardData.location].filter(Boolean).join(', ')})
 Quote: "${wizardData.quote}"
 OCEAN (0 a 100): ${JSON.stringify(wizardData.ocean)}
 JTBD: ${wizardData.jtbd}

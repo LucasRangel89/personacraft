@@ -6,7 +6,7 @@ import { buildTrendPanelSystem, buildTrendInterviewQuestions, buildTrendPersonaS
 import { renderMarkdownReport } from '../utils/markdown.js';
 import { createStreamingView } from '../components/streaming-view.js';
 import { copyToClipboard } from '../utils/export.js';
-import { showToast, showInlineError } from '../utils/helpers.js';
+import { showToast, showInlineError, ageLabel } from '../utils/helpers.js';
 import { escapeDeep } from '../utils/safe-html.js';
 import { mapWithConcurrency, createLimiter } from '../utils/concurrency.js';
 
@@ -157,7 +157,7 @@ async function startStudy(c) {
 
 function renderPanelCards() {
   const g=document.getElementById('t-panel-grid'); if(!g) return;
-  g.innerHTML=trendPanel.map((pRaw,i)=>{const p=escapeDeep(pRaw);const at=ARCHETYPE_LABELS[p.archetype]||{label:p.archetype,color:'rgba(113,113,122,.15)',text:'#A1A1AA'};return`<div class="panel-persona-card" id="pcard-${i}"><div class="panel-row"><div class="panel-avatar">${p.emoji||'👤'}</div><div class="panel-info"><div class="panel-name">${p.name} <span class="archetype-badge" style="background:${at.color};color:${at.text}">${at.label}</span></div><div class="panel-role">${p.profession} · ${p.age} anos · ${p.location}</div><div class="panel-status pending" id="ps-${i}">Aguardando</div></div></div></div>`;}).join('');
+  g.innerHTML=trendPanel.map((pRaw,i)=>{const p=escapeDeep(pRaw);const at=ARCHETYPE_LABELS[p.archetype]||{label:p.archetype,color:'rgba(113,113,122,.15)',text:'#A1A1AA'};return`<div class="panel-persona-card" id="pcard-${i}"><div class="panel-row"><div class="panel-avatar">${p.emoji||'👤'}</div><div class="panel-info"><div class="panel-name">${p.name} <span class="archetype-badge" style="background:${at.color};color:${at.text}">${at.label}</span></div><div class="panel-role">${[p.profession, ageLabel(p.age), p.location].filter(Boolean).join(' · ')}</div><div class="panel-status pending" id="ps-${i}">Aguardando</div></div></div></div>`;}).join('');
   document.getElementById('t-panel-loading').style.display='none'; g.style.display='flex'; document.getElementById('t-panel-actions').style.display='flex';
 }
 
@@ -173,7 +173,7 @@ async function runInterviews(c) {
   g.innerHTML = trendPanel.map((pRaw, i) => {
     const p = escapeDeep(pRaw);
     const at = ARCHETYPE_LABELS[p.archetype] || { label: p.archetype, color: 'rgba(113,113,122,.15)', text: '#A1A1AA' };
-    return `<div class="panel-persona-card" id="ic-${i}"><div class="panel-row"><div class="panel-avatar">${p.emoji || '👤'}</div><div class="panel-info"><div class="panel-name">${p.name} <span class="archetype-badge" style="background:${at.color};color:${at.text}">${at.label}</span></div><div class="panel-role">${p.profession} · ${p.age}a</div><div class="panel-status pending" id="is-${i}">⏳ Aguardando...</div></div></div><div class="transcript-accordion" id="it-${i}"></div></div>`;
+    return `<div class="panel-persona-card" id="ic-${i}"><div class="panel-row"><div class="panel-avatar">${p.emoji || '👤'}</div><div class="panel-info"><div class="panel-name">${p.name} <span class="archetype-badge" style="background:${at.color};color:${at.text}">${at.label}</span></div><div class="panel-role">${[p.profession, ageLabel(p.age, { short: true })].filter(Boolean).join(' · ')}</div><div class="panel-status pending" id="is-${i}">⏳ Aguardando...</div></div></div><div class="transcript-accordion" id="it-${i}"></div></div>`;
   }).join('');
 
   trendTranscripts = new Array(trendPanel.length).fill(null);

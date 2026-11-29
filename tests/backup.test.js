@@ -12,6 +12,27 @@ const persona = { id: 'p1', name: 'Ana', savedAt: '2026-01-01T00:00:00.000Z' };
 const interview = { id: 'i1', name: 'Entrevista', savedAt: '2026-01-02T00:00:00.000Z' };
 const trend = { id: 't1', hypothesis: 'IA no SUS', savedAt: '2026-01-03T00:00:00.000Z' };
 
+describe('parseBackup — normalização de dados legados', () => {
+  it('converte OCEAN 0-10 de personas antigas para 0-100', () => {
+    const { personas } = parseBackup({
+      personas: [{ id: 'p1', name: 'Ana', ocean: { openness: 8, conscientiousness: 4, extraversion: 6, agreeableness: 5, neuroticism: 3 } }],
+    });
+    expect(personas[0].ocean).toEqual({ openness: 80, conscientiousness: 40, extraversion: 60, agreeableness: 50, neuroticism: 30 });
+  });
+
+  it('normaliza o painel de um estudo de tendências antigo', () => {
+    const { trends } = parseBackup({
+      trends: [{ id: 't1', hypothesis: 'IA', panel: [{ name: 'Bia', ocean: { openness: 9 } }] }],
+    });
+    expect(trends[0].panel[0].ocean.openness).toBe(90);
+  });
+
+  it('não inventa OCEAN em proto-personas', () => {
+    const { personas } = parseBackup({ personas: [{ id: 'p1', name: 'Ana', type: 'protopersona' }] });
+    expect(personas[0]).not.toHaveProperty('ocean');
+  });
+});
+
 describe('buildBackup', () => {
   it('inclui metadados e as três coleções', () => {
     const backup = buildBackup({ personas: [persona], interviews: [interview], trends: [trend] });

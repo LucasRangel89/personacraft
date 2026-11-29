@@ -59,6 +59,13 @@ const asNumber = (value, fallback = 0) => {
   return Number.isFinite(n) ? Math.round(n) : fallback;
 };
 
+/** Idade é opcional: ausente/inválida vira null (nunca 0, que viraria dado falso). */
+const asAge = (value) => {
+  if (value === null || value === undefined || value === '') return null;
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
+};
+
 const asList = (value) => {
   if (Array.isArray(value)) {
     return value
@@ -72,15 +79,22 @@ const asList = (value) => {
 };
 
 /**
- * Converte OCEAN para 0-100 inteiro.
- * Dados antigos em 0-10 (todos os traços ≤ 10) são reescalados; caso contrário
- * o valor é apenas limitado à faixa 0-100.
+ * Converte OCEAN para 0-100 inteiro — **fonte única** usada por schema, prompts e UI.
+ *
+ * @param {object} ocean
+ * @param {{ scale?: 'auto' | '0-10' | '0-100' }} [options]
+ *   - `'0-10'`: multiplica por 10 (dados antigos, wizard antigo);
+ *   - `'0-100'`: apenas limita à faixa;
+ *   - `'auto'` (padrão): usa 0-10 apenas quando **todos** os traços são ≤ 10.
+ *     É uma heurística de compatibilidade com dados legados/backup — nunca para
+ *     decidir *por valor*, o que fazia o mesmo dado valer 8 ou 80 dependendo da tela.
  */
-export function normalizeOcean(ocean) {
+export function normalizeOcean(ocean, { scale = 'auto' } = {}) {
   const source = (ocean && typeof ocean === 'object') ? ocean : {};
   const numbers = OCEAN_KEYS.map(key => Number(source[key]));
   const valid = numbers.filter(Number.isFinite);
-  const looksLikeTenScale = valid.length > 0 && valid.every(n => n >= 0 && n <= 10);
+  const looksLikeTenScale = scale === '0-10'
+    || (scale === 'auto' && valid.length > 0 && valid.every(n => n >= 0 && n <= 10));
 
   const out = {};
   OCEAN_KEYS.forEach((key, index) => {
@@ -118,7 +132,7 @@ function normalizeBase(src) {
   if (!name) throw new Error('campo "name" ausente');
   return {
     name,
-    age: asNumber(src.age, 0),
+    age: asAge(src.age),
     profession: asString(src.profession, 'Profissional'),
     location: asString(src.location, 'Brasil'),
     quote: asString(src.quote),
@@ -194,7 +208,7 @@ export function validateTrendPanel(data) {
       return {
         archetype,
         name: asString(item.name),
-        age: asNumber(item.age, 0),
+        age: asAge(item.age),
         profession: asString(item.profession, 'Profissional'),
         location: asString(item.location, 'Brasil'),
         bio: asString(item.bio),

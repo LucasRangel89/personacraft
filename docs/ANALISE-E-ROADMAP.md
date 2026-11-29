@@ -162,10 +162,11 @@ No teste de carga sintético (45 respostas × 100 ms): **832 ms** contra ~4.500 
   em `#/`, `#/persona`, `#/interview`, `#/trends`, `#/library`; estado persistido e restauração
   de itens salvos validados.
 - Workflow de deploy validado em `master` (ver seção 6).
-- `npm test`: **163 testes Vitest** (sanitização, Markdown, relatórios, `parseJSON`,
+- `npm test`: **176 testes Vitest** (sanitização, Markdown, relatórios, `parseJSON`,
   schemas de persona/painel, timeout, retries, cancelamento, correção de JSON, catálogo de
   modelos, política de CSP, backup/import, concorrência, card de persona, streaming/SSE, contratos
-  dos prompts, faixas OCEAN, contraste/acessibilidade e wizard) — verdes.
+  dos prompts, faixas OCEAN, normalizador único, idade opcional, anti-fabricação,
+  contraste/acessibilidade e wizard) — verdes.
 - Teste de fumaça e2e com **dados maliciosos** injetados no `localStorage`: 23 verificações
   (5 rotas + biblioteca + persona + entrevista salva + estudo de tendência) sem nenhum
   `script`/`iframe`/`on*`/`img` executável e **0 erros de console**.

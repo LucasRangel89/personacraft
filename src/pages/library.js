@@ -2,7 +2,8 @@
 import { store } from '../core/store.js';
 import { exportJSON, exportMarkdown } from '../utils/export.js';
 import { parseBackup } from '../core/backup.js';
-import { formatDate, showToast } from '../utils/helpers.js';
+import { formatDate, showToast, ageLabel } from '../utils/helpers.js';
+import { describeOcean } from '../utils/personality.js';
 import { escapeDeep } from '../utils/safe-html.js';
 
 let currentFilter = 'all';
@@ -148,7 +149,17 @@ function exportItemAsMarkdown(type, id) {
     item = s.personas.find(p => p.id === id);
     if (!item) return;
     title = `persona-${item.name.toLowerCase().replace(/\s+/g, '-')}`;
-    md = `# Persona: ${item.name}\n\n**Profissão:** ${item.profession}\n**Idade:** ${item.age}\n**Localização:** ${item.location}\n\n> "${item.quote}"\n\n### Perfil OCEAN\n- Abertura: ${item.ocean?.openness}%\n- Conscienciosidade: ${item.ocean?.conscientiousness}%\n- Extroversão: ${item.ocean?.extraversion}%\n- Amabilidade: ${item.ocean?.agreeableness}%\n- Neuroticismo: ${item.ocean?.neuroticism}%\n\n### Micro-Jornada\n${item.microJourney || 'N/A'}`;
+    const meta = [
+      `**Profissão:** ${item.profession || '—'}`,
+      item.age ? `**Idade:** ${ageLabel(item.age)}` : null,
+      `**Localização:** ${item.location || '—'}`,
+    ].filter(Boolean).join('\n');
+    const oceanBlock = item.ocean
+      ? `### Perfil OCEAN (sintético)\n${describeOcean(item.ocean)
+        .map(t => `- ${t.label}: ${t.value === null ? 'não informado' : `${t.value}% (faixa ${t.band.label})`}`)
+        .join('\n')}`
+      : '### Perfil OCEAN\nNão informado';
+    md = `# Persona: ${item.name}\n\n${meta}\n\n> "${item.quote || ''}"\n\n${oceanBlock}\n\n### Micro-Jornada\n${item.microJourney || 'N/A'}`;
   } else if (type === 'interview') {
     item = s.interviews.find(i => i.id === id);
     if (!item) return;
