@@ -14,7 +14,7 @@ comportamental (OCEAN / Big Five).
 | **Nova Persona** | Gerador rápido (proto-persona) ou wizard em 5 passos com sliders OCEAN, JTBD, dores e motivações |
 | **Entrevista Sintética** | Persona entrevistável com anti-sycophancy, chat em tempo real e relatório de insights |
 | **Especulação de Tendências** | Painel de 5 arquétipos de adoção, entrevistas automáticas (3 técnicas) e mapa de consenso/fraturas |
-| **Biblioteca** | Acervo local com busca, filtros, exclusão e export JSON/Markdown |
+| **Biblioteca** | Acervo local com busca, filtros, exclusão, **export/import de backup JSON** e export Markdown |
 
 ## Rodando localmente
 
@@ -58,6 +58,16 @@ para a OpenRouter. Use uma chave com limite de crédito; nenhuma chave é enviad
 
 > ⚠️ A chave da OpenRouter fica no `localStorage` do visitante (não há backend). Por isso:
 > use uma chave com limite de crédito e nunca cole uma chave com permissões amplas.
+
+## Backup e performance
+
+- **Exportar/importar JSON**: o backup carrega metadados (`app`, `version`, `exportedAt`) e o
+  import **mescla por padrão** (nada é apagado em silêncio), ignorando duplicados e gerando
+  `id`/`savedAt` quando faltam. Arquivos inválidos recebem erro explicativo.
+- **Aviso de armazenamento**: quando o `localStorage` enche, aparece um toast orientando a
+  exportar um backup e remover itens antigos.
+- **Painel de tendências em paralelo**: 5 personas × 9 perguntas (45 chamadas) rodam com teto de
+  **6 requisições simultâneas**, progresso por card e retry apenas das personas que falharam.
 
 ## Resiliência das chamadas de IA
 
@@ -110,6 +120,7 @@ src/
 ├─ core/          # router (hash), store + localStorage, cliente OpenRouter, schemas de validação
 ├─ prompts/       # engenharia de prompt (persona, entrevista, tendências, proto-persona)
 ├─ utils/safe-html.js  # escape e sanitização de conteúdo não confiável (IA)
+├─ utils/concurrency.js # paralelismo com teto de concorrência
 ├─ pages/         # dashboard, persona-generator, interview, trend, library
 ├─ components/    # wizard modal, sliders OCEAN, radar SVG
 ├─ utils/         # markdown → HTML, export, helpers

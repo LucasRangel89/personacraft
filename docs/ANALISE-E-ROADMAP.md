@@ -110,6 +110,16 @@ listas viram arrays limpos, letramento e arquétipos de tendência ganham chaves
 
 O catálogo é renderizado com escape (`escapeHtml`) — nomes vindos da API não viram HTML.
 
+### 3.2.4 Backup restaurável e painel paralelo — **feito na 5ª entrega**
+
+| # | Problema | Solução aplicada |
+|---|---|---|
+| B9 | Export só de ida: não havia como restaurar/levar o acervo para outra máquina | `src/core/backup.js` + `store.importData()`: export com metadados (`app`, `version`, `exportedAt`), import de JSON com validação, **merge** por `id`/assinatura (nada é apagado em silêncio), geração de `id`/`savedAt` quando faltam e modo `replace` para biblioteca vazia |
+| B10 | Falha de gravação por quota (~5 MB) era só um `console.warn` | `store.onPersistError()` → toast acionável (“exporte um backup e remova itens”) e aviso não repetitivo |
+| B11 | Painel de tendências sequencial: **45 chamadas** (5 personas × 9 perguntas) em série = 1-3 min | `src/utils/concurrency.js` (`mapWithConcurrency` + `createLimiter`): personas em paralelo com teto global de 6 requisições simultâneas, perguntas da mesma persona em paralelo, progresso por card e **retry só das personas que falharam** |
+
+No teste de carga sintético (45 respostas × 100 ms): **832 ms** contra ~4.500 ms em série — ~5,4× mais rápido, com concorrência limitada para não estourar o rate limit dos modelos gratuitos.
+
 ### 3.3 Verificações realizadas
 
 - `node --check` em todos os arquivos de `src/` — limpo após as correções.
@@ -118,9 +128,9 @@ O catálogo é renderizado com escape (`escapeHtml`) — nomes vindos da API nã
   em `#/`, `#/persona`, `#/interview`, `#/trends`, `#/library`; estado persistido e restauração
   de itens salvos validados.
 - Workflow de deploy validado em `master` (ver seção 6).
-- `npm test`: **63 testes Vitest** (sanitização, Markdown, relatórios, `parseJSON`,
+- `npm test`: **87 testes Vitest** (sanitização, Markdown, relatórios, `parseJSON`,
   schemas de persona/painel, timeout, retries, cancelamento, correção de JSON, catálogo de
-  modelos e política de CSP) — verdes.
+  modelos, política de CSP, backup/import e concorrência) — verdes.
 - Teste de fumaça e2e com **dados maliciosos** injetados no `localStorage`: 23 verificações
   (5 rotas + biblioteca + persona + entrevista salva + estudo de tendência) sem nenhum
   `script`/`iframe`/`on*`/`img` executável e **0 erros de console**.
@@ -142,7 +152,7 @@ O catálogo é renderizado com escape (`escapeHtml`) — nomes vindos da API nã
 | ✅ **Catálogo de modelos** | Resolvido: catálogo dinâmico da OpenRouter com cache/fallback (`src/core/models.js`) |
 | ✅ **Timeout/retry/cancelamento** | Resolvido no `ai-provider` (AbortController, backoff, `signal` externo) |
 | **Sem streaming** | Relatórios de 2.500-3.500 tokens só aparecem no fim (10-40 s de “loading”) — pendente |
-| **Painel sequencial** | 5 personas × 3 perguntas = **15 chamadas em série** no fluxo de Tendências (1-3 min). Poderia ser paralelizado com limite de concorrência |
+| ✅ **Painel paralelo** | Resolvido: concorrência limitada (6 simultâneas) — 45 chamadas em ~1/5 do tempo |
 | **Código morto** | `mount()`, `debounce()`, `html\`\``, `events` bus, `exportText`, `OCEAN_*`/`LITERACY_MAP` não usados em todo lugar |
 
 ### 4.2 Segurança / privacidade
@@ -161,18 +171,17 @@ O catálogo é renderizado com escape (`escapeHtml`) — nomes vindos da API nã
 
 ### 4.3 Produto / UX
 
-- Não há **importação** do JSON exportado (backup só de ida).
+- ✅ **Importação do JSON exportado** (backup restaurável, com merge seguro por padrão).
 - Biblioteca tem busca e filtros, mas não tem **tags, pastas, ordenação, edição nem duplicação**.
 - Sem estados de erro amigáveis: mensagem crua do provedor; sem botão “tentar de novo”.
 - Sem `@media print` / export PDF de relatórios (o entregável natural de uma pesquisa).
-- Nenhum tratamento de **quota do `localStorage`** (~5 MB): transcrições longas podem estourar e
-  falham silenciosamente (`console.warn` apenas).
+- ✅ **Quota do `localStorage`** (~5 MB) agora gera aviso acionável via `store.onPersistError()`.
 - Cópia em português fixa no código (sem camada de i18n).
 - Fontes via Google Fonts (dependência externa; sem fallback há perda de identidade visual offline).
 
 ### 4.4 Engenharia / processo
 
-- ✅ **Cobertura inicial de testes** (63 testes Vitest, `npm test`) — ainda sem lint/formatter.
+- ✅ **Cobertura inicial de testes** (87 testes Vitest, `npm test`) — ainda sem lint/formatter.
 - ✅ README, `description`, `engines` e `license` no `package.json` (LICENSE ainda não criado).
 - Sem `CHANGELOG` nem versionamento de prompts (mudar um prompt muda o contrato de dados sem
   rastro).
@@ -209,10 +218,10 @@ M = 1-2 dias, L = 3-5 dias (1 pessoa).
 
 | Ordem | Sugestão | Por quê | Esforço |
 |---|---|---|---|
-| 7 | **Importar JSON da biblioteca** + “Exportar tudo” com data; corrigir quota com aviso e compressão | Backup/portabilidade; hoje o acervo é frágil | S |
+| 7 | ✅ **Importar JSON da biblioteca** + export com data + aviso de quota (feito: `backup.js` + `store.importData`) | Acervo agora é portátil e restaurável | S |
 | 8 | **Componente único de card de persona** (eliminar duplicação `renderPersonaCard*`) | Toda melhoria visual futura fica 2× mais barata | M |
 | 9 | **Streaming das respostas** (SSE da OpenRouter) na entrevista e nos relatórios | Percepção de velocidade: 10-40 s → primeira palavra em ~1 s | M |
-| 10 | **Paralelizar o painel de tendências** com limite de concorrência (ex.: 3) + progresso por persona | 1-3 min → ~40 s no fluxo mais pesado | S |
+| 10 | ✅ **Painel de tendências paralelo** (feito: teto de 6 requisições, progresso e retry das falhas) | ~5× mais rápido no fluxo mais pesado | S |
 | 11 | **Export PDF / `@media print`** dos relatórios | É o artefato que o pesquisador entrega ao time | M |
 | 12 | **Biblioteca 2.0**: tags, ordenação, renomear, duplicar, busca dentro das transcrições | Transforma “acervo” em ferramenta de trabalho | M |
 | 13 | **Acessibilidade baseline**: `aria-label` em ícones, `role="dialog"`/foco no wizard, `:focus-visible`, contraste AA, navegação por teclado | Requisito para uso corporativo e para qualquer auditoria | M |
