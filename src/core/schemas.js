@@ -1,0 +1,224 @@
+/* ═══════════════════════════════════════════
+   PersonaCraft — Contratos de dados da IA
+   ═══════════════════════════════════════════
+
+   Validadores leves (sem dependências) usados por `callAIJSON`.
+   Eles normalizam o que o modelo devolveu em vez de simplesmente quebrar:
+   - campos de texto → string (default quando ausente);
+   - listas → arrays de strings não vazias;
+   - OCEAN → sempre 0-100 (aceita 0-10 de dados antigos) e inteiro;
+   - arquétipos de tendência → chaves canônicas.
+
+   Quando falta algo estrutural (nome, lista de personas), lançamos erro para
+   que `callAIJSON` peça uma correção ao modelo.
+*/
+
+export const OCEAN_KEYS = ['openness', 'conscientiousness', 'extraversion', 'agreeableness', 'neuroticism'];
+
+export const TREND_ARCHETYPES = ['entusiasta', 'pragmatico', 'conservador', 'cetico', 'especialista'];
+
+const ARCHETYPE_ALIASES = {
+  entusiasta: 'entusiasta',
+  entusiastas: 'entusiasta',
+  'early adopter': 'entusiasta',
+  earlyadopter: 'entusiasta',
+  pragmatico: 'pragmatico',
+  pragmatica: 'pragmatico',
+  pragmaticos: 'pragmatico',
+  mainstream: 'pragmatico',
+  conservador: 'conservador',
+  conservadora: 'conservador',
+  conservadores: 'conservador',
+  late: 'conservador',
+  cetico: 'cetico',
+  cetica: 'cetico',
+  ceticos: 'cetico',
+  laggard: 'cetico',
+  especialista: 'especialista',
+  especialistas: 'especialista',
+  expert: 'especialista',
+};
+
+/** Remove acentos e normaliza caixa para comparar chaves. */
+export function slugify(value) {
+  return String(value ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+const asString = (value, fallback = '') => {
+  if (typeof value === 'string') return value.trim();
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+  return fallback;
+};
+
+const asNumber = (value, fallback = 0) => {
+  const n = Number(value);
+  return Number.isFinite(n) ? Math.round(n) : fallback;
+};
+
+const asList = (value) => {
+  if (Array.isArray(value)) {
+    return value
+      .map(item => (typeof item === 'string' ? item.trim() : ''))
+      .filter(Boolean);
+  }
+  if (typeof value === 'string' && value.trim()) {
+    return value.split(/\n|;|•|\u2022/).map(s => s.trim()).filter(Boolean);
+  }
+  return [];
+};
+
+/**
+ * Converte OCEAN para 0-100 inteiro.
+ * Dados antigos em 0-10 (todos os traços ≤ 10) são reescalados; caso contrário
+ * o valor é apenas limitado à faixa 0-100.
+ */
+export function normalizeOcean(ocean) {
+  const source = (ocean && typeof ocean === 'object') ? ocean : {};
+  const numbers = OCEAN_KEYS.map(key => Number(source[key]));
+  const valid = numbers.filter(Number.isFinite);
+  const looksLikeTenScale = valid.length > 0 && valid.every(n => n >= 0 && n <= 10);
+
+  const out = {};
+  OCEAN_KEYS.forEach((key, index) => {
+    const raw = valid.includes(numbers[index]) ? numbers[index] : 50;
+    const scaled = looksLikeTenScale ? raw * 10 : raw;
+    out[key] = Math.max(0, Math.min(100, Math.round(scaled)));
+  });
+  return out;
+}
+
+/** Aceita "iniciante/mediunário/avançado" com ou sem acento. */
+export function normalizeLiteracy(value) {
+  const slug = slugify(value);
+  if (slug.startsWith('inic') || slug.startsWith('begin') || slug.startsWith('low')) return 'iniciante';
+  if (slug.startsWith('avan') || slug.startsWith('adv') || slug.startsWith('high')) return 'avançado';
+  return 'intermediário';
+}
+
+const normalizeJourney = (journey) => {
+  if (!Array.isArray(journey)) return [];
+  return journey
+    .filter(step => step && typeof step === 'object')
+    .map(step => ({
+      stage: asString(step.stage || step.phase, 'Etapa'),
+      action: asString(step.action),
+      touchpoint: asString(step.touchpoint),
+      emotion: asString(step.emotion),
+    }))
+    .filter(step => step.action || step.emotion);
+};
+
+/** Campos comuns a todos os perfis. */
+function normalizeBase(src) {
+  const name = asString(src.name);
+  if (!name) throw new Error('campo "name" ausente');
+  return {
+    name,
+    age: asNumber(src.age, 0),
+    profession: asString(src.profession, 'Profissional'),
+    location: asString(src.location, 'Brasil'),
+    quote: asString(src.quote),
+    emoji: asString(src.emoji, '👤'),
+    goals: asList(src.goals),
+    pains: asList(src.pains),
+    jtbd: asString(src.jtbd),
+  };
+}
+
+/**
+ * Persona detalhada (wizard / entrevista): inclui OCEAN, bio, jornada e heurísticas.
+ * Campos ausentes recebem defaults em vez de derrubar o fluxo.
+ */
+export function validatePersona(data) {
+  const src = (data && typeof data === 'object') ? data : {};
+  const base = normalizeBase(src);
+
+  return {
+    ...base,
+    bio: asString(src.bio),
+    ocean: normalizeOcean(src.ocean),
+    ocean_narrative: asString(src.ocean_narrative),
+    digital_literacy: normalizeLiteracy(src.digital_literacy),
+    mental_model: asString(src.mental_model),
+    motivations: asList(src.motivations),
+    nielsen_priorities: asList(src.nielsen_priorities),
+    journey: normalizeJourney(src.journey),
+    type: src.type === 'protopersona' ? 'protopersona' : 'detailed',
+  };
+}
+
+/** Proto-persona (gerador rápido): sem OCEAN, jornada ou heurísticas. */
+export function validateProtopersona(data) {
+  const src = (data && typeof data === 'object') ? data : {};
+  const base = normalizeBase(src);
+
+  return {
+    ...base,
+    digital_literacy: normalizeLiteracy(src.digital_literacy),
+    type: 'protopersona',
+  };
+}
+
+/** Perfil preenchido pelo "magic fill" do wizard (passo 1). */
+export function validateWizardProfile(data) {
+  const src = (data && typeof data === 'object') ? data : {};
+  const base = normalizeBase(src);
+
+  return {
+    ...base,
+    motivations: asList(src.motivations),
+    ocean: normalizeOcean(src.ocean),
+  };
+}
+
+/** Painel de tendências: array (ou { personas: [...] }) com ≥ 3 arquétipos. */
+export function validateTrendPanel(data) {
+  const list = Array.isArray(data)
+    ? data
+    : Array.isArray(data?.panel)
+      ? data.panel
+      : Array.isArray(data?.personas)
+        ? data.personas
+        : null;
+
+  if (!list) throw new Error('esperado um array de personas no painel');
+
+  const panel = list
+    .filter(item => item && typeof item === 'object')
+    .map(item => {
+      const archetype = ARCHETYPE_ALIASES[slugify(item.archetype)] || 'pragmatico';
+      return {
+        archetype,
+        name: asString(item.name),
+        age: asNumber(item.age, 0),
+        profession: asString(item.profession, 'Profissional'),
+        location: asString(item.location, 'Brasil'),
+        bio: asString(item.bio),
+        quote: asString(item.quote),
+        ocean: normalizeOcean(item.ocean),
+        digital_literacy: normalizeLiteracy(item.digital_literacy),
+        pains: asList(item.pains),
+        emoji: asString(item.emoji, '👤'),
+      };
+    })
+    .filter(persona => persona.name);
+
+  if (panel.length < 3) {
+    throw new Error(`esperado um painel com 5 personas, recebidas ${panel.length} válidas`);
+  }
+
+  // Aceita 3-5 perfis válidos; não inventa personas para "completar" o painel
+  return panel.slice(0, 5);
+}
+
+/** Dicas inclusas no pedido de correção enviado ao modelo. */
+export const SCHEMA_HINTS = {
+  persona: '{"name":"string","age":number,"profession":"string","location":"string","bio":"string","quote":"string","ocean":{"openness":0-100,"conscientiousness":0-100,"extraversion":0-100,"agreeableness":0-100,"neuroticism":0-100},"digital_literacy":"iniciante|intermediário|avançado","mental_model":"string","jtbd":"string","motivations":["string"],"pains":["string"],"goals":["string"],"nielsen_priorities":["string"],"journey":[{"stage":"string","action":"string","touchpoint":"string","emotion":"string"}],"emoji":"emoji"}',
+  protopersona: '{"name":"string","age":number,"profession":"string","location":"string","quote":"string","goals":["string"],"pains":["string"],"jtbd":"string","digital_literacy":"iniciante|intermediário|avançado","emoji":"emoji"}',
+  trendPanel: '[{"archetype":"entusiasta|pragmatico|conservador|cetico|especialista","name":"string","age":number,"profession":"string","location":"string","bio":"string","quote":"string","ocean":{"openness":0-100,"conscientiousness":0-100,"extraversion":0-100,"agreeableness":0-100,"neuroticism":0-100},"digital_literacy":"string","pains":["string"],"emoji":"emoji"}]',
+  wizardProfile: '{"name":"string","age":number,"profession":"string","location":"string","quote":"string","emoji":"emoji","jtbd":"string","goals":["string"],"pains":["string"],"motivations":["string"],"ocean":{"openness":0-100,"conscientiousness":0-100,"extraversion":0-100,"agreeableness":0-100,"neuroticism":0-100}}',
+};

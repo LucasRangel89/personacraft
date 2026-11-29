@@ -3,7 +3,8 @@
    ═══════════════════════════════════════════ */
 
 import { renderOceanSliders, attachOceanListeners, getOceanValues, setOceanValues } from './ocean-sliders.js';
-import { callAI, parseJSON } from '../core/ai-provider.js';
+import { callAIJSON } from '../core/ai-provider.js';
+import { validateWizardProfile, SCHEMA_HINTS } from '../core/schemas.js';
 import { MAGIC_FILL_SYSTEM, buildMagicFillPrompt } from '../prompts/persona-system.js';
 import { showToast } from '../utils/helpers.js';
 
@@ -106,9 +107,11 @@ export function openWizard(onComplete) {
           
           try {
             const prompt = buildMagicFillPrompt(wizardData.product, wizardData.industry, wizardData.problem);
-            const raw = await callAI(MAGIC_FILL_SYSTEM, [{ role: 'user', content: prompt }], 1500);
-            const data = parseJSON(raw);
-            
+            const data = await callAIJSON(MAGIC_FILL_SYSTEM, [{ role: 'user', content: prompt }], 1500, {
+              validate: validateWizardProfile,
+              schemaHint: SCHEMA_HINTS.wizardProfile,
+            });
+
             // Merge generated data
             Object.assign(wizardData, data);
             showToast('Campos preenchidos magicamente!', 'success');
