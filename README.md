@@ -80,6 +80,20 @@ para a OpenRouter. Use uma chave com limite de crédito; nenhuma chave é enviad
 - **Consistência garantida por teste**: `tests/persona-card.test.js` cobre proto-persona ×
   persona detalhada, jornada (`stage`/`phase`), campos faltando e payloads XSS.
 
+## Streaming das respostas
+
+- **Token a token (SSE)**: a entrevista e os relatórios (entrevista e tendências) mostram o texto
+  conforme ele chega — a primeira palavra aparece assim que o modelo começa a responder, em vez de
+  10-40 s de spinner.
+- **Parser incremental** (`src/utils/sse.js`): junta linhas `data:` cortadas entre chunks, aceita
+  CRLF, ignora keepalive/comentários e para no `[DONE]`.
+- **Botão “Parar”**: interrompe a geração e **mantém o parcial** já exibido (o relatório parcial
+  pode ser salvo e exportado); as ações ficam travadas enquanto o texto está sendo gerado.
+- **Retry seguro**: a requisição só é repetida se **nenhum** token tiver sido emitido — repetir
+  depois disso duplicaria a resposta na tela.
+- **Timeouts próprios**: até 5 min por relatório e 45 s de inatividade (modelo travado no meio do
+  stream é cortado com mensagem clara).
+
 ## Resiliência das chamadas de IA
 
 - **Timeout** de 60 s por requisição (`AbortController`), com mensagem clara e cancelamento externo.
@@ -146,3 +160,7 @@ tests/            # Vitest: sanitização, Markdown e relatórios
 
 O diagnóstico completo do projeto (dívidas técnicas, riscos, sugestões priorizadas) está em
 [`docs/ANALISE-E-ROADMAP.md`](docs/ANALISE-E-ROADMAP.md).
+
+O parecer técnico sobre a **teoria aplicada** — personas, Big Five/OCEAN, JTBD, heurísticas de
+Nielsen, jornada, foresight e validade dos usuários sintéticos, confrontados com os prompts e a UI —
+está em [`docs/ANALISE-TEORICA.md`](docs/ANALISE-TEORICA.md).

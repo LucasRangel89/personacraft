@@ -1,9 +1,10 @@
 /* PersonaCraft — Trend Speculation Page */
 import { store } from '../core/store.js';
-import { callAI, callAIJSON } from '../core/ai-provider.js';
+import { callAI, callAIJSON, callAIStream } from '../core/ai-provider.js';
 import { validateTrendPanel, SCHEMA_HINTS } from '../core/schemas.js';
 import { buildTrendPanelSystem, buildTrendInterviewQuestions, buildTrendPersonaSystem, buildTrendReportSystem, ARCHETYPE_LABELS } from '../prompts/trend-system.js';
 import { renderMarkdownReport } from '../utils/markdown.js';
+import { createStreamingView } from '../components/streaming-view.js';
 import { copyToClipboard } from '../utils/export.js';
 import { showToast, showInlineError } from '../utils/helpers.js';
 import { escapeDeep } from '../utils/safe-html.js';
@@ -248,15 +249,57 @@ function updCard(i,s,m){const c=document.getElementById('ic-'+i),st=document.get
 
 function renderTrans(i,qas){const el=document.getElementById('it-'+i);if(!el)return;el.innerHTML=`<span class="transcript-toggle" data-i="${i}">▸ Ver transcrição</span><div class="transcript-body" id="tb-${i}">${qas.map(qaRaw=>{const qa=escapeDeep(qaRaw);return `<div class="qa-pair"><div class="qa-q">P: ${qa.q}</div><div class="qa-a">${qa.a}</div></div>`;}).join('')}</div>`;el.querySelector('.transcript-toggle')?.addEventListener('click',()=>{const b=document.getElementById('tb-'+i),t=el.querySelector('.transcript-toggle');if(b&&t){const o=b.classList.toggle('open');t.textContent=(o?'▾ ':'▸ ')+'Ver transcrição';}});}
 
-async function genReport(c){
-  goTo(c,4); document.getElementById('t-rpt-loading').style.display='flex'; document.getElementById('t-rpt-content').style.display='none';
-  const txt=trendTranscripts.filter(Boolean).map(t=>{const at=ARCHETYPE_LABELS[t.persona.archetype];return`=== ${t.persona.name} [${at?.label||t.persona.archetype}] ===\n${(t.qas||[]).map(qa=>`P: ${qa.q}\n${t.persona.name.split(' ')[0].toUpperCase()}: ${qa.a}`).join('\n\n')}`;}).join('\n---\n');
-  try{const r=await callAI(buildTrendReportSystem(trendConfig),[{role:'user',content:`TRANSCRIÇÕES:\n\n${txt}`}],3500);trendReportText=r;const card=document.getElementById('t-rpt-card');if(card)card.innerHTML=renderMarkdownReport(r,{type:'trend',config:trendConfig});document.getElementById('t-rpt-loading').style.display='none';document.getElementById('t-rpt-content').style.display='block';}
-  catch(e){
-    document.getElementById('t-rpt-loading').style.display='none';
-    const ct=document.getElementById('t-rpt-content');
-    if(ct){ct.innerHTML='<div class="error-msg" id="t-rpt-error"></div>';ct.style.display='block';
-      showInlineError(document.getElementById('t-rpt-error'), e.message, () => genReport(c));}
+async function genReport(c) {
+  goTo(c, 4);
+  const loading = document.getElementById('t-rpt-loading');
+  const content = document.getElementById('t-rpt-content');
+  const card = document.getElementById('t-rpt-card');
+  if (loading) loading.style.display = 'none';
+  if (content) content.style.display = 'block';
+
+  const actionBtns = ['#t-copy-rpt', '#t-save']
+    .map(sel => c.querySelector(sel))
+    .filter(Boolean);
+  actionBtns.forEach(b => { b.disabled = true; });
+
+  const txt = trendTranscripts.filter(Boolean).map(t => {
+    const at = ARCHETYPE_LABELS[t.persona.archetype];
+    return `=== ${t.persona.name} [${at?.label || t.persona.archetype}] ===\n${(t.qas || []).map(qa => `P: ${qa.q}\n${t.persona.name.split(' ')[0].toUpperCase()}: ${qa.a}`).join('\n\n')}`;
+  }).join('\n---\n');
+
+  const controller = new AbortController();
+  const view = createStreamingView(card, { label: 'Mapeando consensos…' });
+  view?.onStop(() => controller.abort());
+
+  let acc = '';
+  try {
+    const reply = await callAIStream(
+      buildTrendReportSystem(trendConfig),
+      [{ role: 'user', content: `TRANSCRIÇÕES:\n\n${txt}` }],
+      3500,
+      {
+        signal: controller.signal,
+        onToken: (delta) => { acc += delta; view?.update(acc); },
+      },
+    );
+
+    trendReportText = reply;
+    view?.finish();
+    if (card) card.innerHTML = renderMarkdownReport(reply, { type: 'trend', config: trendConfig });
+  } catch (e) {
+    view?.finish();
+
+    if (controller.signal.aborted && acc.trim()) {
+      trendReportText = acc;
+      if (card) card.innerHTML = renderMarkdownReport(acc, { type: 'trend', config: trendConfig });
+      showToast('Geração interrompida — relatório parcial mantido. Você pode salvar o que já veio.', 'warning', 9000);
+    } else {
+      trendReportText = '';
+      if (card) card.innerHTML = '<div class="error-msg" id="t-rpt-error"></div>';
+      showInlineError(document.getElementById('t-rpt-error'), e.message, () => genReport(c));
+    }
+  } finally {
+    actionBtns.forEach(b => { b.disabled = false; });
   }
 }
 

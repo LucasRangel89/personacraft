@@ -3,7 +3,7 @@
    ═══════════════════════════════════════════ */
 
 import { store } from '../core/store.js';
-import { callAI, callAIJSON } from '../core/ai-provider.js';
+import { callAIStream, callAIJSON } from '../core/ai-provider.js';
 import { validatePersona, SCHEMA_HINTS } from '../core/schemas.js';
 import { PERSONA_SYSTEM, buildPersonaUserMessage } from '../prompts/persona-system.js';
 import { buildInterviewSystem, buildReportSystem, SUGGESTED_QUESTIONS } from '../prompts/interview-system.js';
@@ -11,6 +11,7 @@ import { renderMarkdownReport } from '../utils/markdown.js';
 import { copyToClipboard, exportMarkdown, exportText } from '../utils/export.js';
 import { showToast, showInlineError } from '../utils/helpers.js';
 import { renderPersonaCardBody } from '../components/persona-card.js';
+import { createStreamingView } from '../components/streaming-view.js';
 import { escapeHtml } from '../utils/safe-html.js';
 
 let persona = null;
@@ -277,19 +278,36 @@ async function sendMessage() {
   input?.focus();
 }
 
-/** Pede a resposta da persona para o histórico atual (permite nova tentativa). */
+/** Pede a resposta da persona para o histórico atual, em streaming. */
 async function requestReply() {
   const btn = document.getElementById('iv-send-btn');
   if (btn) btn.disabled = true;
+
   const tid = addTyping();
+  let bubble = null;
+  let acc = '';
 
   try {
-    const reply = await callAI(buildInterviewSystem(persona), conversationHistory, 600);
+    const reply = await callAIStream(buildInterviewSystem(persona), conversationHistory, 600, {
+      onToken: (delta) => {
+        acc += delta;
+        if (!bubble) {
+          removeTyping(tid);
+          bubble = addStreamingMessage();
+        }
+        bubble?.update(acc);
+      },
+    });
+
     removeTyping(tid);
-    addMessage('persona', reply);
+    if (bubble) bubble.finish();
+    else addMessage('persona', reply); // stream sem tokens visíveis: fallback
+
     conversationHistory.push({ role: 'assistant', content: reply });
   } catch (e) {
     removeTyping(tid);
+    // Resposta parcial não entra no histórico: sai da tela para o retry não duplicar
+    bubble?.remove();
     showToast(e.message, 'error', 10000, { label: 'Tentar de novo', onClick: () => requestReply() });
   } finally {
     if (btn) btn.disabled = false;
@@ -321,6 +339,55 @@ function addTyping() {
 
 function removeTyping(id) { document.getElementById(id)?.remove(); }
 
+/** Bolha da persona que cresce conforme os tokens chegam. */
+function addStreamingMessage() {
+  const msgs = document.getElementById('iv-chat-messages');
+  if (!msgs) return null;
+
+  const div = document.createElement('div');
+  div.className = 'msg msg-persona';
+
+  const avatar = document.createElement('div');
+  avatar.className = 'msg-avatar';
+  avatar.textContent = persona?.emoji || '👤';
+
+  const wrap = document.createElement('div');
+  wrap.style.maxWidth = 'calc(100% - 48px)';
+
+  const name = document.createElement('div');
+  name.className = 'msg-name';
+  name.textContent = persona?.name || 'Persona';
+
+  const bubble = document.createElement('div');
+  bubble.className = 'msg-bubble';
+
+  const text = document.createElement('span');
+  text.className = 'stream-text';
+
+  const caret = document.createElement('span');
+  caret.className = 'stream-caret';
+  caret.setAttribute('aria-hidden', 'true');
+  caret.textContent = '▍';
+
+  bubble.append(text, caret);
+  wrap.append(name, bubble);
+  div.append(avatar, wrap);
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+
+  return {
+    update(value) {
+      text.innerHTML = escapeHtml(value).replace(/\n/g, '<br>');
+      msgs.scrollTop = msgs.scrollHeight;
+    },
+    finish() {
+      caret.remove();
+      msgs.scrollTop = msgs.scrollHeight;
+    },
+    remove() { div.remove(); },
+  };
+}
+
 function updateQuestionCounter() {
   const countEl = document.getElementById('iv-q-count');
   const recEl = document.getElementById('iv-q-rec');
@@ -330,27 +397,55 @@ function updateQuestionCounter() {
 
 async function generateReport(container) {
   if (conversationHistory.length < 2) { showToast('Faça ao menos uma pergunta antes de gerar o relatório.', 'warning'); return; }
+
   goToScreen(container, 4);
-  document.getElementById('iv-report-loading').style.display = 'flex';
-  document.getElementById('iv-report-content').style.display = 'none';
+  document.getElementById('iv-report-loading').style.display = 'none';
+  document.getElementById('iv-report-content').style.display = 'block';
+  const card = document.getElementById('iv-report-card');
+
+  // Enquanto gera, as ações do relatório ficam bloqueadas
+  const actionBtns = ['#iv-copy-report', '#iv-download-md', '#iv-save-interview']
+    .map(sel => container.querySelector(sel))
+    .filter(Boolean);
+  actionBtns.forEach(b => { b.disabled = true; });
 
   const transcript = conversationHistory.map(m => `${m.role === 'user' ? 'PESQUISADOR' : persona.name.split(' ')[0].toUpperCase()}: ${m.content}`).join('\n\n');
 
+  // O streaming mostra o texto enquanto chega; o Markdown final renderiza ao terminar
+  const controller = new AbortController();
+  const view = createStreamingView(card, { label: 'Sintetizando insights…' });
+  view?.onStop(() => controller.abort());
+
+  let acc = '';
   try {
-    const reply = await callAI(buildReportSystem(persona), [{ role: 'user', content: `TRANSCRIÇÃO:\n\n${transcript}` }], 2500);
+    const reply = await callAIStream(
+      buildReportSystem(persona),
+      [{ role: 'user', content: `TRANSCRIÇÃO:\n\n${transcript}` }],
+      2500,
+      {
+        signal: controller.signal,
+        onToken: (delta) => { acc += delta; view?.update(acc); },
+      },
+    );
+
     reportText = reply;
-    const card = document.getElementById('iv-report-card');
+    view?.finish();
     if (card) card.innerHTML = renderMarkdownReport(reply, { personaName: persona.name });
-    document.getElementById('iv-report-loading').style.display = 'none';
-    document.getElementById('iv-report-content').style.display = 'block';
   } catch (e) {
-    document.getElementById('iv-report-loading').style.display = 'none';
-    const content = document.getElementById('iv-report-content');
-    if (content) {
-      content.innerHTML = '<div class="error-msg" id="iv-report-error"></div>';
-      content.style.display = 'block';
+    view?.finish();
+
+    if (controller.signal.aborted && acc.trim()) {
+      // Usuário interrompeu: mantém o que já foi gerado e permite salvar
+      reportText = acc;
+      if (card) card.innerHTML = renderMarkdownReport(acc, { personaName: persona.name });
+      showToast('Geração interrompida — relatório parcial mantido. Você pode salvar o que já veio.', 'warning', 9000);
+    } else {
+      reportText = '';
+      if (card) card.innerHTML = '<div class="error-msg" id="iv-report-error"></div>';
       showInlineError(document.getElementById('iv-report-error'), e.message, () => generateReport(container));
     }
+  } finally {
+    actionBtns.forEach(b => { b.disabled = false; });
   }
 }
 
