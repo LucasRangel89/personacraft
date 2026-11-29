@@ -3,6 +3,7 @@ import { store } from '../core/store.js';
 import { studyPlanMarkdown } from '../core/study.js';
 import { claimsMarkdown } from '../core/claims.js';
 import { codingMarkdown } from '../core/synthesis.js';
+import { trendStudyMarkdown } from '../core/triangulation.js';
 import { exportJSON, exportMarkdown } from '../utils/export.js';
 import { parseBackup } from '../core/backup.js';
 import { formatDate, showToast, ageLabel } from '../utils/helpers.js';
@@ -220,7 +221,7 @@ function exportItemAsMarkdown(type, id) {
     item = s.trends.find(t => t.id === id);
     if (!item) return;
     title = `tendencia-${item.hypothesis.substring(0, 30).toLowerCase().replace(/\s+/g, '-')}`;
-    md = `# Especulação de Tendências\n\n**Hipótese:** ${item.hypothesis}\n**Domínio:** ${item.domain}\n**Data:** ${formatDate(item.savedAt)}\n\n${item.reportText}`;
+    md = trendStudyMarkdown({ ...item, savedAt: item.savedAt }, formatDate);
   }
 
   if (md) {

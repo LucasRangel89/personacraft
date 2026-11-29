@@ -5,16 +5,19 @@ import { validateTrendPanel, SCHEMA_HINTS } from '../core/schemas.js';
 import { buildTrendPanelSystem, buildTrendInterviewQuestions, buildTrendPersonaSystem, buildTrendReportSystem, ARCHETYPE_LABELS } from '../prompts/trend-system.js';
 import { renderMarkdownReport } from '../utils/markdown.js';
 import { createStreamingView } from '../components/streaming-view.js';
-import { copyToClipboard } from '../utils/export.js';
-import { showToast, showInlineError, ageLabel } from '../utils/helpers.js';
-import { escapeDeep } from '../utils/safe-html.js';
+import { copyToClipboard, exportMarkdown } from '../utils/export.js';
+import { normalizeSignals, addSignal, removeSignal, normalizeChecks, checksToText, trendStudyMarkdown } from '../core/triangulation.js';
+import { showToast, showInlineError, ageLabel, formatDate } from '../utils/helpers.js';
+import { escapeDeep, escapeHtml } from '../utils/safe-html.js';
 import { mapWithConcurrency, createLimiter } from '../utils/concurrency.js';
 
 let trendConfig = {}, trendPanel = [], trendTranscripts = [], trendReportText = '';
+let trendSignals = [], trendChecks = [], savedTrendId = null;
 
 export function renderTrend(container) {
   const savedStudy = store.getKey('currentTrend');
   trendConfig = {}; trendPanel = []; trendTranscripts = []; trendReportText = '';
+  trendSignals = []; trendChecks = []; savedTrendId = null;
   container.innerHTML = buildTrendHTML();
   wireEvents(container);
   if (savedStudy) restoreStudy(container, savedStudy);
@@ -33,6 +36,9 @@ function restoreStudy(c, s) {
   trendPanel = Array.isArray(s.panel) ? s.panel : [];
   trendTranscripts = Array.isArray(s.transcripts) ? s.transcripts : [];
   trendReportText = s.reportText || '';
+  trendSignals = normalizeSignals(s.signals);
+  trendChecks = normalizeChecks(s.checks);
+  savedTrendId = s.id || null;
 
   // Recompõe o formulário da etapa 1
   const setVal = (sel, val) => { const el = c.querySelector(sel); if (el) el.value = val; };
@@ -58,6 +64,7 @@ function restoreStudy(c, s) {
     if (loading) loading.style.display = 'none';
     if (content) content.style.display = 'block';
     if (card) card.innerHTML = renderMarkdownReport(trendReportText, { type: 'trend', config: trendConfig });
+    renderTriangulationPanel(c);
     goTo(c, 4);
   } else if (trendPanel.length) {
     goTo(c, 2);
@@ -95,7 +102,7 @@ function buildTrendHTML() {
   </div></div>
   <div class="screen" id="t-screen-2"><div class="card"><div class="card-title">Gerando painel</div><div class="card-subtitle">5 perfis com arquétipos distintos sendo criados.</div><div id="t-panel-loading" class="loading"><div class="spinner spinner-teal"></div><div class="loading-text">Sintetizando 5 perfis...</div></div><div id="t-panel-grid" class="panel-grid" style="display:none"></div><div id="t-panel-error" class="error-msg" style="display:none"></div></div><div class="mt-6 flex gap-3 justify-end" id="t-panel-actions" style="display:none"><button class="btn btn-ghost" id="t-back-1">← Reconfigurar</button><button class="btn btn-teal" id="t-run-interviews">Iniciar entrevistas →</button></div></div>
   <div class="screen" id="t-screen-3"><div class="card"><div class="card-title">Entrevistando o painel</div><div class="card-subtitle" id="t3-sub">Entrevistas automáticas em andamento.</div><div class="progress-bar"><div class="progress-fill" id="t-progress" style="width:0%"></div></div><div class="panel-grid" id="t-interview-grid"></div></div><div class="mt-6 flex gap-3 justify-end" id="t3-actions" style="display:none"><button class="btn btn-ghost" id="t-back-2">← Painel</button><button class="btn btn-teal" id="t-gen-report">Gerar mapa →</button></div></div>
-  <div class="screen" id="t-screen-4"><div id="t-rpt-loading" class="loading"><div class="spinner spinner-teal"></div><div class="loading-text">Mapeando consensos...</div></div><div id="t-rpt-content" style="display:none"><div class="card" id="t-rpt-card"></div><div class="mt-6 flex gap-3 justify-end"><button class="btn btn-ghost" id="t-back-3">← Entrevistas</button><button class="btn btn-ghost" id="t-copy-rpt">Copiar</button><button class="btn btn-ghost" id="t-save">💾 Salvar</button><button class="btn btn-teal" id="t-new">Novo estudo →</button></div></div></div>
+  <div class="screen" id="t-screen-4"><div id="t-rpt-loading" class="loading"><div class="spinner spinner-teal"></div><div class="loading-text">Mapeando consensos...</div></div><div id="t-rpt-content" style="display:none"><div class="card" id="t-rpt-card"></div><div id="t-triangulation"></div><div class="mt-6 flex gap-3 justify-end"><button class="btn btn-ghost" id="t-back-3">← Entrevistas</button><button class="btn btn-ghost" id="t-copy-rpt">Copiar</button><button class="btn btn-ghost" id="t-export">📄 .MD</button><button class="btn btn-ghost" id="t-save">💾 Salvar</button><button class="btn btn-teal" id="t-new">Novo estudo →</button></div></div></div>
 </div>`;
 }
 
@@ -109,7 +116,8 @@ function wireEvents(c) {
   c.querySelector('#t-back-2')?.addEventListener('click', () => goTo(c,2));
   c.querySelector('#t-gen-report')?.addEventListener('click', () => genReport(c));
   c.querySelector('#t-back-3')?.addEventListener('click', () => goTo(c,3));
-  c.querySelector('#t-copy-rpt')?.addEventListener('click', e => copyToClipboard(trendReportText, e.target));
+  c.querySelector('#t-copy-rpt')?.addEventListener('click', e => copyToClipboard(exportText(), e.target));
+  c.querySelector('#t-export')?.addEventListener('click', exportStudy);
   c.querySelector('#t-save')?.addEventListener('click', saveStudy);
   c.querySelector('#t-new')?.addEventListener('click', () => renderTrend(c));
 }
@@ -300,7 +308,135 @@ async function genReport(c) {
     }
   } finally {
     actionBtns.forEach(b => { b.disabled = false; });
+    if (trendReportText) renderTriangulationPanel(c);
   }
 }
 
-function saveStudy(){if(!trendConfig.hypothesis)return;store.saveTrendStudy({name:trendConfig.hypothesis?.substring(0,60),hypothesis:trendConfig.hypothesis,domain:trendConfig.domain,year:trendConfig.year,techniques:trendConfig.techniques,panel:trendPanel,transcripts:trendTranscripts.filter(Boolean),reportText:trendReportText});showToast('Estudo salvo!','success');}
+/** Persiste a triangulação no estudo já salvo (sem duplicar). */
+function persistTriangulation() {
+  if (!savedTrendId) return false;
+  const updated = store.updateTrendStudy(savedTrendId, { signals: trendSignals, checks: trendChecks });
+  if (!updated) showToast('Não foi possível salvar a triangulação.', 'error');
+  return Boolean(updated);
+}
+
+/** Sinais externos e condições de mundo real, separados do painel sintético. */
+function renderTriangulationPanel(c) {
+  const panel = c.querySelector('#t-triangulation');
+  if (!panel) return;
+
+  panel.innerHTML = `
+    <section class="card" style="margin-top:var(--space-4)" aria-labelledby="t-triangulation-title">
+      <div class="card-title" id="t-triangulation-title">Triangulação externa</div>
+      <div class="card-subtitle">Origem: <strong>fora do painel sintético</strong>. O app não coleta nem verifica estes sinais — registre o que você leu e o que precisaria ser verdade no mundo real.</div>
+
+      <div style="margin-top:var(--space-4)">
+        <div style="font-size:var(--text-xs);color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:var(--space-2)">Sinais externos</div>
+        ${trendSignals.length ? `<ul style="list-style:none;padding:0;margin:0 0 var(--space-3)">
+          ${trendSignals.map(signal => `<li style="border-top:1px solid var(--border-default);padding:var(--space-2) 0;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+            <div>
+              <div style="font-size:var(--text-sm)">${escapeHtml(signal.title)}</div>
+              ${signal.url ? `<a href="${escapeHtml(signal.url)}" target="_blank" rel="noopener noreferrer" style="font-size:var(--text-xs);color:var(--info)">${escapeHtml(signal.url)}</a>` : ''}
+              ${signal.note ? `<div style="font-size:var(--text-xs);color:var(--text-muted);margin-top:2px">${escapeHtml(signal.note)}</div>` : ''}
+            </div>
+            <button type="button" class="btn btn-ghost t-signal-remove" data-id="${escapeHtml(signal.id)}" aria-label="Remover sinal ${escapeHtml(signal.title)}" style="font-size:var(--text-xs)">Remover</button>
+          </li>`).join('')}
+        </ul>` : '<p style="font-size:var(--text-sm);color:var(--text-muted);margin-bottom:var(--space-3)">Nenhum sinal externo registrado.</p>'}
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:var(--space-4)">
+          <div class="form-row" style="flex:1;min-width:160px;margin:0"><label for="t-signal-title">Título</label><input type="text" id="t-signal-title" placeholder="Ex: relatório do setor" maxlength="120"></div>
+          <div class="form-row" style="flex:1;min-width:180px;margin:0"><label for="t-signal-url">Link (opcional)</label><input type="url" id="t-signal-url" placeholder="https://…"></div>
+          <div class="form-row" style="flex:2;min-width:200px;margin:0"><label for="t-signal-note">O que isso indica</label><input type="text" id="t-signal-note" placeholder="Ex: adoção cresceu no segmento X" maxlength="400"></div>
+          <button type="button" class="btn btn-ghost" id="t-signal-add" style="font-size:var(--text-xs)">＋ Adicionar sinal</button>
+        </div>
+
+        <div class="form-row">
+          <label for="t-checks">O que precisaria ser verdade no mundo real</label>
+          <textarea id="t-checks" rows="4" placeholder="Uma condição por linha. Ex: infraestrutura de rede chega às escolas&#10;Ex: compradores aceitam pagar por assento">${escapeHtml(checksToText(trendChecks))}</textarea>
+        </div>
+        <p style="font-size:var(--text-xs);color:var(--text-muted)">Essas condições são hipóteses de validação, não previsões. ${savedTrendId ? 'Alterações são salvas no estudo automaticamente.' : 'Salve o estudo para mantê-las.'}</p>
+      </div>
+    </section>`;
+
+  panel.querySelector('#t-signal-add')?.addEventListener('click', () => {
+    const title = panel.querySelector('#t-signal-title')?.value.trim() || '';
+    const url = panel.querySelector('#t-signal-url')?.value.trim() || '';
+    const note = panel.querySelector('#t-signal-note')?.value.trim() || '';
+    if (!title && !url && !note) {
+      panel.querySelector('#t-signal-title')?.focus();
+      return;
+    }
+
+    const before = trendSignals.length;
+    trendSignals = addSignal(trendSignals, { title, url, note });
+    if (trendSignals.length === before) {
+      showToast('Esse sinal já está registrado.', 'info');
+      return;
+    }
+
+    persistTriangulation();
+    renderTriangulationPanel(c);
+    showToast(savedTrendId ? 'Sinal externo registrado.' : 'Sinal adicionado — salve o estudo para manter.', 'success');
+  });
+
+  panel.querySelectorAll('.t-signal-remove').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      trendSignals = removeSignal(trendSignals, btn.dataset.id);
+      persistTriangulation();
+      renderTriangulationPanel(c);
+    });
+  });
+
+  panel.querySelector('#t-checks')?.addEventListener('change', (e) => {
+    trendChecks = normalizeChecks(e.target.value);
+    persistTriangulation();
+  });
+}
+
+/** Texto completo do estudo, com as duas origens separadas. */
+function exportText() {
+  return trendStudyMarkdown({
+    ...trendConfig,
+    reportText: trendReportText,
+    signals: trendSignals,
+    checks: trendChecks,
+  }, formatDate);
+}
+
+function exportStudy() {
+  if (!trendConfig.hypothesis) return;
+  const slug = trendConfig.hypothesis.toLowerCase().replace(/\s+/g, '-').slice(0, 40);
+  exportMarkdown(exportText(), `tendencia-${slug}`);
+  showToast('Estudo exportado com as origens separadas.', 'success');
+}
+
+function saveStudy() {
+  if (!trendConfig.hypothesis) return;
+
+  const payload = {
+    name: trendConfig.hypothesis?.substring(0, 60),
+    hypothesis: trendConfig.hypothesis,
+    domain: trendConfig.domain,
+    year: trendConfig.year,
+    techniques: trendConfig.techniques,
+    panel: trendPanel,
+    transcripts: trendTranscripts.filter(Boolean),
+    reportText: trendReportText,
+    signals: trendSignals,
+    checks: trendChecks,
+  };
+
+  const updating = Boolean(savedTrendId);
+  const entry = updating
+    ? store.updateTrendStudy(savedTrendId, payload)
+    : store.saveTrendStudy(payload);
+
+  if (!entry) {
+    showToast('Não foi possível salvar o estudo.', 'error');
+    return;
+  }
+
+  savedTrendId = entry.id;
+  renderTriangulationPanel(document);
+  showToast(updating ? 'Estudo atualizado!' : 'Estudo salvo!', 'success');
+}
