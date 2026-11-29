@@ -100,6 +100,8 @@ function updateLibrary(container) {
         }
       }
     });
+  });
+
   container.querySelectorAll('.lib-export-md').forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();

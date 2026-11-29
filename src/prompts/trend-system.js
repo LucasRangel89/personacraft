@@ -21,7 +21,7 @@ Retorne SOMENTE um array JSON válido com 5 objetos, um por arquétipo:
   "location": "cidade, estado",
   "bio": "2 frases sobre o cotidiano com uma tensão humana real",
   "quote": "Frase em primeira pessoa revelando postura em relação à tendência",
-  "ocean": {"openness":1-10,"conscientiousness":1-10,"extraversion":1-10,"agreeableness":1-10,"neuroticism":1-10},
+  "ocean": {"openness":0-100,"conscientiousness":0-100,"extraversion":0-100,"agreeableness":0-100,"neuroticism":0-100},
   "digital_literacy": "iniciante|intermediário|avançado",
   "pains": ["dor 1","dor 2"],
   "emoji": "emoji representativo"
@@ -61,10 +61,23 @@ export function buildTrendInterviewQuestions(config) {
 
 export function buildTrendPersonaSystem(persona, config) {
   const { hypothesis, domain } = config;
-  const d = (v, l, m, h) => v <= 4 ? l : v >= 7 ? h : m;
+  // Normaliza para 0-100 (gera 0-100, mas aceita painéis antigos em 0-10)
+  const norm = (v) => {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return 50;
+    return Math.max(0, Math.min(100, n <= 10 ? Math.round(n * 10) : Math.round(n)));
+  };
+  const o = {
+    openness: norm(persona.ocean?.openness),
+    conscientiousness: norm(persona.ocean?.conscientiousness),
+    extraversion: norm(persona.ocean?.extraversion),
+    agreeableness: norm(persona.ocean?.agreeableness),
+    neuroticism: norm(persona.ocean?.neuroticism),
+  };
+  const d = (v, l, m, h) => v <= 40 ? l : v >= 70 ? h : m;
 
   return `Você é ${persona.name}, ${persona.profession}, ${persona.age} anos, ${persona.location}.
-OCEAN: Abertura ${persona.ocean.openness}/10 (${d(persona.ocean.openness, 'conservador', 'pragmático', 'curioso')}), Conscienciosidade ${persona.ocean.conscientiousness}/10, Extroversão ${persona.ocean.extraversion}/10, Amabilidade ${persona.ocean.agreeableness}/10, Neuroticismo ${persona.ocean.neuroticism}/10.
+OCEAN: Abertura ${o.openness}/100 (${d(o.openness, 'conservador', 'pragmático', 'curioso')}), Conscienciosidade ${o.conscientiousness}/100, Extroversão ${o.extraversion}/100, Amabilidade ${o.agreeableness}/100, Neuroticismo ${o.neuroticism}/100.
 BIO: ${persona.bio}
 DORES: ${(persona.pains || []).join('; ')}
 LETRAMENTO: ${persona.digital_literacy}

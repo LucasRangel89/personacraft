@@ -7,7 +7,6 @@ import { callAI, parseJSON } from '../core/ai-provider.js';
 import { PERSONA_SYSTEM, buildPersonaUserMessage } from '../prompts/persona-system.js';
 import { buildInterviewSystem, buildReportSystem, SUGGESTED_QUESTIONS } from '../prompts/interview-system.js';
 import { renderMarkdownReport } from '../utils/markdown.js';
-import { renderMarkdownReport } from '../utils/markdown.js';
 import { copyToClipboard, exportMarkdown, exportText } from '../utils/export.js';
 import { OCEAN_KEYS, OCEAN_SHORT, OCEAN_FULL, LITERACY_MAP, showToast } from '../utils/helpers.js';
 import { renderOceanRadar } from '../components/ocean-radar.js';
@@ -21,6 +20,8 @@ let questionCount = 0;
 export function renderInterview(container) {
   persona = store.getKey('currentPersona');
   const sessionToLoad = store.getKey('currentInterview');
+  // Consome a sessão vinda da Biblioteca para não reabri-la em toda visita
+  if (sessionToLoad) store.set({ currentInterview: null });
 
   conversationHistory = sessionToLoad ? sessionToLoad.conversationHistory : [];
   reportText = sessionToLoad ? sessionToLoad.reportText : '';
@@ -138,7 +139,7 @@ function wireEvents(container) {
   container.querySelector('#iv-save-interview')?.addEventListener('click', saveInterview);
   container.querySelector('#iv-new-study')?.addEventListener('click', () => {
     persona = null; conversationHistory = []; reportText = ''; questionCount = 0;
-    store.set({ currentPersona: null, conversationHistory: [] });
+    store.set({ currentPersona: null, currentInterview: null, conversationHistory: [] });
     goToScreen(container, 1);
   });
 

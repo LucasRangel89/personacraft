@@ -1,0 +1,253 @@
+# PersonaCraft — Análise do Estado Atual e Roadmap Priorizado
+
+> Documento gerado em **29/11/2026**, a partir da inspeção do código, do build de produção
+> e de testes de fumaça (smoke tests) executados nas 5 rotas do app.
+> Cobre: o que existe hoje, o que está quebrado, riscos e uma lista **ordenada** de sugestões.
+
+---
+
+## 1. Sumário executivo
+
+| Dimensão | Situação |
+|---|---|
+| **Build de produção** | ❌ Quebrado no commit original → ✅ corrigido nesta entrega |
+| **Execução no navegador** | ❌ Impossível antes (erro de sintaxe) → ✅ as 5 rotas renderizam sem erro |
+| **Deploy / CI** | ❌ Inexistente → ✅ workflow de GitHub Pages adicionado |
+| **Cobertura de testes** | ❌ 0% (nenhum test runner configurado) |
+| **Qualidade de código** | 🟡 Boa organização em `core / pages / components / prompts / styles`, mas com duplicação e trechos densos |
+| **Documentação** | 🔴 Sem README; sem contrato de dados; prompts sem versionamento |
+| **Segurança / privacidade** | 🟡 Chave de API em `localStorage` + renderização de saída da IA via `innerHTML` (risco de XSS) |
+| **Acessibilidade** | 🔴 Zero atributos `aria-*`, `role` ou `alt`; navegação só por mouse |
+
+O projeto é um **protótipo funcional bem desenhado** (visão de produto clara, prompts de qualidade,
+UI consistente), mas estava **em estado “não executável”**: dois erros de sintaxe impediam qualquer
+build. Além disso havia um bug silencioso grave de **modelo de dados** (escala OCEAN incompatível)
+que degradava a qualidade do recurso principal — a entrevista sintética.
+
+Com as correções desta entrega, o app **builda, roda e está publicado**, o que permite validar a
+hipótese de produto com usuários reais antes de investir em refinamento.
+
+---
+
+## 2. O que o produto faz hoje
+
+PersonaCraft é um **SPA estático** (sem backend) de pesquisa sintética com IA. Quatro fluxos:
+
+1. **Nova Persona** (`src/pages/persona-generator.js`)
+   - *Gerador rápido*: proto-persona a partir de uma frase + contexto (JSON enxuto).
+   - *Wizard detalhado* (5 passos, `src/components/wizard-modal.js`): produto, problema, dados
+     demográficos, sliders OCEAN, JTBD/dores/motivações → persona completa.
+2. **Entrevista Sintética** (`src/pages/interview.js`): gera uma persona entrevistável, chat em
+   tempo real com anti-sycophancy explícito, contador de perguntas e relatório em Markdown.
+3. **Especulação de Tendências** (`src/pages/trend.js`): painel de 5 arquétipos de adoção
+   (entusiasta, pragmático, conservador, cético, especialista), entrevistas automáticas com
+   3 técnicas de interrogação (deslocamento temporal, arqueologia de fricção, possível adjacente)
+   e mapa de consenso/fraturas.
+4. **Biblioteca** (`src/pages/library.js`): acervo local com busca, filtros, exclusão e export
+   JSON/Markdown.
+
+**Stack**: Vite 6 + JavaScript puro (ESM), roteador próprio baseado em hash, store com
+`localStorage`, CSS modular com design tokens, gráfico radar em SVG, OpenRouter como único
+provedor de IA (chamada `fetch` direto do navegador com a chave do usuário).
+
+**Inventário**: 5.834 linhas em `src/` (32 arquivos JS + 15 CSS), bundle de produção
+**98 KB JS / 27 KB gzip** + 48 KB CSS / 9 KB gzip. Sem dependências de runtime — apenas `vite`
+em `devDependencies`. Isso é ótimo: baixo atrito, deploy trivial, sem supply chain.
+
+---
+
+## 3. O que encontrei (e o que já foi corrigido)
+
+### 3.1 Bloqueadores — **corrigidos nesta entrega**
+
+| # | Problema | Onde | Impacto |
+|---|---|---|---|
+| B1 | `import { renderMarkdownReport }` duplicado → `SyntaxError: Identifier ... already declared` | `src/pages/interview.js:9-10` | Build e execução do app falhavam por completo |
+| B2 | Faltava o `});` de fechamento do `forEach('.lib-card-click')` → `SyntaxError: missing ) after argument list` | `src/pages/library.js:103` | Idem (o Rollup abortava a compilação) |
+| B3 | URLs absolutas (`/assets/...`, `/favicon.svg`) quebram em subpasta do GitHub Pages | `vite.config.js` + `index.html` | Site publicado ficaria em branco (404 nos assets) |
+
+### 3.2 Bugs de comportamento — **corrigidos nesta entrega**
+
+| # | Problema | Onde | Impacto |
+|---|---|---|---|
+| B4 | **Escala OCEAN incompatível**: prompts geram OCEAN 0-100, mas o prompt de entrevista lia como `/10` com cortes em 4 e 7 → com 72, por exemplo, **todos** os traços viravam “alto” (persona com a mesma personalidade sempre) | `src/prompts/interview-system.js` | Comprometia o núcleo do produto (fidelidade psicológica da entrevista) |
+| B5 | Mesma inconsistência no modo Tendências (0-10 gerado, 0-100 esperado pelo radar) | `src/prompts/trend-system.js` | Personagens do painel com radar quase vazio / leitura inconsistente |
+| B6 | Bug fatal latente: persona sem `ocean` (proto-persona) quebrava a entrevista com `Cannot read properties of undefined` | `src/prompts/interview-system.js` | Crash em fluxo legítimo do produto |
+| B7 | Clicar em um estudo de tendência salvo na Biblioteca abria a tela vazia de configuração — o estudo era **descartado** | `src/pages/trend.js` | Perda de trabalho para o usuário |
+| B8 | Sessão de entrevista carregada nunca era “consumida” → toda visita a `/interview` reabria o relatório antigo | `src/pages/interview.js` | Confusão de estado / sensação de app travado |
+
+### 3.3 Verificações realizadas
+
+- `node --check` em todos os arquivos de `src/` — limpo após as correções.
+- `vite build` — 22 módulos, sem warnings.
+- Smoke test em JSDOM (bundle IIFE + `DOMContentLoaded` + troca de hash): **0 erros de console**
+  em `#/`, `#/persona`, `#/interview`, `#/trends`, `#/library`; estado persistido e restauração
+  de itens salvos validados.
+- Workflow de deploy validado em `master` (ver seção 6).
+
+---
+
+## 4. Dívidas técnicas e riscos (ainda abertos)
+
+### 4.1 Arquitetura / código
+
+| Risco | Detalhe |
+|---|---|
+| **Duplicação de UI** | O card de persona existe duas vezes (`renderPersonaCardHTML` em `persona-generator.js` e `renderPersonaCard` em `interview.js`), ~150 linhas quase idênticas → toda mudança visual precisa ser feita em 2+ lugares |
+| **Sem contrato de dados** | `parseJSON()` só recorta do primeiro `{` ao último `}`. Se a IA devolver JSON inválido/parcial, o app quebra ou salva registro incompleto. Não há schema, validação nem retry |
+| **Estado global mutável** | `trend.js` e `interview.js` usam variáveis de módulo como estado de tela; `store` já existe mas não é a fonte única |
+| **Trechos ilegíveis** | `trend.js` concentra funções em linhas de 300+ caracteres (minificado à mão), difícil de manter |
+| **Modelos hardcoded** | Lista fixa em `ai-provider.js`, com IDs que a OpenRouter já descontinuou (ex.: `qwen/qwen-2-72b-instruct:free`) → usuário pode escolher modelo inexistente e receber erro |
+| **Sem abort/timeout/retry** | Um request travado deixa o botão desabilitado e o spinner eterno; não há `AbortController` |
+| **Sem streaming** | Relatórios de 2.500-3.500 tokens só aparecem no fim (10-40 s de “loading”) |
+| **Painel sequencial** | 5 personas × 3 perguntas = **15 chamadas em série** no fluxo de Tendências (1-3 min). Poderia ser paralelizado com limite de concorrência |
+| **Código morto** | `mount()`, `debounce()`, `html\`\``, `events` bus, `exportText`, `OCEAN_*`/`LITERACY_MAP` não usados em todo lugar |
+
+### 4.2 Segurança / privacidade
+
+- **Chave de API no `localStorage` em texto puro**, exposta a qualquer XSS e a qualquer script de
+  terceiro. Como o app é 100% client-side, não há como evitar totalmente; a mitigação é não gerar
+  XSS e avisar o usuário (chave com limite de crédito).
+- **XSS por conteúdo de IA**: 31 usos de `innerHTML` e o renderizador de Markdown
+  (`src/utils/markdown.js`) injeta o texto da IA **sem escapar**. Um modelo comprometido (ou uma
+  resposta “maliciosa” induzida por prompt) pode executar script na página — e, portanto, ler a
+  chave de API do `localStorage`.
+- **Inline handlers** (`onclick=` em `dashboard.js`) exigiriam `unsafe-inline` se houvesse CSP;
+  também impedem uma CSP estrita.
+
+### 4.3 Produto / UX
+
+- Não há **importação** do JSON exportado (backup só de ida).
+- Biblioteca tem busca e filtros, mas não tem **tags, pastas, ordenação, edição nem duplicação**.
+- Sem estados de erro amigáveis: mensagem crua do provedor; sem botão “tentar de novo”.
+- Sem `@media print` / export PDF de relatórios (o entregável natural de uma pesquisa).
+- Nenhum tratamento de **quota do `localStorage`** (~5 MB): transcrições longas podem estourar e
+  falham silenciosamente (`console.warn` apenas).
+- Cópia em português fixa no código (sem camada de i18n).
+- Fontes via Google Fonts (dependência externa; sem fallback há perda de identidade visual offline).
+
+### 4.4 Engenharia / processo
+
+- **Zero testes**, nenhum linter/formatter, nenhum `npm run test`/`lint`.
+- Sem README, sem `LICENSE`, sem `description`/`repository`/`engines` no `package.json`.
+- Sem `CHANGELOG` nem versionamento de prompts (mudar um prompt muda o contrato de dados sem
+  rastro).
+- `prints/` (~800 KB) e `prototypes/` (~105 KB) na raiz: valiosos como referência histórica, mas
+  deveriam morar em `docs/referencia/` para não poluir a árvore.
+
+### 4.5 Acessibilidade
+
+- 0 atributos `aria-*`, `role` ou `alt`; ícones são emojis sem rótulo acessível.
+- Sidebar mobile sem foco preso/gaveta sem `aria-expanded`; wizard sem `role="dialog"` nem
+  `aria-modal`; sem `:focus-visible` consistente; contraste do texto `--text-faint` provavelmente
+  abaixo de 4.5:1.
+
+---
+
+## 5. Sugestões ordenadas (roadmap)
+
+Critérios: **(a)** desbloqueia uso real, **(b)** reduz risco de perder trabalho/dados,
+**(c)** melhora a qualidade do insight gerado, **(d)** sustenta evolução. Esforço: S ≤ ½ dia,
+M = 1-2 dias, L = 3-5 dias (1 pessoa).
+
+### P0 — Antes de divulgar o link (esta semana)
+
+| Ordem | Sugestão | Por quê | Esforço |
+|---|---|---|---|
+| 1 | ✅ **Corrigir build + publicar no Pages** (feito) | Sem isso nada é testável | S |
+| 2 | **Escape/sanitização de HTML** no `renderMarkdownReport` e em todo `innerHTML` com dado de IA (usar `textContent` + allowlist de Markdown) | Protege a chave do usuário e o navegador de XSS via resposta do modelo | S |
+| 3 | **Aviso claro de uso da chave**: banner “sua chave fica só neste navegador (localStorage); use uma chave com limite de crédito” + botão “apagar chave” | Transparência mínima para um app público | S |
+| 4 | **Validação + retry do JSON da IA** (checar campos obrigatórios, 1 retentativa com “corrija o JSON”, erro amigável) | Hoje 1 resposta malformada = fluxo perdido | M |
+| 5 | **Timeout + `AbortController` + botão “Tentar de novo”** em toda chamada | Elimina o spinner eterno | S |
+| 6 | **Atualizar lista de modelos** (ou carregar `/api/v1/models` da OpenRouter dinamicamente e filtrar gratuitos) | Evita erro com IDs descontinuados | S |
+
+### P1 — Primeira iteração de produto (2-3 semanas)
+
+| Ordem | Sugestão | Por quê | Esforço |
+|---|---|---|---|
+| 7 | **Importar JSON da biblioteca** + “Exportar tudo” com data; corrigir quota com aviso e compressão | Backup/portabilidade; hoje o acervo é frágil | S |
+| 8 | **Componente único de card de persona** (eliminar duplicação `renderPersonaCard*`) | Toda melhoria visual futura fica 2× mais barata | M |
+| 9 | **Streaming das respostas** (SSE da OpenRouter) na entrevista e nos relatórios | Percepção de velocidade: 10-40 s → primeira palavra em ~1 s | M |
+| 10 | **Paralelizar o painel de tendências** com limite de concorrência (ex.: 3) + progresso por persona | 1-3 min → ~40 s no fluxo mais pesado | S |
+| 11 | **Export PDF / `@media print`** dos relatórios | É o artefato que o pesquisador entrega ao time | M |
+| 12 | **Biblioteca 2.0**: tags, ordenação, renomear, duplicar, busca dentro das transcrições | Transforma “acervo” em ferramenta de trabalho | M |
+| 13 | **Acessibilidade baseline**: `aria-label` em ícones, `role="dialog"`/foco no wizard, `:focus-visible`, contraste AA, navegação por teclado | Requisito para uso corporativo e para qualquer auditoria | M |
+| 14 | **Tratamento de erro global** (`window.onerror`/`unhandledrejection` → toast + log) | Evita tela muda sem diagnóstico | S |
+
+### P2 — Consolidação e confiança no método (1-2 meses)
+
+| Ordem | Sugestão | Por quê | Esforço |
+|---|---|---|---|
+| 15 | **Testes**: Vitest + JSDOM cobrindo builders de prompt, `parseJSON`, `renderMarkdownReport`, store e fluxo de rotas (o smoke test desta entrega já é o embrião) | Rede de segurança para refatorar | M |
+| 16 | **Lint/format** (ESLint + Prettier) e **CI** (build + lint + test em PR) | Consistência e prevenção dos erros B1/B2 | S |
+| 17 | **Validação de schema** dos objetos de persona/estudo (Zod ou validador manual) + versionamento de prompt (`promptVersion` salvo com cada item) | Rastreabilidade metodológica dos dados de pesquisa | M |
+| 18 | **Reformatação de `trend.js`** em funções legíveis + mover estado de tela para o `store` | Manutenibilidade do fluxo mais complexo | M |
+| 19 | **README + docs de arquitetura + LICENSE + metadados do `package.json`** | Onboarding e credibilidade do repositório | S |
+| 20 | **Comparação de personas/estudos lado a lado** e “mesclar achados” de várias entrevistas | Sobe o nível de análise: 1 entrevista → síntese | L |
+| 21 | **Custos e tokens por execução** (contador local) | Pesquisador entende o custo do estudo | S |
+
+### P3 — Visão de produto (backlog exploratório)
+
+| Ordem | Sugestão | Por quê | Esforço |
+|---|---|---|---|
+| 22 | **Backend opcional** (proxy serverless) para não expor a chave no navegador, permitir multiusuário e histórico compartilhado | Remove o maior limitador de adoção em times | L |
+| 23 | **PWA / offline** (service worker + cache dos assets e do acervo) | Uso em campo e resiliência de rede | M |
+| 24 | **Confiança calibrada**: cada insight com nível de confiança + evidência citada (já existe no prompt de tendências — falta na entrevista) e checklist de validação com usuários reais | Diferencial metodológico honesto | M |
+| 25 | **i18n (pt-BR/en)**, temas alternativos, densidade de UI | Alcance | M |
+| 26 | **Novos métodos**: teste de usabilidade sintético (tarefas + fricções), focus group com 3-4 personas, análise de concorrentes | Expande o “canivete” de pesquisa | L |
+
+### Ordem recomendada de execução (sprints)
+
+1. **Sprint 1 (P0)**: itens 2 → 3 → 6 → 5 → 4. Objetivo: link público seguro e estável.
+2. **Sprint 2 (P1)**: 7 → 10 → 9 → 8 → 14. Objetivo: velocidade percebida e acervo confiável.
+3. **Sprint 3 (P1/P2)**: 11 → 12 → 13 → 15 → 16 → 17. Objetivo: entregável de pesquisa + base de engenharia.
+4. **Sprint 4 (P2/P3)**: 18 → 19 → 20 → 21 → 22.
+
+---
+
+## 6. Deploy no GitHub Pages
+
+### Como está configurado
+
+- `vite.config.js` usa `base: './'` → os assets saem com caminho **relativo**, então o build
+  funciona em `usuario.github.io/personacraft/`, em domínio próprio ou em qualquer subpasta, sem
+  editar config ao renomear o repositório.
+- `.github/workflows/deploy.yml`: em cada push em `master` (ou execução manual via
+  *workflow_dispatch*) → `npm ci` → `npm run build` → `actions/configure-pages` (tenta habilitar o
+  Pages com source “GitHub Actions”) → `upload-pages-artifact` → `deploy-pages`.
+- URL esperada: **https://lucasrangel89.github.io/personacraft/**
+
+### Requisitos / observações importantes
+
+1. **Repositório privado**: o GitHub Pages para repositórios **privados** exige plano pago
+   (Pro/Team/Enterprise). Se o deploy falhar com erro de Pages indisponível, a saída é
+   **tornar o repositório público** (Settings → General → Danger Zone → Change visibility) ou
+   usar um plano pago. O workflow em si já está pronto.
+2. **Habilitar Pages** (se a automação não conseguir): Settings → Pages → *Build and deployment* →
+   Source **GitHub Actions**. O `actions/configure-pages` tenta fazer isso sozinho
+   (`enablement: true`).
+3. **A chave de API não vai para o servidor**: é digitada na barra lateral e guardada no
+   `localStorage` do visitante. Cada pessoa usa a própria chave da OpenRouter — logo, o site pode
+   ser público sem custo de tokens para o dono do repositório.
+4. **Roteamento**: o app usa hash (`#/persona`), então não precisa de `404.html` nem de regra de
+   rewrite no Pages.
+
+### Checklist pós-deploy
+
+- [ ] Abrir a URL raiz e confirmar que o dashboard carrega (sem 404 de `assets/`).
+- [ ] Colar uma chave OpenRouter e verificar “✓ Chave configurada”.
+- [ ] Gerar 1 proto-persona (fluxo rápido) e salvar na Biblioteca.
+- [ ] Rodar 1 entrevista com 2 perguntas e gerar relatório.
+- [ ] Recarregar a página e confirmar que o acervo persiste.
+- [ ] Testar no celular (sidebar mobile, chat, scroll).
+
+---
+
+## 7. Definição de pronto (proposta)
+
+- **Build + deploy automáticos** em cada merge (feito).
+- **Nenhum erro de console** nas 5 rotas e nos 4 fluxos (smoke test automatizado no CI).
+- **Nenhum `innerHTML` com texto de IA sem escape** (item 2).
+- **Todo fluxo de IA** tem timeout, retry e mensagem de erro acionável (itens 4 e 5).
+- **Backup restaurável**: importar o JSON exportado (item 7).
+- **Cobertura mínima de testes** nos módulos puros (prompts, markdown, store) (item 15).
