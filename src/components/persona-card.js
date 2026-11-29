@@ -12,6 +12,7 @@
 
 import { renderOceanRadar } from './ocean-radar.js';
 import { escapeDeep, escapeHtml } from '../utils/safe-html.js';
+import { describeOcean } from '../utils/personality.js';
 
 const TILE_STYLE = 'background:var(--bg-surface);border:1px solid var(--border-default);border-radius:var(--radius-md);padding:var(--space-5)';
 const TILE_TITLE = 'font-size:var(--text-sm);margin-bottom:var(--space-3);text-transform:uppercase;letter-spacing:1px';
@@ -22,9 +23,12 @@ export function isDetailedPersona(persona) {
   return Boolean(persona) && (persona.type === 'detailed' || Boolean(persona.ocean));
 }
 
-/** Título humano do card, usado pela página do gerador. */
+/**
+ * Título humano do card, usado pela página do gerador.
+ * Evita rótulos avaliativos: detalhamento não é confiança (ver docs/ANALISE-TEORICA.md).
+ */
 export function personaTypeLabel(persona) {
-  return isDetailedPersona(persona) ? 'Persona Refinada' : 'Proto-Persona';
+  return isDetailedPersona(persona) ? 'Perfil detalhado' : 'Proto-persona (esboço)';
 }
 
 /** Nunca deixe `undefined`/`null` vazarem para o HTML. */
@@ -33,13 +37,14 @@ const list = (value) => (Array.isArray(value) ? value : []);
 
 /** Cabeçalho: avatar, nome, selo de confiança, metadados e citação. */
 function identityHTML(persona, detailed) {
+  // "Detalhado" descreve a origem do perfil (wizard/entrevista) — não é evidência.
   const badge = detailed
-    ? '<span class="badge badge-detailed" style="background:rgba(16,185,129,0.1);color:var(--success)">High Confidence</span>'
-    : '<span class="badge badge-hypothesis" style="background:rgba(59,130,246,0.1);color:var(--info)">Hipótese</span>';
+    ? '<span class="badge badge-detailed" style="background:rgba(16,185,129,0.1);color:var(--success)">Perfil detalhado</span>'
+    : '<span class="badge badge-hypothesis" style="background:rgba(59,130,246,0.1);color:var(--info)">Esboço (hipótese)</span>';
 
   const meta = [
     str(persona.profession),
-    persona.age === null || persona.age === undefined || persona.age === '' ? '' : `${persona.age} anos`,
+    Number(persona.age) > 0 ? `${persona.age} anos` : '',
     str(persona.location),
   ].filter(Boolean).join(' • ');
 
@@ -47,7 +52,7 @@ function identityHTML(persona, detailed) {
 
   return `
     <div class="persona-card-header" style="display:flex;gap:var(--space-5);align-items:flex-start;margin-bottom:var(--space-6);flex-wrap:wrap">
-      <div class="persona-card-avatar" style="width:80px;height:80px;border-radius:50%;background:var(--violet-dim);border:2px solid rgba(139,92,246,0.2);display:flex;align-items:center;justify-content:center;font-size:2.5rem;flex-shrink:0">
+      <div class="persona-card-avatar" aria-hidden="true" style="width:80px;height:80px;border-radius:50%;background:var(--violet-dim);border:2px solid rgba(139,92,246,0.2);display:flex;align-items:center;justify-content:center;font-size:2.5rem;flex-shrink:0">
         ${str(persona.emoji) || '👤'}
       </div>
       <div style="flex:1;min-width:260px">
@@ -79,10 +84,19 @@ function bioHTML(persona, detailed) {
 function oceanTile(persona, detailed) {
   if (!detailed || !persona.ocean) return '';
   const narrative = str(persona.ocean_narrative);
+  const traits = describeOcean(persona.ocean);
+
+  // O radar é decorativo: a informação acessível está na lista abaixo.
   return `
     <div class="persona-tile persona-tile-ocean" style="${TILE_STYLE}">
       <h3 style="${TILE_TITLE};color:var(--violet-400)">Psicografia (Big 5)</h3>
-      ${renderOceanRadar(persona.ocean)}
+      <div aria-hidden="true">${renderOceanRadar(persona.ocean)}</div>
+      <ul class="ocean-list" aria-label="Traços de personalidade (Big Five)">
+        ${traits.map(t => `<li>
+          <span>${t.label}</span>
+          <span class="ocean-band"><strong>${t.band.label}</strong>${t.value === null ? '' : ` · ${t.value}`}</span>
+        </li>`).join('')}
+      </ul>
       ${narrative ? `<p style="font-size:var(--text-xs);color:var(--text-muted);margin-top:var(--space-3);line-height:1.5">${narrative}</p>` : ''}
     </div>
   `;
@@ -95,7 +109,7 @@ function jtbdTile(persona) {
 
   return `
     <div class="persona-tile persona-tile-jtbd" style="${TILE_STYLE}">
-      <h3 style="${TILE_TITLE};color:var(--success)">JTBD Primário</h3>
+      <h3 style="${TILE_TITLE};color:var(--success)">Job principal (hipótese)</h3>
       ${str(persona.jtbd) ? `<p style="font-size:var(--text-sm);line-height:1.5;margin-bottom:var(--space-5);font-weight:500">${str(persona.jtbd)}</p>` : ''}
 
       ${goals.length || motivations.length ? `
@@ -211,6 +225,7 @@ export function renderPersonaCardBody(personaRaw) {
     bioHTML(persona, detailed),
     tilesHTML(persona, detailed),
     journeyHTML(persona, detailed),
+    `<p class="persona-card-note">Perfil sintético gerado por IA — não é medição psicométrica nem evidência de usuários reais.</p>`,
   ].join('');
 }
 

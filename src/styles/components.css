@@ -565,3 +565,60 @@ select option {
     animation: none;
   }
 }
+
+/* ═══════════════════════════════════════════
+   Acessibilidade — foco visível e listas OCEAN
+   ═══════════════════════════════════════════ */
+
+/* Foco sempre visível para quem navega por teclado (mouse não mostra o anel) */
+:focus-visible {
+  outline: 2px solid var(--violet-400);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Alternativa textual ao radar: os cinco traços com faixa e valor */
+.ocean-list {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ocean-list li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  border-bottom: 1px dashed var(--border-subtle);
+  padding-bottom: 5px;
+}
+
+.ocean-list li:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.ocean-band {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ocean-band strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.persona-card-note {
+  margin-top: var(--space-5);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-default);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  line-height: 1.5;
+}

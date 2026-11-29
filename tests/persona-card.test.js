@@ -56,9 +56,9 @@ describe('isDetailedPersona / personaTypeLabel', () => {
     expect(isDetailedPersona(null)).toBe(false);
   });
 
-  it('rotula proto-persona e persona refinada', () => {
-    expect(personaTypeLabel(proto)).toBe('Proto-Persona');
-    expect(personaTypeLabel(detailed)).toBe('Persona Refinada');
+  it('usa rótulos descritivos (detalhamento não é confiança)', () => {
+    expect(personaTypeLabel(proto)).toBe('Proto-persona (esboço)');
+    expect(personaTypeLabel(detailed)).toBe('Perfil detalhado');
   });
 });
 
@@ -73,9 +73,10 @@ describe('renderPersonaCardBody — conteúdo', () => {
     expect(root.textContent).toContain('Ferramentas espalhadas');
   });
 
-  it('usa selo "Hipótese" e esconde blocos exclusivos de persona detalhada', () => {
+  it('usa selo "Esboço (hipótese)" e esconde blocos exclusivos de persona detalhada', () => {
     const root = mount(renderPersonaCardBody(proto));
     expect(root.querySelector('.badge-hypothesis')).not.toBeNull();
+    expect(root.querySelector('.badge-hypothesis').textContent).toBe('Esboço (hipótese)');
     expect(root.querySelector('.badge-detailed')).toBeNull();
     expect(root.querySelector('svg')).toBeNull();
     expect(root.textContent).not.toContain('Micro-Jornada');
@@ -83,9 +84,10 @@ describe('renderPersonaCardBody — conteúdo', () => {
     expect(root.textContent).not.toContain('Psicografia');
   });
 
-  it('renderiza OCEAN, comportamento, jornada e selo "High Confidence" na detalhada', () => {
+  it('renderiza OCEAN, comportamento, jornada e selo "Perfil detalhado"', () => {
     const root = mount(renderPersonaCardBody(detailed));
     expect(root.querySelector('.badge-detailed')).not.toBeNull();
+    expect(root.querySelector('.badge-detailed').textContent).toBe('Perfil detalhado');
     expect(root.querySelector('.persona-tile-ocean svg')).not.toBeNull();
     expect(root.textContent).toContain('Curiosa, mas avessa a mudanças bruscas.');
     expect(root.textContent).toContain('Aprende por tentativa e erro.');
@@ -94,6 +96,31 @@ describe('renderPersonaCardBody — conteúdo', () => {
     expect(root.textContent).toContain('Descoberta');
     expect(root.textContent).toContain('Uso'); // etapa veio de `phase`
     expect(root.textContent).toContain('WhatsApp');
+  });
+
+  it('mostra os traços OCEAN em faixas e valores legíveis (alternativa ao radar)', () => {
+    const root = mount(renderPersonaCardBody(detailed));
+    const list = root.querySelector('.ocean-list');
+    expect(list).not.toBeNull();
+    expect(list.getAttribute('aria-label')).toContain('Big Five');
+    const items = [...list.querySelectorAll('li')].map(li => li.textContent.replace(/\s+/g, ' ').trim());
+    expect(items).toHaveLength(5);
+    expect(items[0]).toBe('Abertura alta · 72');
+    expect(items[2]).toBe('Extroversão média · 41');
+    // O gráfico é decorativo: quem usa leitor de tela recebe a lista
+    expect(root.querySelector('.persona-tile-ocean [aria-hidden="true"] svg')).not.toBeNull();
+  });
+
+  it('avisa que o perfil é sintético e não é medição psicométrica', () => {
+    const html = renderPersonaCardBody(detailed);
+    expect(html).toContain('persona-card-note');
+    expect(html).toContain('não é medição psicométrica');
+  });
+
+  it('não mostra idade 0 (campo desconhecido não vira dado)', () => {
+    const root = mount(renderPersonaCardBody({ ...proto, age: 0 }));
+    expect(root.querySelector('.persona-card-meta').textContent).not.toContain('0 anos');
+    expect(root.querySelector('.persona-card-meta').textContent).toContain('Professora');
   });
 
   it('omite a bio quando ela não existe', () => {

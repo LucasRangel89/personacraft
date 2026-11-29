@@ -190,8 +190,8 @@ function renderCard(itemRaw) {
     <div class="library-card-footer">
       <div><span class="badge badge-${c.color}">${typeBadge}</span> <span class="library-card-date">${formatDate(item.savedAt)}</span></div>
       <div class="library-card-actions">
-        <button class="lib-export-md icon-btn" data-type="${item._type}" data-id="${item.id}" title="Baixar .MD">📄</button>
-        <button class="lib-delete delete-btn" data-type="${item._type}" data-id="${item.id}" title="Excluir">🗑</button>
+        <button class="lib-export-md icon-btn" data-type="${item._type}" data-id="${item.id}" title="Baixar .MD" aria-label="Baixar ${title} em Markdown"><span aria-hidden="true">📄</span></button>
+        <button class="lib-delete delete-btn" data-type="${item._type}" data-id="${item.id}" title="Excluir" aria-label="Excluir ${title}"><span aria-hidden="true">🗑</span></button>
       </div>
     </div>
   </div>`;

@@ -83,7 +83,7 @@ export function renderInterview(container) {
           <div class="question-counter"><span>Perguntas feitas: <span class="count" id="iv-q-count">0</span></span><span class="recommendation" id="iv-q-rec"> · recomendado: ao menos 5</span></div>
           <div class="chat-input-row">
             <textarea id="iv-chat-input" placeholder="Digite sua pergunta de pesquisa..." rows="2"></textarea>
-            <button class="btn btn-primary" id="iv-send-btn" style="padding:11px 18px">→</button>
+            <button class="btn btn-primary" id="iv-send-btn" style="padding:11px 18px" aria-label="Enviar pergunta">→</button>
           </div>
           <div class="chat-hint">Enter para enviar · Shift+Enter para nova linha</div>
         </div>
