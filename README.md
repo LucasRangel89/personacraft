@@ -128,8 +128,8 @@ para a OpenRouter. Use uma chave com limite de crédito; nenhuma chave é enviad
 - **Fluxo seguro**: wizard com rascunho local, validação por passo, valores escapados, Magic Fill
   que preserva o que você digitou e regeneração de um campo por vez (citação, bio ou JTBD).
 
-O que ainda não foi aplicado (estudo de validade sintético × real, acessibilidade automatizada no
-CI) está registrado em
+A fila teórica está concluída; o que falta é executar o estudo de validade. Itens de produto
+pendentes estão registrados em
 [`docs/BACKLOG-TEORICO.md`](docs/BACKLOG-TEORICO.md) e [`docs/ANALISE-PRODUTO.md`](docs/ANALISE-PRODUTO.md).
 
 ## Streaming das respostas
@@ -204,7 +204,7 @@ src/
 └─ styles/        # tokens, reset, componentes e estilos por página
 prototypes/       # protótipos HTML originais (referência histórica)
 prints/           # capturas de tela das versões anteriores
-docs/             # análise do projeto e roadmap
+docs/             # análise do projeto, roadmap e protocolo de pesquisa
 tests/            # Vitest: sanitização, Markdown e relatórios
 ```
 
@@ -217,3 +217,5 @@ O parecer técnico sobre a **teoria aplicada** — personas, Big Five/OCEAN, JTB
 Nielsen, jornada, foresight e validade dos usuários sintéticos, confrontados com os prompts e a UI —
 está em [`docs/ANALISE-TEORICA.md`](docs/ANALISE-TEORICA.md). A análise de fundamentos, fluxo de
 criação e fila de funcionalidades está em [`docs/ANALISE-PRODUTO.md`](docs/ANALISE-PRODUTO.md).
+O desenho do estudo que compara personas sintéticas com entrevistas reais está em
+[`docs/pesquisa/PROTOCOLO-VALIDADE.md`](docs/pesquisa/PROTOCOLO-VALIDADE.md).
