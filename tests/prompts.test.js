@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { PROTOPERSONA_SYSTEM } from '../src/prompts/protopersona-system.js';
-import { buildInterviewSystem, buildReportSystem, buildGuideUserMessage, GUIDE_SYSTEM } from '../src/prompts/interview-system.js';
+import { buildInterviewSystem, buildReportSystem, buildGuideUserMessage, GUIDE_SYSTEM, CLAIMS_SYSTEM, buildClaimsUserMessage } from '../src/prompts/interview-system.js';
 import { PERSONA_SYSTEM, PERSONA_FIELD_SYSTEM, buildPersonaFieldPrompt, buildWizardPersonaPrompt, buildPersonaUserMessage } from '../src/prompts/persona-system.js';
 import { MINI_IPIP_SYSTEM, buildMiniIPIPUserMessage } from '../src/prompts/mini-ipip-system.js';
 import { buildTrendPanelSystem, buildTrendReportSystem, buildTrendInterviewQuestions, buildTrendPersonaSystem } from '../src/prompts/trend-system.js';
@@ -240,5 +240,29 @@ describe('desenho do estudo nos prompts (T18)', () => {
   it('o system do roteiro proíbe induzir a resposta', () => {
     expect(GUIDE_SYSTEM).toContain('não induza a resposta');
     expect(GUIDE_SYSTEM).toContain('Entre 5 e 8 perguntas');
+  });
+});
+
+describe('triagem de afirmações (T10/T11)', () => {
+  it('o relatório precisa ancorar cada seção em fala literal', () => {
+    const system = buildReportSystem(persona);
+    expect(system).toContain('cite ao menos uma fala literal');
+    expect(system).toContain('quando não houver fala, diga isso');
+  });
+
+  it('a triagem recebe transcrição e relatório, sem veredito', () => {
+    const msg = buildClaimsUserMessage({ transcript: 'PESQUISADOR: e aí?\nMARINA: uso caderno.', report: '## Resumo\nEla prefere papel.' });
+    expect(msg).toContain('TRANSCRIÇÃO:');
+    expect(msg).toContain('MARINA: uso caderno.');
+    expect(msg).toContain('## Resumo');
+    expect(msg).toContain('Ela prefere papel.');
+    expect(buildClaimsUserMessage()).toContain('(vazia)');
+  });
+
+  it('o system da triagem proíbe inventar e pede evidência quando houver', () => {
+    expect(CLAIMS_SYSTEM).toContain('TRIAGEM para revisão humana');
+    expect(CLAIMS_SYSTEM).toContain('Não invente');
+    expect(CLAIMS_SYSTEM).toContain('copie-a em "evidence"');
+    expect(CLAIMS_SYSTEM).toContain('Entre 1 e 8 itens');
   });
 });

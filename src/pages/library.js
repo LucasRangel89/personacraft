@@ -1,6 +1,7 @@
 /* PersonaCraft — Library Page */
 import { store } from '../core/store.js';
 import { studyPlanMarkdown } from '../core/study.js';
+import { claimsMarkdown } from '../core/claims.js';
 import { exportJSON, exportMarkdown } from '../utils/export.js';
 import { parseBackup } from '../core/backup.js';
 import { formatDate, showToast, ageLabel } from '../utils/helpers.js';
@@ -211,7 +212,8 @@ function exportItemAsMarkdown(type, id) {
     if (!item) return;
     title = `entrevista-${item.persona?.name.toLowerCase().replace(/\s+/g, '-')}`;
     const interviewStudy = studyPlanMarkdown(item.study);
-    md = `# Relatório de Entrevista Sintética\n\n**Persona:** ${item.persona?.name}\n**Data:** ${formatDate(item.savedAt)}\n\n${interviewStudy ? `${interviewStudy}\n\n---\n\n` : ''}${item.reportText}`;
+    const interviewReview = claimsMarkdown(item.claims, formatDate);
+    md = `# Relatório de Entrevista Sintética\n\n**Persona:** ${item.persona?.name}\n**Data:** ${formatDate(item.savedAt)}\n\n${interviewStudy ? `${interviewStudy}\n\n---\n\n` : ''}${item.reportText}${interviewReview ? `\n\n---\n\n${interviewReview}` : ''}`;
   } else if (type === 'trend') {
     item = s.trends.find(t => t.id === id);
     if (!item) return;

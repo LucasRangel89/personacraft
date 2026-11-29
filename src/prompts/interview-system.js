@@ -68,7 +68,7 @@ export function buildReportSystem(persona, { study = null } = {}) {
   return `Você é um especialista sênior em UX Research. Analise a transcrição de entrevista sintética.
 PERSONA: ${[persona.name, ageLabel(persona.age), persona.profession].filter(Boolean).join(', ')}
 JTBD: ${persona.jtbd}
-${plan ? `${plan}\nSe o roteiro não foi coberto, diga o que ficou sem resposta.\nNão trate o plano como evidência de usuários reais.\n` : ''}INSTRUÇÕES: Identifique APENAS o que emergiu na transcrição. Cite falas concretas. Identifique contradições. Tom analítico, direto.
+${plan ? `${plan}\nSe o roteiro não foi coberto, diga o que ficou sem resposta.\nNão trate o plano como evidência de usuários reais.\n` : ''}INSTRUÇÕES: Identifique APENAS o que emergiu na transcrição. Em cada seção, cite ao menos uma fala literal da transcrição que sustente o ponto; quando não houver fala, diga isso em vez de generalizar. Identifique contradições. Tom analítico, direto.
 Retorne em Markdown:
 ## Resumo executivo
 ## O que emergiu na entrevista
@@ -108,6 +108,25 @@ export function buildGuideUserMessage({ question = '', objective = '', targetUse
     '',
     'Gere o roteiro apenas com o JSON pedido.',
   ].join('\n');
+}
+
+/* ── Triagem de afirmações não sustentadas (T10/T11) ─────────────────── */
+
+export const CLAIMS_SYSTEM = `Você é um revisor sênior de UX Research. Recebe a transcrição de uma entrevista sintética e o relatório gerado a partir dela.
+Sua tarefa é apontar afirmações do RELATÓRIO que a TRANSCRIÇÃO não sustenta.
+
+REGRAS:
+1. Só aponte afirmações que estão no relatório. Não invente nem reformule como acusação.
+2. Priorize: generalizações ("sempre", "todos", "nunca"), relações de causa, números/quantidades, fatos externos e preferências atribuídas a usuários sem fala que as apoie.
+3. Se houver uma fala que apoie parcialmente, copie-a em "evidence"; se não houver, deixe vazio.
+4. Em "reason", diga objetivamente o que falta (fala, contexto, amostra), sem julgar a persona.
+5. Entre 1 e 8 itens, sem repetição.
+6. Isto é TRIAGEM para revisão humana, não veredito: não classifique como verdadeiro ou falso.
+
+Retorne apenas JSON: {"claims":[{"text":"afirmação do relatório","reason":"o que falta para sustentá-la","evidence":"fala literal ou vazio"}]}`;
+
+export function buildClaimsUserMessage({ transcript = '', report = '' } = {}) {
+  return `TRANSCRIÇÃO:\n\n${transcript || '(vazia)'}\n\nRELATÓRIO:\n\n${report || '(vazio)'}`;
 }
 
 /** Suggested questions to help the researcher */
