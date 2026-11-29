@@ -17,6 +17,7 @@ import { validatePersona, validateProtopersona, validatePersonaField, SCHEMA_HIN
 import { store } from '../core/store.js';
 import { showToast, formatDate } from '../utils/helpers.js';
 import { escapeHtml } from '../utils/safe-html.js';
+import { withEstimate } from '../core/cost.js';
 import {
   applyEdit,
   restoreVersion,
@@ -47,6 +48,7 @@ export function renderPersonaGenerator(container) {
       <div style="margin-bottom:var(--space-5)">
         <h2 style="font-size:var(--text-base);margin-bottom:6px;display:flex;align-items:center;gap:8px">
           ✨ Gerador Rápido
+          <span class="badge badge-amber" style="font-size:var(--text-xs)">Esboço (hipótese)</span>
         </h2>
         <p style="color:var(--text-muted);font-size:var(--text-sm);margin-bottom:16px">
           Crie uma Proto-Persona baseada em hipóteses em 30 segundos
@@ -72,13 +74,35 @@ export function renderPersonaGenerator(container) {
       <!-- Detailed Wizard -->
       <div style="background:var(--bg-elevated);border-radius:var(--radius-md);padding:20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px">
         <div>
-          <h2 style="font-size:var(--text-base);margin-bottom:6px;color:var(--violet-400)">Persona Detalhada</h2>
+          <h2 style="font-size:var(--text-base);margin-bottom:6px;color:var(--violet-400);display:flex;align-items:center;gap:8px;flex-wrap:wrap">Persona Detalhada <span class="badge badge-violet" style="font-size:var(--text-xs)">Perfil detalhado</span></h2>
           <p style="color:var(--text-muted);font-size:var(--text-sm)">
             Use o wizard guiado por IA para criar uma persona psicograficamente densa. Ideal para pesquisa profunda.
           </p>
         </div>
         <button id="pg-btn-wizard" class="btn" style="background:var(--text-primary);color:var(--bg-primary)">+ Iniciar Wizard (3 min)</button>
       </div>
+
+      <details class="generator-compare" style="margin-top:var(--space-5);border:1px solid var(--border-default);border-radius:var(--radius-sm);padding:var(--space-3)">
+        <summary style="cursor:pointer;font-size:var(--text-sm);color:var(--text-secondary)">Qual a diferença entre gerador rápido e wizard?</summary>
+        <div style="margin-top:var(--space-3)">
+          <table style="width:100%;border-collapse:collapse;font-size:var(--text-sm)">
+            <caption style="text-align:left;font-size:var(--text-xs);color:var(--text-muted);margin-bottom:var(--space-2)">As duas portas geram material sintético; mudam a profundidade e o que você precisa revisar depois.</caption>
+            <thead>
+              <tr style="text-align:left;color:var(--text-muted);font-size:var(--text-xs)">
+                <th scope="col" style="padding:4px 8px 4px 0"> </th>
+                <th scope="col" style="padding:4px">Gerador rápido</th>
+                <th scope="col" style="padding:4px">Wizard</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr style="border-top:1px solid var(--border-default)"><th scope="row" style="text-align:left;padding:6px 8px 6px 0;font-weight:normal;color:var(--text-muted)">Tempo</th><td style="padding:6px 4px">~30 s</td><td style="padding:6px 4px">~3 min</td></tr>
+              <tr style="border-top:1px solid var(--border-default)"><th scope="row" style="text-align:left;padding:6px 8px 6px 0;font-weight:normal;color:var(--text-muted)">Saída</th><td style="padding:6px 4px">Proto-persona (esboço), com o que foi declarado</td><td style="padding:6px 4px">Perfil detalhado com OCEAN declarado, jobs, jornada e premissas</td></tr>
+              <tr style="border-top:1px solid var(--border-default)"><th scope="row" style="text-align:left;padding:6px 8px 6px 0;font-weight:normal;color:var(--text-muted)">Serve para</th><td style="padding:6px 4px">Fixar uma hipótese e conversar rápido</td><td style="padding:6px 4px">Base mais densa para entrevista e discussão de método</td></tr>
+              <tr style="border-top:1px solid var(--border-default)"><th scope="row" style="text-align:left;padding:6px 8px 6px 0;font-weight:normal;color:var(--text-muted)">Não serve para</th><td style="padding:6px 4px" colspan="2">Nenhuma das duas é evidência de usuários reais nem representação da população.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
     </div>
 
     <!-- Loading State -->
@@ -107,10 +131,15 @@ export function renderPersonaGenerator(container) {
     if (!desc) return showToast('Preencha a descrição rápida', 'error');
 
     const ctx = inCtx.options[inCtx.selectedIndex].text;
-    startLoading('Gerando Proto-Persona...');
+    const prompt = buildProtopersonaMessage(desc, ctx);
+    startLoading(withEstimate('Gerando Proto-Persona...', {
+      modelId: store.getKey('model'),
+      system: PROTOPERSONA_SYSTEM,
+      messages: [{ content: prompt }],
+      maxTokens: 2500,
+    }));
 
     try {
-      const prompt = buildProtopersonaMessage(desc, ctx);
       const data = await callAIJSON(PROTOPERSONA_SYSTEM, [{ role: 'user', content: prompt }], 2500, {
         validate: validateProtopersona,
         schemaHint: SCHEMA_HINTS.protopersona,
@@ -124,10 +153,15 @@ export function renderPersonaGenerator(container) {
   // Flow: Wizard
   btnWizard.addEventListener('click', () => {
     openWizard(async (wizardData) => {
-      startLoading('Sintetizando Persona Completa a partir do Wizard...');
-      
+      const prompt = buildWizardPersonaPrompt(wizardData.product, wizardData.problem, wizardData);
+      startLoading(withEstimate('Sintetizando Persona Completa a partir do Wizard...', {
+        modelId: store.getKey('model'),
+        system: PERSONA_SYSTEM,
+        messages: [{ content: prompt }],
+        maxTokens: 3000,
+      }));
+
       try {
-        const prompt = buildWizardPersonaPrompt(wizardData.product, wizardData.problem, wizardData);
         const data = await callAIJSON(PERSONA_SYSTEM, [{ role: 'user', content: prompt }], 3000, {
           validate: validatePersona,
           schemaHint: SCHEMA_HINTS.persona,
@@ -255,7 +289,10 @@ export function renderPersonaGenerator(container) {
           const entry = store.savePersona(currentPersona);
           savedId = entry.id;
           store.set({ currentPersona: entry });
-          showToast('Persona salva na biblioteca!', 'success');
+          showToast('Persona salva na biblioteca!', 'success', 9000, {
+            label: 'Entrevistar esta persona',
+            onClick: () => { window.location.hash = '#/interview'; },
+          });
         }
         saveBtn.textContent = '✓ Salvo';
         saveBtn.disabled = true;

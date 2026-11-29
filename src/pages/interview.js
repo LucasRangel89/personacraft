@@ -15,6 +15,7 @@ import { normalizeCoding, addCode, removeCode, codingMarkdown, STANCES, STANCE_L
 import { renderMarkdownReport } from '../utils/markdown.js';
 import { copyToClipboard, exportMarkdown, exportText } from '../utils/export.js';
 import { showToast, showInlineError, formatDate } from '../utils/helpers.js';
+import { withEstimate } from '../core/cost.js';
 import { renderPersonaCardBody } from '../components/persona-card.js';
 import { createStreamingView } from '../components/streaming-view.js';
 import { escapeHtml } from '../utils/safe-html.js';
@@ -26,6 +27,7 @@ let study = normalizeStudy(null);
 let claims = [];
 let coding = [];
 let savedInterviewId = null;
+let loadedPersonaId = null;
 let reportText = '';
 let currentScreen = 1;
 let questionCount = 0;
@@ -42,6 +44,7 @@ export function renderInterview(container) {
   claims = normalizeClaims(sessionToLoad?.claims);
   coding = normalizeCoding(sessionToLoad?.coding);
   savedInterviewId = sessionToLoad?.id || null;
+  loadedPersonaId = null;
   reportText = sessionToLoad ? sessionToLoad.reportText : '';
   questionCount = sessionToLoad ? sessionToLoad.questionCount : 0;
   
@@ -66,6 +69,10 @@ export function renderInterview(container) {
         <div class="card">
           <div class="card-title">Configure seu estudo sintético</div>
           <div class="card-subtitle">Defina o perfil do usuário-alvo e o objetivo da pesquisa. A IA vai gerar uma persona entrevistável com personalidade realista.</div>
+          <div id="iv-library-persona" style="margin-bottom:var(--space-5);padding:var(--space-3);border:1px solid var(--border-default);border-radius:var(--radius-sm);background:var(--bg-elevated)">
+            <label for="iv-persona-select" style="font-size:var(--text-sm);display:block;margin-bottom:var(--space-2)">Ou use uma persona já salva</label>
+            ${renderPersonaPicker()}
+          </div>
           <div class="form-row"><label for="iv-question">Pergunta de pesquisa</label><textarea id="iv-question" placeholder="Ex: como professoras da rede pública decidem adotar uma ferramenta de planejamento?" rows="2"></textarea></div>
           <div class="form-grid">
             <div class="form-row"><label>Perfil do usuário-alvo</label><textarea id="iv-targetUser" placeholder="Ex: gerente de RH em empresa de médio porte, 35-45 anos, Brasil" rows="3"></textarea></div>
@@ -168,6 +175,7 @@ export function renderInterview(container) {
 function wireEvents(container) {
   container.querySelector('#iv-gen-btn')?.addEventListener('click', () => handleGenerate(container));
   container.querySelector('#iv-guide-btn')?.addEventListener('click', (e) => handleSuggestGuide(e.currentTarget));
+  container.querySelector('#iv-use-persona')?.addEventListener('click', () => useLibraryPersona(container));
   container.querySelector('#iv-back-1')?.addEventListener('click', () => goToScreen(container, 1));
   container.querySelector('#iv-start-interview')?.addEventListener('click', () => startInterview(container));
   container.querySelector('#iv-back-2')?.addEventListener('click', () => goToScreen(container, 2));
@@ -182,7 +190,7 @@ function wireEvents(container) {
   container.querySelector('#iv-save-interview')?.addEventListener('click', saveInterview);
   container.querySelector('#iv-new-study')?.addEventListener('click', () => {
     persona = null; conversationHistory = []; memory = []; study = normalizeStudy(null); claims = []; coding = [];
-    savedInterviewId = null; reportText = ''; questionCount = 0;
+    savedInterviewId = null; loadedPersonaId = null; reportText = ''; questionCount = 0;
     store.set({ currentPersona: null, currentInterview: null, conversationHistory: [] });
     goToScreen(container, 1);
   });
@@ -221,6 +229,53 @@ function updateSteps(container, n) {
     else if (i === n) { dot.classList.add('active'); dot.textContent = i; lbl.classList.add('active'); }
     else dot.textContent = i;
   }
+}
+
+/** Seletor de personas salvas na configuração (F3). */
+function renderPersonaPicker() {
+  const personas = store.getKey('personas') || [];
+  if (!personas.length) {
+    return `<p style="font-size:var(--text-xs);color:var(--text-muted);margin:0">Nenhuma persona salva ainda. <a href="#/persona" style="color:var(--violet-400)">Gere uma persona</a> para reutilizar o perfil.</p>`;
+  }
+
+  return `
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <select id="iv-persona-select" aria-label="Persona salva na biblioteca" style="flex:1;min-width:220px">
+        ${personas.map((saved) => `<option value="${escapeHtml(saved.id || '')}">${escapeHtml(saved.name || 'Sem nome')}${saved.profession ? ` · ${escapeHtml(saved.profession)}` : ''}</option>`).join('')}
+      </select>
+      <button type="button" class="btn btn-ghost" id="iv-use-persona">Usar esta persona →</button>
+    </div>
+    <p style="font-size:var(--text-xs);color:var(--text-muted);margin:var(--space-2) 0 0">Reaproveita o perfil salvo; a pergunta e o roteiro deste estudo continuam valendo. O recorte do perfil salvo é mantido.</p>`;
+}
+
+/** Abre uma persona da biblioteca na etapa 2, sem gerar outra (F3). */
+function useLibraryPersona(container) {
+  const id = document.getElementById('iv-persona-select')?.value;
+  const selected = (store.getKey('personas') || []).find(saved => saved.id === id);
+  if (!selected) {
+    showToast('Selecione uma persona salva.', 'warning');
+    return;
+  }
+
+  study = readStudyForm();
+  const warnings = studyWarnings(study);
+  if (warnings.length) showToast(warnings[0], 'warning', 9000);
+
+  persona = selected;
+  loadedPersonaId = selected.id || null;
+  store.set({ currentPersona: selected });
+
+  goToScreen(container, 2);
+  const loading = document.getElementById('iv-loading');
+  const content = document.getElementById('iv-persona-content');
+  if (loading) loading.style.display = 'none';
+  if (content) content.style.display = 'block';
+
+  const saveBtn = document.getElementById('iv-save-persona');
+  if (saveBtn) saveBtn.style.display = 'none';
+
+  renderPersonaCard(persona);
+  showToast(`Persona "${persona.name}" carregada da biblioteca.`, 'success');
 }
 
 /** Lê o recorte declarado (T9). Campos ausentes viram string vazia, nunca chute. */
@@ -302,9 +357,20 @@ async function handleGenerate(container) {
     document.getElementById('iv-loading').style.display = 'flex';
     document.getElementById('iv-persona-content').style.display = 'none';
 
+    const personaMessage = buildPersonaUserMessage(targetUser, researchGoal, extraContext, { frame });
+    const loadingTextEl = document.querySelector('#iv-loading .loading-text');
+    if (loadingTextEl) {
+      loadingTextEl.textContent = withEstimate('Sintetizando perfil comportamental...', {
+        modelId: store.getKey('model'),
+        system: PERSONA_SYSTEM,
+        messages: [{ content: personaMessage }],
+        maxTokens: 2400,
+      });
+    }
+
     persona = await callAIJSON(
       PERSONA_SYSTEM,
-      [{ role: 'user', content: buildPersonaUserMessage(targetUser, researchGoal, extraContext, { frame }) }],
+      [{ role: 'user', content: personaMessage }],
       2400,
       { validate: validatePersona, schemaHint: SCHEMA_HINTS.persona },
     );
@@ -320,6 +386,8 @@ async function handleGenerate(container) {
 
     document.getElementById('iv-loading').style.display = 'none';
     document.getElementById('iv-persona-content').style.display = 'block';
+    const saveBtn = document.getElementById('iv-save-persona');
+    if (saveBtn) saveBtn.style.display = '';
   } catch (e) {
     const retry = () => handleGenerate(container);
     if (errEl) showInlineError(errEl, e.message, retry);
@@ -559,17 +627,26 @@ async function generateReport(container) {
   actionBtns.forEach(b => { b.disabled = true; });
 
   const transcript = conversationHistory.map(m => `${m.role === 'user' ? 'PESQUISADOR' : persona.name.split(' ')[0].toUpperCase()}: ${m.content}`).join('\n\n');
+  const reportSystem = buildReportSystem(persona, { study });
+  const reportUser = `TRANSCRIÇÃO:\n\n${transcript}`;
 
   // O streaming mostra o texto enquanto chega; o Markdown final renderiza ao terminar
   const controller = new AbortController();
-  const view = createStreamingView(card, { label: 'Sintetizando insights…' });
+  const view = createStreamingView(card, {
+    label: withEstimate('Sintetizando insights…', {
+      modelId: store.getKey('model'),
+      system: reportSystem,
+      messages: [{ content: reportUser }],
+      maxTokens: 2500,
+    }),
+  });
   view?.onStop(() => controller.abort());
 
   let acc = '';
   try {
     const reply = await callAIStream(
-      buildReportSystem(persona, { study }),
-      [{ role: 'user', content: `TRANSCRIÇÃO:\n\n${transcript}` }],
+      reportSystem,
+      [{ role: 'user', content: reportUser }],
       2500,
       {
         signal: controller.signal,
@@ -838,5 +915,8 @@ function saveInterview() {
   }
 
   savedInterviewId = entry.id;
-  showToast(updating ? 'Entrevista atualizada.' : 'Entrevista salva na biblioteca!', 'success');
+  showToast(updating ? 'Entrevista atualizada.' : 'Entrevista salva na biblioteca!', 'success', 9000, {
+    label: 'Ver na biblioteca',
+    onClick: () => { window.location.hash = '#/library'; },
+  });
 }

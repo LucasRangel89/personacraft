@@ -41,8 +41,8 @@ perfis sintéticos servem para **hipóteses agregadas**, não para evidência in
 teórico real está em proveniência, premissas, convergência e validação.
 
 **Portanto:** o P0 anterior (consistência de OCEAN, idade opcional e anti-fabricação) foi somado
-de T1–T19 (T12 entregue como protocolo de pesquisa). A fila teórica está concluída; resta executar
-o estudo de validade e os itens de produto de §3.2.
+a T1–T19 (T12 entregue como protocolo de pesquisa). A fila teórica e os itens de produto de §3.2
+estão concluídos; resta executar o estudo de validade.
 
 ---
 
@@ -57,9 +57,9 @@ o estudo de validade e os itens de produto de §3.2.
 | 5 | Valores do wizard interpolados sem escape em atributos | `value="${wizardData.name}"` | **Corrigido** — `escapeHtml` em inputs, textareas e revisão |
 | 6 | OCEAN sem âncora (usuário inventa números) | sliders do passo 3 | **Mitigado** — o OCEAN do wizard fica marcado como `declarado`; o da entrevista é calibrado por mini-IPIP |
 | 7 | Nada editável depois de gerar; “Refazer” refazia tudo | `persona-generator.js` | **Resolvido** — edição livre de nome, citação, bio, JTBD, listas e premissas; “✨ Regerar” por campo; histórico de versões com comparação e restauração (T17) |
-| 8 | Entrevista não oferece seletor da biblioteca | `interview.js` usa `currentPersona` | **Registrado** (F3) |
-| 9 | Tendências sempre geram painel novo; impossível comparar estudos | `trend.js` | **Registrado** (F4) |
-| 10 | Sem estimativa de custo/tempo nem ação pós-salvar | loader genérico | **Registrado** (F5) |
+| 8 | Entrevista não oferece seletor da biblioteca | `interview.js` usa `currentPersona` | **Resolvido** (F3) — seletor de personas salvas carrega o perfil sem nova chamada de IA e mantém a pergunta/roteiro do estudo |
+| 9 | Tendências sempre geram painel novo; impossível comparar estudos | `trend.js` | **Resolvido** (F4) — painel salvo pode ser reaproveitado (com origem registrada) e a tela compara a convergência declarada por estudo |
+| 10 | Sem estimativa de custo/tempo nem ação pós-salvar | loader genérico | **Resolvido** (F5) — loader mostra teto estimado de tokens/custo; toast pós-salvar leva ao próximo passo (entrevista/biblioteca) |
 | 11 | Export Markdown de persona mostrava `microJourney` inexistente e `undefined%` | `library.js` | **Corrigido** — jornada real, OCEAN em faixas, premissas, riscos e origem |
 | 12 | Salvar uma persona já salva após regerar duplicava o item | `store.savePersona` | **Corrigido** — `store.updatePersona(id, patch)` |
 
@@ -91,15 +91,29 @@ o estudo de validade e os itens de produto de §3.2.
 - Protocolo de estudo de validade sintético × real em `docs/pesquisa/`, com template de relatório
   comparativo e limitações obrigatórias (T12).
 - `axe-core` nas 6 rotas + wizard, com baseline versionado e quebra do CI em violação nova (T16).
+- Diferença entre gerador rápido e wizard explicada antes da escolha: badges “Esboço (hipótese)” e
+  “Perfil detalhado” + tabela comparativa com tempo, saída, para que serve e o aviso de que nenhuma
+  das duas é evidência de usuários reais (F1).
+- Seletor de persona da biblioteca na entrevista: carrega o perfil salvo sem gerar outro, preserva
+  a pergunta e o roteiro do estudo e esconde “Salvar persona” quando ela já está no acervo (F3).
+- Estimativa de tokens/custo no loader do gerador, da entrevista e dos relatórios, calculada com o
+  preço do modelo selecionado; sem preço no catálogo, o app não inventa número. Toast pós-salvar
+  oferece o próximo passo (“Entrevistar esta persona” / “Ver na biblioteca”) (F5).
+- Tendências: estudos salvos aparecem com a convergência que cada mapa declarou, um estudo pode ser
+  reaberto na própria página e um painel salvo pode ser reaproveitado para uma hipótese nova, com
+  origem e aviso de que os mesmos perfis não são evidência da nova hipótese (F4).
 
-### 3.2 Registradas (ordem sugerida)
+### 3.2 Itens de produto (resolvidos nesta rodada)
 
-| ID | Item | Por quê | Esforço |
-|---|---|---|---|
-| F1 | Explicar a diferença entre gerador rápido e wizard | escolha informada, sem retrabalho | S |
-| F3 | Seletor de persona da biblioteca na entrevista | evita recriar o mesmo perfil | S |
-| F4 | Reaproveitar painel de tendências entre hipóteses | permite comparar cenários e ver convergência entre estudos | M |
-| F5 | Estimativa de tokens/custo e ações pós-salvar | custo e próximo passo visíveis | S |
+| ID | Item | Por quê | Esforço | Status |
+|---|---|---|---|---|
+| F1 | Explicar a diferença entre gerador rápido e wizard | escolha informada, sem retrabalho | S | ✅ badges + tabela comparativa |
+| F3 | Seletor de persona da biblioteca na entrevista | evita recriar o mesmo perfil | S | ✅ seletor + carga sem IA |
+| F4 | Reaproveitar painel de tendências entre hipóteses | permite comparar cenários e ver convergência entre estudos | M | ✅ painel reaproveitado + comparação de convergência |
+| F5 | Estimativa de tokens/custo e ações pós-salvar | custo e próximo passo visíveis | S | ✅ teto estimado + ação no toast |
+
+Não há item de produto pendente nesta fila. O próximo passo do projeto é a **execução do estudo de
+validade** descrito em `docs/pesquisa/` (sintético × real), que depende de coleta com usuários.
 
 ### 3.3 Decisões desta rodada
 
@@ -126,6 +140,15 @@ o estudo de validade e os itens de produto de §3.2.
 - **Painel e sinal externo não se misturam**: sinais externos são declarados pelo pesquisador e
   não são coletados nem verificados pelo app. O export mantém “mapa do painel” e “triangulação
   externa” em seções separadas, e as condições de mundo real são hipóteses de validação.
+- **Custo é teto, não fatura**: a estimativa usa ~4 caracteres por token, o prompt que será enviado
+  e o máximo de tokens de saída. Não há leitura de uso real na resposta do provedor; por isso o
+  rótulo diz “teto estimado” e, sem preço no catálogo, nada é exibido.
+- **Painel reaproveitado não é painel novo**: copiar os 5 perfis de um estudo salvo economiza
+  chamadas e permite comparar cenários, mas eles foram gerados para outra hipótese. A tela, o
+  relatório e o export registram a origem e repetem que isso não é evidência da hipótese atual.
+- **Comparação de convergência é leitura do mapa**: a tabela entre estudos conta apenas os rótulos
+  “Convergência: alta|média|baixa” que o próprio relatório escreveu. Contagem entre estudos não é
+  probabilidade, confiança estatística nem confirmação externa.
 
 **Não recomendado agora:** novos métodos (focus group sintético, teste de usabilidade sintético,
 análise de concorrentes) e geração de fotos realistas de persona. Todos aumentam a aparência de

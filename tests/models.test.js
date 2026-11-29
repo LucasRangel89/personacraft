@@ -36,6 +36,12 @@ describe('toOption', () => {
     expect(paid.label).toBe('GPT X · 128k ctx');
   });
 
+  it('não inventa preço quando o catálogo omite ou devolve null', () => {
+    expect(toOption({ id: 'x/y', name: 'Y' }).pricing).toBeNull();
+    expect(toOption({ id: 'x/y', name: 'Y', pricing: { prompt: null, completion: null } }).pricing).toBeNull();
+    expect(toOption({ id: 'x/y', name: 'Y', pricing: { prompt: 0, completion: 0 } }).pricing).toEqual({ prompt: 0, completion: 0 });
+  });
+
   it('trata ausência de contexto sem quebrar', () => {
     const option = toOption({ id: 'x/y', name: 'Y' });
     expect(option.label).toBe('Y');

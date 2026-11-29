@@ -125,12 +125,22 @@ para a OpenRouter. Use uma chave com limite de crédito; nenhuma chave é enviad
 - **Triangulação em tendências**: registre sinais externos (links e notas) e as condições que
   precisariam ser verdade no mundo real; o export separa o mapa do painel sintético da evidência
   externa declarada pelo pesquisador.
+- **Comparar estudos de tendências**: a tela lista a convergência que cada mapa declarou, reabre um
+  estudo sem passar pela biblioteca e permite reaproveitar um painel salvo para uma hipótese nova —
+  com a origem registrada e o aviso de que os perfis não foram gerados para a hipótese atual.
+- **Escolha informada entre as duas portas**: o gerador rápido e o wizard mostram badges (“Esboço”
+  × “Perfil detalhado”) e uma tabela com tempo, saída e limites; nenhuma das duas é evidência.
+- **Persona da biblioteca na entrevista**: carregue um perfil salvo sem gerar outro; a pergunta e o
+  roteiro do estudo continuam valendo.
+- **Custo visível, sem fingir medição**: durante a geração, o loader mostra um teto estimado de
+  tokens e US$ com o preço do modelo selecionado; sem preço no catálogo, não aparece número. Ao
+  salvar, o toast oferece o próximo passo (entrevistar a persona ou abrir a biblioteca).
 - **Fluxo seguro**: wizard com rascunho local, validação por passo, valores escapados, Magic Fill
   que preserva o que você digitou e regeneração de um campo por vez (citação, bio ou JTBD).
 
-A fila teórica está concluída; o que falta é executar o estudo de validade. Itens de produto
-pendentes estão registrados em
-[`docs/BACKLOG-TEORICO.md`](docs/BACKLOG-TEORICO.md) e [`docs/ANALISE-PRODUTO.md`](docs/ANALISE-PRODUTO.md).
+A fila teórica e os itens de produto de `docs/ANALISE-PRODUTO.md` estão concluídos; o que falta é
+executar o estudo de validade descrito em [`docs/pesquisa/`](docs/pesquisa/README.md), que depende
+de coleta com usuários reais.
 
 ## Streaming das respostas
 
