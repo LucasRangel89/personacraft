@@ -56,9 +56,10 @@ para a OpenRouter. Use uma chave com limite de crédito; nenhuma chave é enviad
 O deploy é automático via GitHub Actions em cada push na branch `master`
 (workflow: [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)).
 
-**URL:** https://lucasrangel89.github.io/personacraft/
+**No ar em:** https://lucasrangel89.github.io/personacraft/ (repositório público, Pages com
+source **GitHub Actions** — configurado).
 
-### Passo único de configuração (obrigatório)
+### Passo único de configuração (já realizado neste repositório)
 
 O GitHub **não permite** que o `GITHUB_TOKEN` do Actions *crie* o site do Pages
 (`Resource not accessible by integration`), então é preciso habilitar uma vez, no navegador:
