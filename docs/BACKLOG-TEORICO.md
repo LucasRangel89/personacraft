@@ -8,7 +8,7 @@
 > **Regra:** nada aqui deve ser implementado “de passagem”. Cada item entra em um PR próprio (ou
 > agrupado por tema), com teste de contrato do prompt e atualização desta tabela.
 >
-> Última atualização: **29/11/2026** — aplicados T1–T11, T14, T15, T17, T18 e T19.
+> Última atualização: **29/11/2026** — aplicados T1–T11, T13–T15 e T17–T19.
 
 ---
 
@@ -37,6 +37,7 @@
 | **T10 / §4.6** afirmações não sustentadas | Triagem por IA lista afirmações do relatório sem apoio na transcrição, com motivo e fala mais próxima; cada item recebe carimbo e o estado vai para o export | `core/claims.js`, `prompts/interview-system.js`, `pages/interview.js`, `pages/library.js` |
 | **T11 / §6** revisão humana | Estado por afirmação: hipótese assumida, aceita, rejeitada ou precisa de evidência, com nota e data; sobrevive a salvar/abrir e aparece com carimbos no Markdown | `core/claims.js`, `pages/interview.js`, `pages/library.js` |
 | **T19 / §3.2** síntese entre entrevistas | Codificação de falas por tema e posição declarada; página de síntese agrupando temas por perfil, separando convergência, divergência e temas de um só perfil; pacote de estudo exportável | `core/synthesis.js`, `pages/interview.js`, `pages/synthesis.js`, `pages/library.js`, `main.js` |
+| **T13 / §4.7** triangulação externa | Sinais externos (título, link, nota) e lista “o que precisaria ser verdade no mundo real” por estudo de tendências; relatório e export separam a origem painel × pesquisador | `core/triangulation.js`, `core/store.js`, `pages/trend.js`, `pages/library.js` |
 
 ---
 
@@ -53,15 +54,6 @@ forma barata; **P2** exige mudança de fluxo/UI; **P3** exige pesquisa ou produt
 - **Aceite:** protocolo revisável em `docs/pesquisa/`; resultados publicados com limitações.
 - **Esforço:** L · **Dependências:** T2, T3.
 
-### T13 — Triangulação externa em tendências
-
-- **Origem:** parecer §4.7.
-- **Implementação:** campo “sinais externos” por hipótese (links/notas do pesquisador) e seção
-  “o que precisaria ser verdade no mundo real”; relatório separa o que veio do painel do que veio
-  de fora.
-- **Aceite:** campo persiste no estudo salvo; exportação distingue as origens.
-- **Esforço:** M · **Dependências:** T1.
-
 ### T16 — Acessibilidade automatizada no CI
 
 - **Origem:** parecer §4.8.
@@ -74,8 +66,7 @@ forma barata; **P2** exige mudança de fluxo/UI; **P3** exige pesquisa ou produt
 
 ## 3. Ordem sugerida
 
-1. **T13** (triangulação externa em tendências).
-2. **T12 → T16** (pesquisa de validade e infraestrutura).
+1. **T12 → T16** (pesquisa de validade e infraestrutura).
 
 ## 4. Como registrar a execução
 
