@@ -9,9 +9,57 @@ import { showToast } from '../utils/helpers.js';
 let trendConfig = {}, trendPanel = [], trendTranscripts = [], trendReportText = '';
 
 export function renderTrend(container) {
+  const savedStudy = store.getKey('currentTrend');
   trendConfig = {}; trendPanel = []; trendTranscripts = []; trendReportText = '';
   container.innerHTML = buildTrendHTML();
   wireEvents(container);
+  if (savedStudy) restoreStudy(container, savedStudy);
+}
+
+/** Reabre um estudo salvo vindo da Biblioteca (antes o dado era descartado). */
+function restoreStudy(c, s) {
+  store.set({ currentTrend: null });
+
+  trendConfig = {
+    hypothesis: s.hypothesis || s.name || '',
+    domain: s.domain || '',
+    year: s.year || new Date().getFullYear() + 2,
+    techniques: Array.isArray(s.techniques) ? [...s.techniques] : [],
+  };
+  trendPanel = Array.isArray(s.panel) ? s.panel : [];
+  trendTranscripts = Array.isArray(s.transcripts) ? s.transcripts : [];
+  trendReportText = s.reportText || '';
+
+  // Recompõe o formulário da etapa 1
+  const setVal = (sel, val) => { const el = c.querySelector(sel); if (el) el.value = val; };
+  setVal('#t-hypothesis', trendConfig.hypothesis);
+  setVal('#t-domain', trendConfig.domain);
+  setVal('#t-year', trendConfig.year);
+  ['temporal', 'friction', 'adjacent'].forEach(t => {
+    const cb = c.querySelector(`#tech-${t}`);
+    const card = c.querySelector(`#tc-${t}`);
+    const on = trendConfig.techniques.includes(t);
+    if (cb) cb.checked = on;
+    if (card) card.classList.toggle('selected', on);
+  });
+
+  // Restaura o painel (etapa 2) quando existir
+  if (trendPanel.length) renderPanelCards();
+
+  // Restaura o relatório (etapa 4) quando existir
+  if (trendReportText) {
+    const loading = c.querySelector('#t-rpt-loading');
+    const content = c.querySelector('#t-rpt-content');
+    const card = c.querySelector('#t-rpt-card');
+    if (loading) loading.style.display = 'none';
+    if (content) content.style.display = 'block';
+    if (card) card.innerHTML = renderMarkdownReport(trendReportText, { type: 'trend', config: trendConfig });
+    goTo(c, 4);
+  } else if (trendPanel.length) {
+    goTo(c, 2);
+  }
+
+  showToast('Estudo reaberto', 'info');
 }
 
 function buildTrendHTML() {

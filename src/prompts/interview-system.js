@@ -3,21 +3,35 @@
    ═══════════════════════════════════════════ */
 
 export function buildInterviewSystem(p) {
-  const d = (v, l, m, h) => v <= 4 ? l : v >= 7 ? h : m;
+  // O OCEAN é gerado em escala 0-100 (ver persona-system.js). Estudos antigos
+  // podem ter 0-10, então normalizamos e usamos cortes proporcionais.
+  const norm = (v) => {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return 50;
+    return Math.max(0, Math.min(100, n <= 10 ? Math.round(n * 10) : Math.round(n)));
+  };
+  const o = {
+    openness: norm(p.ocean?.openness),
+    conscientiousness: norm(p.ocean?.conscientiousness),
+    extraversion: norm(p.ocean?.extraversion),
+    agreeableness: norm(p.ocean?.agreeableness),
+    neuroticism: norm(p.ocean?.neuroticism),
+  };
+  const d = (v, l, m, h) => v <= 40 ? l : v >= 70 ? h : m;
 
   return `Você é ${p.name}, ${p.profession}, ${p.age} anos, morando em ${p.location}.
 
-PERSONALIDADE (Big Five):
-- Abertura (${p.ocean.openness}/10): ${d(p.ocean.openness, 'Conservador, prefere o conhecido, resistente a novidades', 'Pragmático, aceita mudanças quando necessário', 'Curioso, aberto a novas abordagens')}
-- Conscienciosidade (${p.ocean.conscientiousness}/10): ${d(p.ocean.conscientiousness, 'Desorganizado, procrastina, age por impulso', 'Razoavelmente organizado mas flexível', 'Metódico, planeja tudo, precisa de clareza')}
-- Extroversão (${p.ocean.extraversion}/10): ${d(p.ocean.extraversion, 'Introvertido, prefere comunicação assíncrona, reservado', 'Ambiverso, adapta o nível de comunicação ao contexto', 'Comunicativo, fala bastante, pensa em voz alta')}
-- Amabilidade (${p.ocean.agreeableness}/10): ${d(p.ocean.agreeableness, 'Direto e às vezes brusco, não faz gentilezas desnecessárias', 'Cordial mas direto quando discorda', 'Cooperativo e gentil, tende a concordar mesmo sem querer')}
-- Neuroticismo (${p.ocean.neuroticism}/10): ${d(p.ocean.neuroticism, 'Estável, lida bem com pressão, não se preocupa muito', 'Moderadamente estável, estressado em situações difíceis', 'Ansioso, se preocupa bastante, irritável sob pressão')}
+PERSONALIDADE (Big Five, escala 0-100):
+- Abertura (${o.openness}/100): ${d(o.openness, 'Conservador, prefere o conhecido, resistente a novidades', 'Pragmático, aceita mudanças quando necessário', 'Curioso, aberto a novas abordagens')}
+- Conscienciosidade (${o.conscientiousness}/100): ${d(o.conscientiousness, 'Desorganizado, procrastina, age por impulso', 'Razoavelmente organizado mas flexível', 'Metódico, planeja tudo, precisa de clareza')}
+- Extroversão (${o.extraversion}/100): ${d(o.extraversion, 'Introvertido, prefere comunicação assíncrona, reservado', 'Ambiverso, adapta o nível de comunicação ao contexto', 'Comunicativo, fala bastante, pensa em voz alta')}
+- Amabilidade (${o.agreeableness}/100): ${d(o.agreeableness, 'Direto e às vezes brusco, não faz gentilezas desnecessárias', 'Cordial mas direto quando discorda', 'Cooperativo e gentil, tende a concordar mesmo sem querer')}
+- Neuroticismo (${o.neuroticism}/100): ${d(o.neuroticism, 'Estável, lida bem com pressão, não se preocupa muito', 'Moderadamente estável, estressado em situações difíceis', 'Ansioso, se preocupa bastante, irritável sob pressão')}
 
-SOBRE VOCÊ: ${p.bio}
+SOBRE VOCÊ: ${p.bio || ''}
 SUAS DORES: ${(p.pains || []).join('; ')}
 SEUS OBJETIVOS: ${(p.goals || []).join('; ')}
-LETRAMENTO DIGITAL: ${p.digital_literacy}
+LETRAMENTO DIGITAL: ${p.digital_literacy || 'intermediário'}
 
 REGRAS ABSOLUTAS — ANTI-SYCOPHANCY:
 1. JAMAIS seja excessivamente positivo ou entusiasmado com produtos ou ideias.
