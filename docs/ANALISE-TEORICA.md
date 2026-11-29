@@ -26,6 +26,10 @@ mais do que a teoria entrega:
 | 7 | **Acessibilidade do próprio produto** fica abaixo do padrão que ele mesmo ensina: texto de 11 px em `--text-faint` tem contraste 2,4:1 (WCAG AA exige 4,5:1); o radar OCEAN não tem alternativa textual; o wizard não é `role="dialog"`, não prende foco e não fecha com Esc. | Média |
 | 8 | **O que o produto acerta** é raro no mercado: banners de "dado sintético", seção obrigatória de pontos cegos no relatório e regras anti-sycophancy explícitas. A direção epistemológica é boa — falta calibrar a linguagem da interface. | — (positivo) |
 
+> **Status (29/11/2026):** a primeira leva de correções — calibração de linguagem e acessibilidade
+> baseline — foi **aplicada** (ver §8). As mudanças de método (prompts, schema, fluxo de pesquisa)
+> estão **registradas** em [`BACKLOG-TEORICO.md`](BACKLOG-TEORICO.md), itens T1–T16.
+
 A conclusão central: **o produto é honesto no texto e otimista na interface.** Os prompts dizem
 "não idealize", os relatórios dizem "valide com usuários reais", mas os selos ("High Confidence"),
 os números (OCEAN 0–100) e as contagens ("alta confiança: 3+ personas") comunicam certeza que o
@@ -95,6 +99,7 @@ comportamentos inconsistentes — o que combate o vício mais comum de personas 
 
 **Recomendação.**
 1. Renomear os selos: **"Perfil detalhado"** e **"Esboço (hipótese)"** — descritivos, não avaliativos.
+   ✅ *Aplicado em `persona-card.js` (selos e títulos).*
 2. Adicionar ao schema um bloco **`premissas[]`** ("o que esta persona assume sem evidência") e
    exibi-lo no card. É a materialização da proto-persona como hipótese.
 3. Tornar idade/região opcionais de verdade (omitir quando ausentes).
@@ -128,6 +133,8 @@ manda traduzir traço em **comportamento digital concreto**, que é exatamente o
   aceitável como *ficção consistente*, mas precisa ser rotulado como tal.
 
 **Recomendação.**
+0. ✅ *Aplicado: a UI agora mostra faixa (baixa/média/alta) como informação principal, com lista
+   textual dos cinco traços e o aviso "não é medição psicométrica".*
 1. **Corrigir a escala** em `trend-system.js` (usar 0–100 nos arquétipos) e unificar a normalização
    em uma única função exportada de `schemas.js`, aplicada por valor com sinal explícito
    (`escala: '0-10' | '0-100'`), nunca por heurística do objeto.
@@ -176,7 +183,8 @@ inspeciona a interface contra 10 princípios); elas não são um traço do usuá
 Além disso, o prompt pede **duas** heurísticas de dez. Isso produz um par pseudo-autoritativo, sempre
 plausível ("Visibilidade do status", "Prevenção de erros"), independentemente da persona.
 
-**Recomendação.** Reenquadrar como **"heurísticas com maior risco de violação para este perfil"**,
+**Recomendação.** ※ Registrado como **T8** no backlog.
+Reenquadrar como **"heurísticas com maior risco de violação para este perfil"**,
 exigindo que cada uma cite a dor que a sustenta (rastreabilidade). Melhor ainda: mover a heurística
 para o **relatório** ("Oportunidades de design"), derivada de dores + heurísticas, e não para a
 persona.
@@ -315,10 +323,12 @@ Avaliação heurística do app contra as 10 heurísticas de Nielsen:
 | Botões de ícone (biblioteca 📄 🗑, tema 🌙) | apenas `title` | nome acessível inconsistente entre leitores |
 | `prefers-reduced-motion` | cobria só animações gerais; streaming agora respeita | melhoria recente |
 
-**Recomendação.** (a) subir o contraste de `--text-muted`/`--text-faint` para ≥4,5:1; (b) mínimo de
-12 px para metadados e 14 px para corpo; (c) `<title>` + tabela textual (ou lista) dos cinco traços
-no card; (d) `role="dialog"`, `aria-modal`, foco inicial, foco preso e Esc no wizard; (e)
-`aria-label` em botões de ícone; (f) `:focus-visible` visível em todos os controles.
+**Recomendação.** ✅ *Aplicado nesta entrega:* (a) `--text-muted` 6,5:1 e `--text-faint` 5,3:1 no
+tema escuro (5,2:1 e 4,9:1 no claro); (b) metadados em 12 px; (c) lista textual dos cinco traços
+(o radar ficou `aria-hidden`); (d) wizard como `role="dialog"`/`aria-modal`, foco inicial, foco preso,
+Esc e devolução de foco; (e) `aria-label` em botões de ícone (biblioteca, tema, menu, chat, fechar);
+(f) `:focus-visible` global e `prefers-reduced-motion`. Regressão coberta por `tests/a11y.test.js` e
+`tests/wizard-a11y.test.js`. ※ Fica pendente o teste automatizado com `axe-core` (**T16**).
 
 ---
 
@@ -381,7 +391,33 @@ Esses limites já aparecem em banners e seções do relatório — a recomendaç
 
 ---
 
-## 8. Referências
+## 8. Status de aplicação (29/11/2026)
+
+### 8.1 Aplicado
+
+| Achado | Mudança | Onde | Verificação |
+|---|---|---|---|
+| #1 rótulo "High Confidence" | "Perfil detalhado" / "Esboço (hipótese)"; título "Proto-persona (esboço)" | `components/persona-card.js` | `tests/persona-card.test.js` |
+| #2 precisão do OCEAN | faixas (baixa/média/alta) + lista textual acessível + aviso "não é medição psicométrica"; radar decorativo | `utils/personality.js`, `persona-card.js` | `tests/personality.test.js` |
+| #5 JTBD primário | "Job principal (hipótese)" | `persona-card.js` | `tests/persona-card.test.js` |
+| #7 acessibilidade | contraste AA nos dois temas, metadados 12 px, `aria-label`, wizard modal (Esc/foco), `:focus-visible`, `prefers-reduced-motion` | `styles/`, `wizard-modal.js`, `main.js`, `library.js`, `interview.js` | `tests/a11y.test.js`, `tests/wizard-a11y.test.js` |
+| C1 escala OCEAN | prompt de tendências em 0–100 (era 8–10) | `prompts/trend-system.js` | `tests/prompts.test.js` |
+| C5 idade 0 | card omite idade ausente/0 | `persona-card.js` | `tests/persona-card.test.js` |
+
+### 8.2 Registrado para depois
+
+Todos os itens de método estão em [`BACKLOG-TEORICO.md`](BACKLOG-TEORICO.md), com prioridade,
+esforço, dependências e critério de aceite:
+
+- **P0:** T14 (normalizador único de OCEAN), T15 (idade/região opcionais), T2 (anti-fabricação),
+  T8 (heurísticas como risco), T1 (convergência × confiança).
+- **P1:** T5 (premissas), T6 (JTBD com oportunidade), T3 (ficha de memória).
+- **P2:** T4 (mini-IPIP), T7 (jornada com intensidade), T9 (recorte demográfico), T13 (triangulação).
+- **P3:** T10/T11 (revisão humana), T12 (estudo de validade sintético × real), T16 (axe no CI).
+
+---
+
+## 9. Referências
 
 **Personas e método**
 - Cooper, A. (1999). *The Inmates Are Running the Asylum*. Sams.

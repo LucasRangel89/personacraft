@@ -80,6 +80,22 @@ para a OpenRouter. Use uma chave com limite de crédito; nenhuma chave é enviad
 - **Consistência garantida por teste**: `tests/persona-card.test.js` cobre proto-persona ×
   persona detalhada, jornada (`stage`/`phase`), campos faltando e payloads XSS.
 
+## Acessibilidade e calibração
+
+- **Contraste AA** nos dois temas: textos de apoio passaram a 5,3–6,5:1 no escuro (eram 2,4–3,8:1)
+  e 4,9–6,3:1 no claro; metadados sobem de 11 px para 12 px.
+- **Teclado e leitores de tela**: `:focus-visible` global, `aria-label` nos botões de ícone, wizard
+  como `role="dialog"` com foco inicial, foco preso, Esc e devolução do foco ao botão de origem.
+- **OCEAN legível**: além do radar (agora decorativo), o card lista os cinco traços com faixa
+  (baixa/média/alta) e valor — mesmos cortes usados no prompt da entrevista.
+- **Rótulos honestos**: “Perfil detalhado” e “Esboço (hipótese)” substituem “High Confidence”/
+  “Hipótese”; o card avisa que o perfil é sintético e não é medição psicométrica.
+- **Movimento reduzido**: `prefers-reduced-motion` desliga animações decorativas e o cursor piscante.
+
+As mudanças de **método** ainda não aplicadas (mini-IPIP, premissas, JTBD com oportunidade,
+convergência × confiança, revisão humana…) estão registradas em
+[`docs/BACKLOG-TEORICO.md`](docs/BACKLOG-TEORICO.md), com ID, esforço e critério de aceite.
+
 ## Streaming das respostas
 
 - **Token a token (SSE)**: a entrevista e os relatórios (entrevista e tendências) mostram o texto
