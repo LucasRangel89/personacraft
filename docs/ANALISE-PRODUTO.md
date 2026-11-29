@@ -21,13 +21,13 @@ o que é assumido, como o insight é sustentado e como o estudo é desenhado.
 | Lacuna | Como estava | O que foi feito nesta entrega | O que continua registrado |
 |---|---|---|---|
 | OCEAN | modelo escolhia 5 números; usuário arrastava sliders sem âncora | **mini-IPIP** respondido em personagem + escore local + `ocean_method` visível no card e no export (T4) | `ocean_method` em painéis de tendências |
-| JTBD | uma frase, sem métrica | — | T6 (importância × satisfação, *opportunity score*) |
-| Jornada | 5 estágios fixos, 1 adjetivo por etapa | — | T7 (intensidade, estágios configuráveis) |
+| JTBD | uma frase, sem métrica | **2–3 jobs com importância/satisfação e oportunidade (1–9)**, ordenados no card e no export (T6) | T9 (recorte + aviso de amostragem) |
+| Jornada | 5 estágios fixos, 1 adjetivo por etapa | **estágios livres (4–6), intensidade 1–5** e curva no card (T7) | T13 (triangulação externa) |
 | Heurísticas | apareciam como traço da persona | **riscos de usabilidade** com justificativa ligada a uma dor; bloco separado do perfil (T8) | T6 (ranking de oportunidades) |
 | Premissas | inexistentes | campo `premises` no schema, prompt, card e export (T5) | T9 (recorte + aviso de amostragem) |
 | Convergência | “confiança alta = 3+ personas” | prompt e relatório passam a falar **convergência**, com aviso de que não é probabilidade (T1) | T13 (triangulação externa) |
 | Evidência | relatório cita falas, mas não distingue fato de inferência | — | T10/T11 (afirmações não sustentadas, revisão humana) |
-| Memória da persona | conversas longas podiam se contradizer | — | T3 (ficha de memória) |
+| Memória da persona | conversas longas podiam se contradizer | **fatos declarados extraídos por turno** (máx. 15) e injetados no prompt seguinte (T3) | T10/T11 (evidência e revisão) |
 | Validade | nenhum confronto com usuários reais | — | T12 (protocolo sintético × real) |
 | Desenho de pesquisa | persona → conversa → relatório, sem pergunta/recorte/roteiro | — | **T18** (novo, ver §4) |
 
@@ -71,14 +71,14 @@ agora de T5, T8, T1 e T4. O que resta é majoritariamente método (T6, T7, T9, T
 - Riscos de heurística com justificativa, fora do bloco de personalidade (T8).
 - Convergência no relatório de tendências, com nota “não é probabilidade” (T1).
 - Rascunho do wizard, validação por passo, escape e “regerar campo” (F0).
+- Jobs com oportunidade, ordenados no card e no export (T6).
+- Jornada com estágios livres, intensidade e curva acessível (T7).
+- Memória da entrevista com fatos declarados, deduplicados e persistidos (T3).
 
 ### 3.2 Registradas (ordem sugerida)
 
 | ID | Item | Por quê | Esforço |
 |---|---|---|---|
-| T6 | JTBD com importância/satisfação e oportunidade | priorização real em vez de frase solta | M |
-| T7 | Jornada com intensidade e estágios configuráveis | emoção deixa de ser adjetivo único | M |
-| T3 | Ficha de memória da entrevista | evita contradições em conversas longas | M |
 | T9 | Recorte demográfico explícito | combate estereótipo e falsa representatividade | M |
 | T18 | Desenho de pesquisa: pergunta, recorte, roteiro editável | hoje o app começa na persona, não no estudo | M |
 | F1 | Explicar a diferença entre gerador rápido e wizard | escolha informada, sem retrabalho | S |
@@ -92,6 +92,15 @@ agora de T5, T8, T1 e T4. O que resta é majoritariamente método (T6, T7, T9, T
 | F5 | Estimativa de tokens/custo e ações pós-salvar | custo e próximo passo visíveis | S |
 | T12 | Estudo de validade sintético × real | sustenta (ou derruba) a promessa do produto | L |
 | T16 | `axe-core` no CI | impede regressão de acessibilidade | M |
+
+### 3.3 Decisões desta rodada
+
+- **Escala de oportunidade 1–9** (importância 1–5 + lacuna máxima de 4), não 1–10: é o máximo
+  possível com a escala de 1–5 e evita prometer precisão que a nota não tem.
+- **Intensidade ausente vira 3** (aproximação declarada) e o card mostra o valor em cada estágio.
+- **Memória é fire-and-forget**: a extração roda depois da resposta; se atrasar ou falhar, a
+  conversa continua e o próximo turno simplesmente não ganha fato novo.
+- **Memória é local**: fica no objeto da entrevista salva, como o resto do acervo.
 
 **Não recomendado agora:** novos métodos (focus group sintético, teste de usabilidade sintético,
 análise de concorrentes) e geração de fotos realistas de persona. Todos aumentam a aparência de

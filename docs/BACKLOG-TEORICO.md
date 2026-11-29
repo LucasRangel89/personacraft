@@ -8,7 +8,7 @@
 > **Regra:** nada aqui deve ser implementado “de passagem”. Cada item entra em um PR próprio (ou
 > agrupado por tema), com teste de contrato do prompt e atualização desta tabela.
 >
-> Última atualização: **29/11/2026** — aplicados T1, T2, T4, T5, T8, T14 e T15.
+> Última atualização: **29/11/2026** — aplicados T1–T8 (exceto T9), T14 e T15.
 
 ---
 
@@ -28,6 +28,9 @@
 | **T4 / §4.2** mini-IPIP | OCEAN derivado de 20 itens respondidos em personagem, escore local e `ocean_method` visível no card/export | `utils/mini-ipip.js`, `prompts/mini-ipip-system.js`, `core/ocean-calibration.js`, `pages/interview.js` |
 | **T5 / §4.1** premissas | Campo `premises` (3 hipóteses assumidas), exibido no card com aviso e incluído no export | `core/schemas.js`, `persona-system.js`, `persona-card.js`, `library.js` |
 | **T8 / §4.4** heurísticas como risco | `heuristic_risks: [{ heuristic, because }]` ligados a dores, em bloco separado (“não são traços da persona”); legado `nielsen_priorities` convertido | `core/schemas.js`, `persona-system.js`, `persona-card.js` |
+| **T6 / §4.3** JTBD com oportunidade | 2–3 `jobs` com importância/satisfação (1–5), `opportunityScore` (1–9), ordenação e exibição no card/export | `utils/jtbd.js`, `core/schemas.js`, `persona-card.js`, `library.js` |
+| **T7 / §4.5** jornada com intensidade | `journey[].intensity` (1–5, default 3), estágios livres (4–6), curva decorativa + intensidade acessível no card | `core/schemas.js`, `persona-system.js`, `persona-card.js` |
+| **T3 / §4.6** memória da entrevista | Fatos declarados extraídos por turno, deduplicados (máx. 15) e injetados no system prompt seguinte; salvos com a entrevista | `core/interview-memory.js`, `prompts/memory-system.js`, `pages/interview.js` |
 
 ---
 
@@ -35,37 +38,6 @@
 
 Legenda de prioridade: **P0** corrige risco de interpretação errada; **P1** melhora o método de
 forma barata; **P2** exige mudança de fluxo/UI; **P3** exige pesquisa ou produto novo.
-
-### T3 — Ficha de memória na entrevista (anti-drift)
-
-- **Origem:** parecer §4.6.
-- **Problema:** em conversas longas a persona pode contradizer fatos que ela mesma afirmou.
-- **Implementação:** manter em `interview.js` um objeto `memory` com fatos declarados (empregador,
-  ferramentas, restrições, decisões) atualizado a cada turno; injetar no system prompt como
-  “FATOS QUE VOCÊ JÁ DISSE — mantenha consistência”. Limitar a ~15 fatos.
-- **Aceite:** teste unitário de `buildInterviewSystem(persona, { memory })`; e2e com 6 turnos não
-  repete contradição sobre o mesmo fato no roteiro de teste.
-- **Esforço:** M · **Dependências:** nenhuma.
-
-### T6 — JTBD com importância/satisfação e *opportunity score*
-
-- **Origem:** parecer §4.3.
-- **Problema:** “Job principal” sem métrica não prioriza nada.
-- **Implementação:** permitir 2–3 jobs, cada um com `importancia` e `satisfacao` (1–5); calcular
-  `opportunity = importancia + max(importancia - satisfacao, 0)`; ordenar por oportunidade no
-  relatório e na UI.
-- **Aceite:** função pura `opportunityScore()` testada; relatório lista jobs ordenados; exportação
-  inclui as notas.
-- **Esforço:** M · **Dependências:** nenhuma.
-
-### T7 — Jornada com intensidade e estágios configuráveis
-
-- **Origem:** parecer §4.5.
-- **Implementação:** `journey[].intensity` (1–5) + curva emocional no card; lista de estágios
-  configurável por estudo (default: os cinco atuais); separar `channel` de `touchpoint`.
-- **Aceite:** schema aceita `intensity` ausente (default 3); card desenha a curva; teste de
-  normalização cobre estágios customizados.
-- **Esforço:** M · **Dependências:** nenhuma.
 
 ### T9 — Recorte demográfico explícito e aviso de amostragem
 
@@ -154,10 +126,9 @@ forma barata; **P2** exige mudança de fluxo/UI; **P3** exige pesquisa ou produt
 
 ## 3. Ordem sugerida
 
-1. **T6 → T7 → T3** (priorização, jornada e consistência da entrevista).
-2. **T9 → T18 → T17** (recorte, desenho de pesquisa e versões).
-3. **T10 → T11 → T19 → T13** (evidência, revisão humana, síntese e triangulação).
-4. **T12 → T16** (pesquisa e infraestrutura).
+1. **T9 → T18 → T17** (recorte, desenho de pesquisa e versões).
+2. **T10 → T11 → T19 → T13** (evidência, revisão humana, síntese e triangulação).
+3. **T12 → T16** (pesquisa e infraestrutura).
 
 ## 4. Como registrar a execução
 
