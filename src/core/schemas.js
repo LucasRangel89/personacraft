@@ -13,6 +13,8 @@
    que `callAIJSON` peça uma correção ao modelo.
 */
 
+import { normalizeJobs } from '../utils/jtbd.js';
+
 export const OCEAN_KEYS = ['openness', 'conscientiousness', 'extraversion', 'agreeableness', 'neuroticism'];
 
 export const TREND_ARCHETYPES = ['entusiasta', 'pragmatico', 'conservador', 'cetico', 'especialista'];
@@ -138,6 +140,17 @@ export function normalizeLiteracy(value) {
   return 'intermediário';
 }
 
+/**
+ * Intensidade emocional do estágio (T7): 1-5, default 3 quando ausente.
+ * O default é uma aproximação declarada, não uma medida — o card mostra o valor.
+ */
+const asIntensity = (value) => {
+  if (value === null || value === undefined || value === '') return 3;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return 3;
+  return Math.max(1, Math.min(5, Math.round(n)));
+};
+
 const normalizeJourney = (journey) => {
   if (!Array.isArray(journey)) return [];
   return journey
@@ -147,6 +160,7 @@ const normalizeJourney = (journey) => {
       action: asString(step.action),
       touchpoint: asString(step.touchpoint),
       emotion: asString(step.emotion),
+      intensity: asIntensity(step.intensity ?? step.intensidade),
     }))
     .filter(step => step.action || step.emotion);
 };
@@ -177,8 +191,13 @@ export function validatePersona(data) {
   const base = normalizeBase(src);
   const explicitRisks = asHeuristicRisks(src.heuristic_risks);
 
+  const jobs = normalizeJobs(src.jobs, { fallbackJtbd: base.jtbd });
+
   return {
     ...base,
+    // `jtbd` continua sendo o job principal (compatível com prompts e relatórios)
+    jtbd: base.jtbd || jobs[0]?.job || '',
+    jobs,
     bio: asString(src.bio),
     ocean: normalizeOcean(src.ocean),
     ocean_method: OCEAN_METHODS.includes(src.ocean_method) ? src.ocean_method : 'estimado',
@@ -280,6 +299,16 @@ export function validateMiniIPIPAnswers(data) {
   return { answers: values };
 }
 
+/** Fatos declarados pela persona na entrevista (T3): lista curta de strings. */
+export function validateFactList(data) {
+  if (!Array.isArray(data?.facts)) throw new Error('esperado um array "facts"');
+  const facts = data.facts
+    .map(item => asString(item))
+    .filter(Boolean)
+    .slice(0, 3);
+  return { facts };
+}
+
 /** Regeneração de um campo isolado da persona: `{ "value": "texto" }`. */
 export function validatePersonaField(data) {
   const value = asString(data?.value);
@@ -289,9 +318,10 @@ export function validatePersonaField(data) {
 
 /** Dicas inclusas no pedido de correção enviado ao modelo. */
 export const SCHEMA_HINTS = {
-  persona: '{"name":"string","age":number,"profession":"string","location":"string","bio":"string","quote":"string","ocean":{"openness":0-100,"conscientiousness":0-100,"extraversion":0-100,"agreeableness":0-100,"neuroticism":0-100},"digital_literacy":"iniciante|intermediário|avançado","mental_model":"string","jtbd":"string","motivations":["string"],"pains":["string"],"goals":["string"],"premises":["string"],"heuristic_risks":[{"heuristic":"string","because":"string"}],"journey":[{"stage":"string","action":"string","touchpoint":"string","emotion":"string"}],"emoji":"emoji"}',
+  persona: '{"name":"string","age":number,"profession":"string","location":"string","bio":"string","quote":"string","ocean":{"openness":0-100,"conscientiousness":0-100,"extraversion":0-100,"agreeableness":0-100,"neuroticism":0-100},"digital_literacy":"iniciante|intermediário|avançado","mental_model":"string","jtbd":"string","motivations":["string"],"pains":["string"],"goals":["string"],"jobs":[{"job":"string","importance":1-5,"satisfaction":1-5}],"premises":["string"],"heuristic_risks":[{"heuristic":"string","because":"string"}],"journey":[{"stage":"string","action":"string","touchpoint":"string","emotion":"string"}],"emoji":"emoji"}',
   protopersona: '{"name":"string","age":number,"profession":"string","location":"string","quote":"string","goals":["string"],"pains":["string"],"jtbd":"string","digital_literacy":"iniciante|intermediário|avançado","emoji":"emoji"}',
   trendPanel: '[{"archetype":"entusiasta|pragmatico|conservador|cetico|especialista","name":"string","age":number,"profession":"string","location":"string","bio":"string","quote":"string","ocean":{"openness":0-100,"conscientiousness":0-100,"extraversion":0-100,"agreeableness":0-100,"neuroticism":0-100},"digital_literacy":"string","pains":["string"],"emoji":"emoji"}]',
   miniIPIP: '{"answers":[20 inteiros de 1 a 5]}',
+  facts: '{"facts":["fato declarado pela persona"]}',
   wizardProfile: '{"name":"string","age":number,"profession":"string","location":"string","quote":"string","emoji":"emoji","jtbd":"string","goals":["string"],"pains":["string"],"motivations":["string"],"ocean":{"openness":0-100,"conscientiousness":0-100,"extraversion":0-100,"agreeableness":0-100,"neuroticism":0-100}}',
 };

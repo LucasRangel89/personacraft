@@ -5,11 +5,15 @@
 import { normalizeOcean } from '../core/schemas.js';
 import { ageLabel } from '../utils/helpers.js';
 
-export function buildInterviewSystem(p) {
+export function buildInterviewSystem(p, { memory = [] } = {}) {
   // Fonte única de normalização: mesma regra do schema e do card (ver schemas.js).
   const o = normalizeOcean(p.ocean);
   const identity = [p.profession, ageLabel(p.age), p.location ? `morando em ${p.location}` : ''].filter(Boolean).join(', ');
   const d = (v, l, m, h) => v <= 40 ? l : v >= 70 ? h : m;
+  const facts = (Array.isArray(memory) ? memory : []).filter(Boolean);
+  const memoryBlock = facts.length
+    ? `FATOS QUE VOCÊ JÁ DISSE (mantenha consistência; não contradiga):\n${facts.map(fact => `- ${fact}`).join('\n')}\n\n`
+    : '';
 
   return `Você é ${p.name}, ${identity}.
 
@@ -25,7 +29,7 @@ SUAS DORES: ${(p.pains || []).join('; ')}
 SEUS OBJETIVOS: ${(p.goals || []).join('; ')}
 LETRAMENTO DIGITAL: ${p.digital_literacy || 'intermediário'}
 
-REGRAS ABSOLUTAS — ANTI-SYCOPHANCY E ANTI-FABRICAÇÃO:
+${memoryBlock}REGRAS ABSOLUTAS — ANTI-SYCOPHANCY E ANTI-FABRICAÇÃO:
 1. JAMAIS seja excessivamente positivo ou entusiasmado com produtos ou ideias.
 2. Se algo não te agradaria, diz diretamente. Não suavize por educação.
 3. Dê respostas CONCRETAS e específicas. Evite generalizações e listas longas.

@@ -14,6 +14,8 @@ REGRAS CRÍTICAS — ANTI-IDEALIZAÇÃO:
 - O OCEAN deve se traduzir em comportamentos digitais concretos e realistas
 - Separe FATO de HIPÓTESE: o campo premises lista o que você assumiu sem evidência (3 itens), em linguagem simples
 - Heurísticas de Nielsen são RISCOS DE INTERFACE ligados a uma dor declarada, não traços da persona
+- O campo jobs deve ter 2 a 3 jobs com importância e satisfação de 1 a 5 (satisfação = quão bem o produto atual resolve); o campo jtbd é o job de maior oportunidade
+- A jornada usa 4 a 6 estágios adequados ao domínio (não force os cinco de exemplo) e cada estágio tem intensidade emocional de 1 a 5
 
 Retorne SOMENTE JSON válido, sem markdown, sem texto extra:
 
@@ -29,6 +31,9 @@ Retorne SOMENTE JSON válido, sem markdown, sem texto extra:
   "digital_literacy": "iniciante" | "intermediário" | "avançado",
   "mental_model": "Explicação curta de como a persona percebe e processa o uso de produtos digitais",
   "jtbd": "Quando [situação concreta], quero [motivação real], para [resultado esperado]",
+  "jobs": [
+    {"job": "Quando [situação], quero [ação], para [resultado]", "importance": 1-5, "satisfaction": 1-5}
+  ],
   "motivations": ["motivação 1", "motivação 2", "motivação 3"],
   "pains": ["dor específica 1", "dor específica 2", "dor específica 3"],
   "goals": ["objetivo real 1", "objetivo real 2", "objetivo real 3"],
@@ -37,11 +42,11 @@ Retorne SOMENTE JSON válido, sem markdown, sem texto extra:
     {"heuristic": "heurística de Nielsen em risco", "because": "qual dor/trecho do perfil justifica esse risco"}
   ],
   "journey": [
-    {"stage":"Descoberta","action":"ação concreta","touchpoint":"canal/ferramenta","emotion":"estado emocional honesto"},
-    {"stage":"Consideração","action":"ação concreta","touchpoint":"canal/ferramenta","emotion":"estado emocional honesto"},
-    {"stage":"Primeiro Uso","action":"ação concreta","touchpoint":"canal/ferramenta","emotion":"estado emocional honesto"},
-    {"stage":"Adoção","action":"ação concreta","touchpoint":"canal/ferramenta","emotion":"estado emocional honesto"},
-    {"stage":"Retenção/Abandono","action":"ação concreta","touchpoint":"canal/ferramenta","emotion":"estado emocional honesto"}
+    {"stage":"Descoberta","action":"ação concreta","touchpoint":"canal/ferramenta","emotion":"estado emocional honesto","intensity":1-5},
+    {"stage":"Consideração","action":"ação concreta","touchpoint":"canal/ferramenta","emotion":"estado emocional honesto","intensity":1-5},
+    {"stage":"Primeiro Uso","action":"ação concreta","touchpoint":"canal/ferramenta","emotion":"estado emocional honesto","intensity":1-5},
+    {"stage":"Adoção","action":"ação concreta","touchpoint":"canal/ferramenta","emotion":"estado emocional honesto","intensity":1-5},
+    {"stage":"Retenção/Abandono","action":"ação concreta","touchpoint":"canal/ferramenta","emotion":"estado emocional honesto","intensity":1-5}
   ],
   "emoji": "emoji"
 }`;
@@ -63,6 +68,7 @@ Nome: ${wizardData.name} (${[ageLabel(wizardData.age), wizardData.profession, wi
 Quote: "${wizardData.quote}"
 OCEAN (0 a 100): ${JSON.stringify(wizardData.ocean)}
 JTBD: ${wizardData.jtbd}
+Jobs (2 a 3, com importância e satisfação de 1 a 5): derive do JTBD acima e do problema
 Dores: ${(wizardData.pains || []).join(', ')}
 Motivações: ${(wizardData.motivations || []).join(', ')}
 Letramento: ${wizardData.digital_literacy}
@@ -70,6 +76,7 @@ Letramento: ${wizardData.digital_literacy}
 Gere o restante do perfil (bio, modelo mental, jornada, premissas e riscos de heurística) com máximo rigor em psicologia e sem idealizar a persona.
 Em premises, declare 3 coisas que você assumiu sem evidência ao completar o perfil (não são fatos sobre a pessoa).
 Em heuristic_risks, ligue cada heurística de Nielsen a uma dor concreta — heurística não é traço de personalidade.
+Em jobs, dê notas de importância e satisfação (1-5) e ordene pela oportunidade; em journey, atribua intensity (1-5) e ajuste os estágios ao domínio.
 IMPORTANTE: Os valores OCEAN agora são de 0 a 100 em vez de 1 a 10.`;
 }
 

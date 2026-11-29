@@ -165,6 +165,7 @@ function exportItemAsMarkdown(type, id) {
       ? item.heuristic_risks.map(r => (typeof r === 'string' ? { heuristic: r, because: '' } : r))
       : [];
     const journey = Array.isArray(item.journey) ? item.journey : [];
+    const jobs = Array.isArray(item.jobs) ? item.jobs : [];
 
     const premisesBlock = premises.length
       ? `### Premissas (assumidas sem evidência)\n${premises.map(p => `- ${p}`).join('\n')}`
@@ -178,11 +179,19 @@ function exportItemAsMarkdown(type, id) {
 
     const journeyBlock = journey.length
       ? journey
-        .map((step, i) => `${i + 1}. **${step.stage}** — ${step.action}${step.touchpoint ? ` · ${step.touchpoint}` : ''}${step.emotion ? ` · ${step.emotion}` : ''}`)
+        .map((step, i) => `${i + 1}. **${step.stage}** — ${step.action}${step.touchpoint ? ` · ${step.touchpoint}` : ''}${step.emotion ? ` · ${step.emotion}` : ''}${step.intensity ? ` · intensidade ${step.intensity}/5` : ''}`)
         .join('\n')
       : 'N/A';
 
-    md = `# Persona: ${item.name}\n\n${meta}\n\n> "${item.quote || ''}"\n\n${oceanBlock}\n${premisesBlock ? `\n${premisesBlock}\n` : ''}\n### Micro-Jornada\n${journeyBlock}${risksBlock ? `\n\n${risksBlock}` : ''}`;
+    const jobsBlock = jobs.length
+      ? `### Jobs (priorizados por oportunidade)\n${jobs
+        .map(job => `- ${job.job}${job.opportunity !== null && job.opportunity !== undefined
+          ? ` — importância ${job.importance} · satisfação ${job.satisfaction} · oportunidade ${job.opportunity}/9`
+          : ''}`)
+        .join('\n')}`
+      : '';
+
+    md = `# Persona: ${item.name}\n\n${meta}\n\n> "${item.quote || ''}"\n\n${oceanBlock}\n${premisesBlock ? `\n${premisesBlock}\n` : ''}${jobsBlock ? `\n${jobsBlock}\n` : ''}\n### Micro-Jornada\n${journeyBlock}${risksBlock ? `\n\n${risksBlock}` : ''}`;
   } else if (type === 'interview') {
     item = s.interviews.find(i => i.id === id);
     if (!item) return;

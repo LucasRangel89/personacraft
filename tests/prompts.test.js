@@ -62,6 +62,19 @@ describe('prompts de entrevista', () => {
       .toContain('Não invente estatísticas');
   });
 
+  it('injeta a memória da entrevista e mantém a ordem das regras', () => {
+    const system = buildInterviewSystem(persona, { memory: ['Ela trabalha em três escolas.', 'Usa WhatsApp com a coordenação.'] });
+    expect(system).toContain('FATOS QUE VOCÊ JÁ DISSE');
+    expect(system).toContain('- Ela trabalha em três escolas.');
+    expect(system).toContain('REGRAS ABSOLUTAS');
+    expect(system.indexOf('FATOS QUE VOCÊ JÁ DISSE')).toBeLessThan(system.indexOf('REGRAS ABSOLUTAS'));
+  });
+
+  it('não cria bloco de memória quando a lista está vazia', () => {
+    expect(buildInterviewSystem(persona)).not.toContain('FATOS QUE VOCÊ JÁ DISSE');
+    expect(buildInterviewSystem(persona, { memory: [] })).not.toContain('FATOS QUE VOCÊ JÁ DISSE');
+  });
+
   it('omite a idade quando ela não existe (sem "null anos")', () => {
     const system = buildInterviewSystem({ ...persona, age: null });
     expect(system).not.toContain('null');
@@ -113,6 +126,14 @@ describe('prompts de persona (T5/T8/T4)', () => {
     goals: ['Ganhar tempo'],
     ocean: { openness: 72, conscientiousness: 68, extraversion: 41, agreeableness: 80, neuroticism: 55 },
   };
+
+  it('pede jobs com notas e jornada com intensidade (T6/T7)', () => {
+    expect(PERSONA_SYSTEM).toContain('"jobs"');
+    expect(PERSONA_SYSTEM).toContain('"importance": 1-5');
+    expect(PERSONA_SYSTEM).toContain('"satisfaction": 1-5');
+    expect(PERSONA_SYSTEM).toContain('"intensity":1-5');
+    expect(PERSONA_SYSTEM).toContain('4 a 6 estágios');
+  });
 
   it('pede premissas explícitas e riscos de heurística justificados', () => {
     expect(PERSONA_SYSTEM).toContain('"premises"');

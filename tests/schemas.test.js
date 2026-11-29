@@ -8,6 +8,7 @@ import {
   validateWizardProfile,
   validateMiniIPIPAnswers,
   validatePersonaField,
+  validateFactList,
 } from '../src/core/schemas.js';
 
 describe('normalizeOcean', () => {
@@ -206,5 +207,73 @@ describe('validatePersonaField', () => {
     expect(validatePersonaField({ value: '  nova citação ' })).toEqual({ value: 'nova citação' });
     expect(() => validatePersonaField({ value: '' })).toThrow(/value/);
     expect(() => validatePersonaField({})).toThrow(/value/);
+  });
+});
+
+
+describe('jobs com oportunidade (T6)', () => {
+  it('normaliza jobs, calcula oportunidade e ordena pelo maior score', () => {
+    const persona = validatePersona({
+      name: 'Ana',
+      jtbd: 'Fechar o mês sem retrabalho',
+      jobs: [
+        { job: 'Fechar o mês', importance: 4, satisfaction: 4 },
+        { job: 'Achar material antigo', importance: 5, satisfaction: 2 },
+      ],
+    });
+
+    expect(persona.jobs).toHaveLength(2);
+    expect(persona.jobs[0]).toMatchObject({ job: 'Achar material antigo', opportunity: 8 });
+    expect(persona.jobs[1].opportunity).toBe(4);
+    expect(persona.jtbd).toBe('Fechar o mês sem retrabalho');
+  });
+
+  it('cria um job sem notas a partir do jtbd legado', () => {
+    const persona = validatePersona({ name: 'Ana', jtbd: 'Quando X, quero Y' });
+    expect(persona.jobs).toEqual([{ job: 'Quando X, quero Y', importance: null, satisfaction: null, opportunity: null }]);
+  });
+
+  it('usa o primeiro job quando não há jtbd', () => {
+    const persona = validatePersona({ name: 'Ana', jobs: [{ job: 'Organizar aulas', importance: 3, satisfaction: 1 }] });
+    expect(persona.jtbd).toBe('Organizar aulas');
+  });
+});
+
+describe('jornada com intensidade (T7)', () => {
+  it('aceita estágios customizados e intensidade ausente (default 3)', () => {
+    const persona = validatePersona({
+      name: 'Ana',
+      journey: [
+        { stage: 'Onboarding', action: 'Recebe convite', emotion: 'Curiosidade', intensity: 5 },
+        { stage: 'Retenção', action: 'Volta na semana seguinte', emotion: 'Pressa' },
+      ],
+    });
+
+    expect(persona.journey.map(s => s.stage)).toEqual(['Onboarding', 'Retenção']);
+    expect(persona.journey[0].intensity).toBe(5);
+    expect(persona.journey[1].intensity).toBe(3);
+  });
+
+  it('limita a intensidade a 1-5 e arredonda', () => {
+    const persona = validatePersona({
+      name: 'Ana',
+      journey: [
+        { action: 'A', emotion: 'X', intensity: 9 },
+        { action: 'B', emotion: 'Y', intensity: 0 },
+        { action: 'C', emotion: 'Z', intensity: 3.6 },
+      ],
+    });
+    expect(persona.journey.map(s => s.intensity)).toEqual([5, 1, 4]);
+  });
+});
+
+describe('validateFactList (T3)', () => {
+  it('aceita lista de fatos e limita a três', () => {
+    expect(validateFactList({ facts: ['a', '', 'b', 'c', 'd'] })).toEqual({ facts: ['a', 'b', 'c'] });
+  });
+
+  it('rejeita resposta sem array de fatos', () => {
+    expect(() => validateFactList({})).toThrow(/facts/);
+    expect(() => validateFactList({ facts: 'texto' })).toThrow(/facts/);
   });
 });
