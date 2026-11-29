@@ -301,3 +301,17 @@ describe('recorte do estudo (T9)', () => {
     expect(validateProtopersona({ name: 'Ana', study_frame: { region: 'Sul' } }).study_frame.region).toBe('Sul');
   });
 });
+
+describe('desenho do estudo no schema (T18)', () => {
+  it('normaliza pergunta, objetivo e roteiro', () => {
+    const persona = validatePersona({
+      name: 'Marina',
+      study: { pergunta: ' Como decide? ', objetivo: 'Entender', roteiro: ['a', ' a ', 'b'] },
+    });
+    expect(persona.study).toEqual({ question: 'Como decide?', objective: 'Entender', guide: ['a', 'b'] });
+  });
+
+  it('sem estudo devolve campos vazios', () => {
+    expect(validatePersona({ name: 'Ana' }).study).toEqual({ question: '', objective: '', guide: [] });
+  });
+});

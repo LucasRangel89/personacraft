@@ -1,5 +1,6 @@
 /* PersonaCraft — Library Page */
 import { store } from '../core/store.js';
+import { studyPlanMarkdown } from '../core/study.js';
 import { exportJSON, exportMarkdown } from '../utils/export.js';
 import { parseBackup } from '../core/backup.js';
 import { formatDate, showToast, ageLabel } from '../utils/helpers.js';
@@ -189,6 +190,8 @@ function exportItemAsMarkdown(type, id) {
         .join('\n')
       : 'N/A';
 
+    const studyBlock = studyPlanMarkdown(item.study);
+
     const frameBlock = `### Recorte do estudo\n${frameEntries.length
       ? frameEntries.map(([label, value]) => `- ${label}: ${value}`).join('\n')
       : 'Não declarado.'}\n\n_Uma persona não representa a população._`;
@@ -201,12 +204,13 @@ function exportItemAsMarkdown(type, id) {
         .join('\n')}`
       : '';
 
-    md = `# Persona: ${item.name}\n\n${meta}\n\n> "${item.quote || ''}"\n\n${oceanBlock}\n${frameBlock}\n${premisesBlock ? `\n${premisesBlock}\n` : ''}${jobsBlock ? `\n${jobsBlock}\n` : ''}\n### Micro-Jornada\n${journeyBlock}${risksBlock ? `\n\n${risksBlock}` : ''}`;
+    md = `# Persona: ${item.name}\n\n${meta}\n\n> "${item.quote || ''}"\n\n${oceanBlock}\n${studyBlock ? `\n${studyBlock}\n` : ''}${frameBlock}\n${premisesBlock ? `\n${premisesBlock}\n` : ''}${jobsBlock ? `\n${jobsBlock}\n` : ''}\n### Micro-Jornada\n${journeyBlock}${risksBlock ? `\n\n${risksBlock}` : ''}`;
   } else if (type === 'interview') {
     item = s.interviews.find(i => i.id === id);
     if (!item) return;
     title = `entrevista-${item.persona?.name.toLowerCase().replace(/\s+/g, '-')}`;
-    md = `# Relatório de Entrevista Sintética\n\n**Persona:** ${item.persona?.name}\n**Data:** ${formatDate(item.savedAt)}\n\n${item.reportText}`;
+    const interviewStudy = studyPlanMarkdown(item.study);
+    md = `# Relatório de Entrevista Sintética\n\n**Persona:** ${item.persona?.name}\n**Data:** ${formatDate(item.savedAt)}\n\n${interviewStudy ? `${interviewStudy}\n\n---\n\n` : ''}${item.reportText}`;
   } else if (type === 'trend') {
     item = s.trends.find(t => t.id === id);
     if (!item) return;

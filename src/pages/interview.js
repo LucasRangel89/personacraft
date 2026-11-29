@@ -7,8 +7,9 @@ import { callAIStream, callAIJSON } from '../core/ai-provider.js';
 import { validatePersona, SCHEMA_HINTS } from '../core/schemas.js';
 import { calibrateOceanWithMiniIPIP } from '../core/ocean-calibration.js';
 import { PERSONA_SYSTEM, buildPersonaUserMessage } from '../prompts/persona-system.js';
-import { buildInterviewSystem, buildReportSystem, SUGGESTED_QUESTIONS } from '../prompts/interview-system.js';
+import { buildInterviewSystem, buildReportSystem, SUGGESTED_QUESTIONS, GUIDE_SYSTEM, buildGuideUserMessage } from '../prompts/interview-system.js';
 import { addFacts, extractFacts } from '../core/interview-memory.js';
+import { normalizeStudy, guideToText, hasStudy, studyWarnings, studyMarkdown, validateGuideResponse } from '../core/study.js';
 import { renderMarkdownReport } from '../utils/markdown.js';
 import { copyToClipboard, exportMarkdown, exportText } from '../utils/export.js';
 import { showToast, showInlineError } from '../utils/helpers.js';
@@ -19,6 +20,7 @@ import { escapeHtml } from '../utils/safe-html.js';
 let persona = null;
 let conversationHistory = [];
 let memory = [];
+let study = normalizeStudy(null);
 let reportText = '';
 let currentScreen = 1;
 let questionCount = 0;
@@ -31,6 +33,7 @@ export function renderInterview(container) {
 
   conversationHistory = sessionToLoad ? sessionToLoad.conversationHistory : [];
   memory = Array.isArray(sessionToLoad?.memory) ? sessionToLoad.memory : [];
+  study = normalizeStudy(sessionToLoad?.study || persona?.study);
   reportText = sessionToLoad ? sessionToLoad.reportText : '';
   questionCount = sessionToLoad ? sessionToLoad.questionCount : 0;
   
@@ -55,6 +58,7 @@ export function renderInterview(container) {
         <div class="card">
           <div class="card-title">Configure seu estudo sintético</div>
           <div class="card-subtitle">Defina o perfil do usuário-alvo e o objetivo da pesquisa. A IA vai gerar uma persona entrevistável com personalidade realista.</div>
+          <div class="form-row"><label for="iv-question">Pergunta de pesquisa</label><textarea id="iv-question" placeholder="Ex: como professoras da rede pública decidem adotar uma ferramenta de planejamento?" rows="2"></textarea></div>
           <div class="form-grid">
             <div class="form-row"><label>Perfil do usuário-alvo</label><textarea id="iv-targetUser" placeholder="Ex: gerente de RH em empresa de médio porte, 35-45 anos, Brasil" rows="3"></textarea></div>
             <div class="form-row"><label>Objetivo da pesquisa</label><textarea id="iv-researchGoal" placeholder="Ex: entender como esta pessoa decide adotar uma nova ferramenta" rows="3"></textarea></div>
@@ -68,6 +72,12 @@ export function renderInterview(container) {
               <div class="form-row"><label for="iv-frame-income">Faixa de renda</label><input type="text" id="iv-frame-income" placeholder="Ex: 2 a 5 salários mínimos"></div>
             </div>
             <div class="form-row"><label for="iv-frame-access">Contexto de acessibilidade</label><input type="text" id="iv-frame-access" placeholder="Ex: usa leitor de tela, baixa visão"></div>
+          </details>
+          <details class="study-guide" style="margin-bottom:var(--space-4);border:1px solid var(--border-default);border-radius:var(--radius-sm);padding:var(--space-3)">
+            <summary style="cursor:pointer;font-size:var(--text-sm);color:var(--text-secondary)">Roteiro do estudo (opcional)</summary>
+            <p style="font-size:var(--text-xs);color:var(--text-muted);margin:var(--space-2) 0">Editável, uma pergunta por linha. Se ficar vazio, a entrevista usa perguntas genéricas.</p>
+            <div class="form-row"><label for="iv-guide">Perguntas do roteiro</label><textarea id="iv-guide" rows="5" placeholder="Ex: Como é uma semana típica sua?&#10;O que te faz abandonar uma ferramenta?"></textarea></div>
+            <button type="button" class="btn btn-ghost" id="iv-guide-btn" style="font-size:var(--text-xs)">✨ Sugerir roteiro com IA</button>
           </details>
           <div id="iv-error" class="error-msg" style="display:none"></div>
           <div class="mt-6 flex justify-end"><button class="btn btn-primary" id="iv-gen-btn">Gerar persona sintética →</button></div>
@@ -90,6 +100,7 @@ export function renderInterview(container) {
       <!-- Screen 3: Interview Chat -->
       <div class="screen ${currentScreen === 3 ? 'active' : ''}" id="iv-screen-3">
         <div class="card">
+          <div id="iv-study-brief" class="study-brief"></div>
           <div id="iv-chat-context" class="chat-context"></div>
           <div id="iv-suggested" class="suggested-questions"></div>
           <div class="chat-messages" id="iv-chat-messages"></div>
@@ -143,6 +154,7 @@ export function renderInterview(container) {
 
 function wireEvents(container) {
   container.querySelector('#iv-gen-btn')?.addEventListener('click', () => handleGenerate(container));
+  container.querySelector('#iv-guide-btn')?.addEventListener('click', (e) => handleSuggestGuide(e.currentTarget));
   container.querySelector('#iv-back-1')?.addEventListener('click', () => goToScreen(container, 1));
   container.querySelector('#iv-start-interview')?.addEventListener('click', () => startInterview(container));
   container.querySelector('#iv-back-2')?.addEventListener('click', () => goToScreen(container, 2));
@@ -151,10 +163,10 @@ function wireEvents(container) {
   container.querySelector('#iv-send-btn')?.addEventListener('click', () => sendMessage());
   container.querySelector('#iv-save-persona')?.addEventListener('click', (e) => savePersonaFromInterview(e.target));
   container.querySelector('#iv-copy-report')?.addEventListener('click', (e) => copyToClipboard(reportText, e.target));
-  container.querySelector('#iv-download-md')?.addEventListener('click', () => exportMarkdown(reportText, `entrevista-${persona.name.toLowerCase().replace(/\s+/g, '-')}`));
+  container.querySelector('#iv-download-md')?.addEventListener('click', downloadReport);
   container.querySelector('#iv-save-interview')?.addEventListener('click', saveInterview);
   container.querySelector('#iv-new-study')?.addEventListener('click', () => {
-    persona = null; conversationHistory = []; memory = []; reportText = ''; questionCount = 0;
+    persona = null; conversationHistory = []; memory = []; study = normalizeStudy(null); reportText = ''; questionCount = 0;
     store.set({ currentPersona: null, currentInterview: null, conversationHistory: [] });
     goToScreen(container, 1);
   });
@@ -195,15 +207,66 @@ function updateSteps(container, n) {
   }
 }
 
-async function handleGenerate(container) {
-  const targetUser = document.getElementById('iv-targetUser')?.value.trim();
-  const researchGoal = document.getElementById('iv-researchGoal')?.value.trim();
-  const extraContext = document.getElementById('iv-extraContext')?.value.trim();
-  const frame = {
+/** Lê o recorte declarado (T9). Campos ausentes viram string vazia, nunca chute. */
+function readFrame() {
+  return {
     region: document.getElementById('iv-frame-region')?.value.trim() || '',
     income: document.getElementById('iv-frame-income')?.value.trim() || '',
     accessibility: document.getElementById('iv-frame-access')?.value.trim() || '',
   };
+}
+
+/** Lê o desenho do estudo (T18): pergunta, objetivo e roteiro editado. */
+function readStudyForm() {
+  return normalizeStudy({
+    question: document.getElementById('iv-question')?.value,
+    objective: readObjective(),
+    guide: document.getElementById('iv-guide')?.value,
+  });
+}
+
+/** O objetivo da pesquisa é o mesmo campo usado na geração da persona. */
+function readObjective() {
+  return document.getElementById('iv-researchGoal')?.value || '';
+}
+
+/** Sugere um roteiro editável a partir da pergunta, do objetivo e do recorte. */
+async function handleSuggestGuide(btn) {
+  const question = document.getElementById('iv-question')?.value.trim() || '';
+  const objective = readObjective().trim();
+  const targetUser = document.getElementById('iv-targetUser')?.value.trim() || '';
+
+  if (!question && !objective) {
+    showToast('Defina a pergunta ou o objetivo antes de sugerir um roteiro.', 'warning', 7000);
+    return;
+  }
+
+  const original = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Sugerindo roteiro…';
+  try {
+    const data = await callAIJSON(
+      GUIDE_SYSTEM,
+      [{ role: 'user', content: buildGuideUserMessage({ question, objective, targetUser, frame: readFrame() }) }],
+      900,
+      { validate: validateGuideResponse, schemaHint: SCHEMA_HINTS.guide },
+    );
+    const textarea = document.getElementById('iv-guide');
+    if (textarea) textarea.value = guideToText(data.guide);
+    showToast('Roteiro sugerido — revise antes de usar.', 'success');
+  } catch (e) {
+    showToast(e.message, 'error', 10000);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = original;
+  }
+}
+
+async function handleGenerate(container) {
+  const targetUser = document.getElementById('iv-targetUser')?.value.trim();
+  const researchGoal = document.getElementById('iv-researchGoal')?.value.trim();
+  const extraContext = document.getElementById('iv-extraContext')?.value.trim();
+  const frame = readFrame();
   const errEl = document.getElementById('iv-error');
   if (errEl) errEl.style.display = 'none';
 
@@ -213,6 +276,11 @@ async function handleGenerate(container) {
     store.get(); // ensure state is fresh
     if (!targetUser) throw new Error('Descreva o perfil do usuário-alvo.');
     if (!researchGoal) throw new Error('Defina o objetivo da pesquisa.');
+
+    // T18: o plano é opcional, mas o que falta é dito antes de gerar — e fica no card/export.
+    study = readStudyForm();
+    const warnings = studyWarnings(study);
+    if (warnings.length) showToast(warnings[0], 'warning', 9000);
 
     goToScreen(container, 2);
     document.getElementById('iv-loading').style.display = 'flex';
@@ -224,7 +292,7 @@ async function handleGenerate(container) {
       2400,
       { validate: validatePersona, schemaHint: SCHEMA_HINTS.persona },
     );
-    persona = { ...persona, study_frame: frame };
+    persona = { ...persona, study_frame: frame, study };
 
     // T4: o OCEAN vem de um mini-inventário respondido em personagem (ou fica 'estimado').
     const loadingText = document.querySelector('#iv-loading .loading-text');
@@ -249,6 +317,28 @@ async function handleGenerate(container) {
   }
 }
 
+/**
+ * Resumo do plano do estudo na tela de entrevista (T18).
+ * Sem plano, o aviso é explícito: o relatório não será avaliado contra um roteiro.
+ */
+function renderStudyBrief() {
+  const el = document.getElementById('iv-study-brief');
+  if (!el) return;
+
+  if (!hasStudy(study)) {
+    el.innerHTML = '<p class="study-brief-empty" style="font-size:var(--text-xs);color:var(--text-muted);margin-bottom:var(--space-4)">Sem pergunta de pesquisa declarada — o relatório não será avaliado contra um plano.</p>';
+    return;
+  }
+
+  el.innerHTML = `
+    <section class="study-brief-card" style="margin-bottom:var(--space-4);background:var(--bg-surface);border:1px solid var(--border-default);border-radius:var(--radius-sm);padding:var(--space-3)">
+      <div style="font-size:var(--text-xs);color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">Desenho do estudo</div>
+      ${study.question ? `<p style="font-size:var(--text-sm);margin-bottom:4px"><strong>Pergunta:</strong> ${escapeHtml(study.question)}</p>` : '<p style="font-size:var(--text-xs);color:var(--text-muted);margin-bottom:4px">Pergunta não declarada.</p>'}
+      ${study.objective ? `<p style="font-size:var(--text-sm);margin-bottom:4px"><strong>Objetivo:</strong> ${escapeHtml(study.objective)}</p>` : ''}
+      <p style="font-size:var(--text-xs);color:var(--text-muted)">Roteiro com ${study.guide.length || 0} ${study.guide.length === 1 ? 'pergunta' : 'perguntas'}${study.guide.length ? ' — as sugestões abaixo vêm dele.' : ' — usando sugestões genéricas.'}</p>
+    </section>`;
+}
+
 /** Card da persona na etapa 2 (componente compartilhado com o gerador). */
 function renderPersonaCard(personaRaw) {
   const el = document.getElementById('iv-persona-card');
@@ -264,10 +354,13 @@ function startInterview(container) {
   const ctx = document.getElementById('iv-chat-context');
   if (ctx) ctx.innerHTML = `<div class="chat-context-avatar">${escapeHtml(persona.emoji || '👤')}</div><div class="chat-context-info"><div class="chat-context-name">${escapeHtml(persona.name)}</div><div class="chat-context-role">${escapeHtml(persona.profession)}</div></div><div class="chat-status">Em entrevista</div>`;
 
-  // Suggested questions
+  renderStudyBrief();
+
+  // Sugestões: o roteiro editado pelo pesquisador tem prioridade sobre as genéricas.
+  const suggestions = study.guide.length ? study.guide : SUGGESTED_QUESTIONS;
   const sugEl = document.getElementById('iv-suggested');
   if (sugEl) {
-    sugEl.innerHTML = SUGGESTED_QUESTIONS.map(q => `<button class="suggested-q">${escapeHtml(q)}</button>`).join('');
+    sugEl.innerHTML = suggestions.map(q => `<button class="suggested-q">${escapeHtml(q)}</button>`).join('');
     sugEl.querySelectorAll('.suggested-q').forEach(btn => {
       btn.addEventListener('click', () => {
         const input = document.getElementById('iv-chat-input');
@@ -313,7 +406,7 @@ async function requestReply() {
   let acc = '';
 
   try {
-    const reply = await callAIStream(buildInterviewSystem(persona, { memory }), conversationHistory, 600, {
+    const reply = await callAIStream(buildInterviewSystem(persona, { memory, study }), conversationHistory, 600, {
       onToken: (delta) => {
         acc += delta;
         if (!bubble) {
@@ -457,7 +550,7 @@ async function generateReport(container) {
   let acc = '';
   try {
     const reply = await callAIStream(
-      buildReportSystem(persona),
+      buildReportSystem(persona, { study }),
       [{ role: 'user', content: `TRANSCRIÇÃO:\n\n${transcript}` }],
       2500,
       {
@@ -487,6 +580,14 @@ async function generateReport(container) {
   }
 }
 
+/** Export do relatório com o desenho do estudo na frente (T18). */
+function downloadReport() {
+  if (!persona) return;
+  const prefix = studyMarkdown(study, persona.study_frame);
+  const name = persona.name.toLowerCase().replace(/\s+/g, '-');
+  exportMarkdown(`${prefix}\n\n---\n\n${reportText}`, `entrevista-${name}`);
+}
+
 function saveInterview() {
   if (!persona || conversationHistory.length < 2) return;
   store.saveInterview({
@@ -496,6 +597,7 @@ function saveInterview() {
     memory,
     reportText,
     questionCount,
+    study,
   });
   showToast('Entrevista salva na biblioteca!', 'success');
 }

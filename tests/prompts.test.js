@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { PROTOPERSONA_SYSTEM } from '../src/prompts/protopersona-system.js';
-import { buildInterviewSystem, buildReportSystem } from '../src/prompts/interview-system.js';
+import { buildInterviewSystem, buildReportSystem, buildGuideUserMessage, GUIDE_SYSTEM } from '../src/prompts/interview-system.js';
 import { PERSONA_SYSTEM, PERSONA_FIELD_SYSTEM, buildPersonaFieldPrompt, buildWizardPersonaPrompt, buildPersonaUserMessage } from '../src/prompts/persona-system.js';
 import { MINI_IPIP_SYSTEM, buildMiniIPIPUserMessage } from '../src/prompts/mini-ipip-system.js';
 import { buildTrendPanelSystem, buildTrendReportSystem, buildTrendInterviewQuestions, buildTrendPersonaSystem } from '../src/prompts/trend-system.js';
@@ -191,5 +191,54 @@ describe('recorte do estudo nos prompts (T9)', () => {
     expect(user).toContain('- Região: Nordeste urbano');
     expect(user).toContain('não o torna representativo da população');
     expect(buildPersonaUserMessage('Professoras', 'Entender rotina')).not.toContain('RECORTE DO ESTUDO');
+  });
+});
+
+describe('desenho do estudo nos prompts (T18)', () => {
+  const study = {
+    question: 'Como professoras decidem adotar uma ferramenta?',
+    objective: 'Entender a decisão de adoção',
+    guide: ['Como é uma semana típica?', 'O que te faz abandonar uma ferramenta?'],
+  };
+
+  it('a persona recebe o plano como contexto, não como script', () => {
+    const system = buildInterviewSystem(persona, { study });
+    expect(system).toContain('PLANO DO ESTUDO');
+    expect(system).toContain('Pergunta de pesquisa: Como professoras decidem adotar uma ferramenta?');
+    expect(system).toContain('1. Como é uma semana típica?');
+    expect(system).toContain('não é um script a recitar');
+    expect(system).toContain('REGRAS ABSOLUTAS');
+  });
+
+  it('sem plano não inventa bloco de estudo', () => {
+    expect(buildInterviewSystem(persona)).not.toContain('PLANO DO ESTUDO');
+    expect(buildInterviewSystem(persona, { study: {} })).not.toContain('PLANO DO ESTUDO');
+  });
+
+  it('o relatório é instruído a cobrir o roteiro sem tratá-lo como evidência', () => {
+    const system = buildReportSystem(persona, { study });
+    expect(system).toContain('Pergunta de pesquisa:');
+    expect(system).toContain('o que ficou sem resposta');
+    expect(system).toContain('Não trate o plano como evidência');
+  });
+
+  it('o pedido de roteiro leva pergunta, objetivo, perfil e recorte', () => {
+    const msg = buildGuideUserMessage({
+      question: 'Como decide?',
+      objective: 'Entender',
+      targetUser: 'Professoras',
+      frame: { region: 'Nordeste urbano', income: '', accessibility: 'baixa visão' },
+    });
+    expect(msg).toContain('PERGUNTA DE PESQUISA: Como decide?');
+    expect(msg).toContain('OBJETIVO: Entender');
+    expect(msg).toContain('Região: Nordeste urbano');
+    expect(msg).toContain('Acessibilidade: baixa visão');
+    expect(msg).not.toContain('Faixa de renda');
+    expect(buildGuideUserMessage()).toContain('não declarada');
+  });
+
+  it('o system do roteiro proíbe induzir a resposta', () => {
+    expect(GUIDE_SYSTEM).toContain('não induza a resposta');
+    expect(GUIDE_SYSTEM).toContain('Entre 5 e 8 perguntas');
   });
 });

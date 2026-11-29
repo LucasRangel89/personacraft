@@ -14,6 +14,7 @@ import { renderOceanRadar } from './ocean-radar.js';
 import { escapeDeep, escapeHtml } from '../utils/safe-html.js';
 import { describeOcean, OCEAN_METHOD_LABELS } from '../utils/personality.js';
 import { ageLabel } from '../utils/helpers.js';
+import { normalizeStudy, hasStudy } from '../core/study.js';
 
 const TILE_STYLE = 'background:var(--bg-surface);border:1px solid var(--border-default);border-radius:var(--radius-md);padding:var(--space-5)';
 const TILE_TITLE = 'font-size:var(--text-sm);margin-bottom:var(--space-3);text-transform:uppercase;letter-spacing:1px';
@@ -122,6 +123,24 @@ function studyFrameHTML(persona) {
         ${entries.map(([label, value]) => `<li style="margin-bottom:2px"><strong style="color:var(--text-secondary)">${label}:</strong> ${value}</li>`).join('')}
       </ul>
       <p style="font-size:var(--text-xs);color:var(--text-muted);margin-top:var(--space-2);line-height:1.5">Declarado pelo pesquisador. Um perfil não representa a população.</p>
+    </section>
+  `;
+}
+
+/**
+ * Plano do estudo quando a persona veio de uma entrevista (T18).
+ * Declara o que foi perguntado; não é medida de representatividade.
+ */
+function studyPlanHTML(persona) {
+  const study = normalizeStudy(persona.study);
+  if (!hasStudy(study)) return '';
+
+  return `
+    <section class="persona-card-study" style="margin-bottom:var(--space-5);background:var(--bg-surface);border:1px solid var(--border-default);border-radius:var(--radius-sm);padding:var(--space-4)">
+      <h3 style="font-size:var(--text-xs);color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:var(--space-2)">Estudo</h3>
+      <p style="font-size:var(--text-sm);color:var(--text-secondary);line-height:1.5;margin-bottom:4px"><strong>Pergunta:</strong> ${study.question ? escapeHtml(study.question) : 'não declarada'}</p>
+      ${study.objective ? `<p style="font-size:var(--text-sm);color:var(--text-secondary);line-height:1.5;margin-bottom:4px"><strong>Objetivo:</strong> ${escapeHtml(study.objective)}</p>` : ''}
+      <p style="font-size:var(--text-xs);color:var(--text-muted);margin-top:var(--space-2);line-height:1.5">Roteiro com ${study.guide.length} ${study.guide.length === 1 ? 'pergunta' : 'perguntas'}. Plano declarado pelo pesquisador; não é evidência de usuários reais.</p>
     </section>
   `;
 }
@@ -350,6 +369,7 @@ export function renderPersonaCardBody(personaRaw) {
     bioHTML(persona, detailed),
     premisesHTML(persona),
     studyFrameHTML(persona),
+    studyPlanHTML(persona),
     tilesHTML(persona, detailed),
     risksHTML(persona, detailed),
     journeyHTML(persona, detailed),
