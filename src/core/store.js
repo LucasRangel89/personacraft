@@ -171,6 +171,21 @@ function createStore() {
       return entry;
     },
 
+    /** Atualiza uma entrevista salva (ex.: codificação) sem duplicar. */
+    updateInterview(id, patch) {
+      let updated = null;
+      state.interviews = state.interviews.map((interview) => {
+        if (interview.id !== id) return interview;
+        updated = { ...interview, ...patch, id, savedAt: new Date().toISOString() };
+        return updated;
+      });
+      if (updated) {
+        this._persist();
+        this._notify();
+      }
+      return updated;
+    },
+
     deleteInterview(id) {
       state.interviews = state.interviews.filter(i => i.id !== id);
       this._persist();

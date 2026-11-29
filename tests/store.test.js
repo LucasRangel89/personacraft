@@ -69,3 +69,24 @@ describe('store.updatePersona — versões (T17)', () => {
     expect(imported.history[0].snapshot.quote).toBe('v1');
   });
 });
+
+describe('store.updateInterview (T19)', () => {
+  it('atualiza a entrevista salva sem duplicar', () => {
+    const saved = store.saveInterview({ persona: { name: 'Ana' }, reportText: 'x' });
+    const updated = store.updateInterview(saved.id, {
+      coding: [{ turnIndex: 1, quote: 'fala', theme: 'Preço' }],
+    });
+
+    expect(store.getKey('interviews')).toHaveLength(1);
+    expect(updated.id).toBe(saved.id);
+    expect(updated.coding).toHaveLength(1);
+    expect(updated.reportText).toBe('x');
+    expect(updated.savedAt).toBeTruthy();
+  });
+
+  it('id inexistente não altera nada', () => {
+    store.saveInterview({ persona: { name: 'Ana' } });
+    expect(store.updateInterview('nope', { reportText: 'y' })).toBeNull();
+    expect(store.getKey('interviews')).toHaveLength(1);
+  });
+});

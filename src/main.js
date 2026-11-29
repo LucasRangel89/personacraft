@@ -14,6 +14,7 @@ import { renderPersonaGenerator } from './pages/persona-generator.js';
 import { renderInterview } from './pages/interview.js';
 import { renderTrend } from './pages/trend.js';
 import { renderLibrary } from './pages/library.js';
+import { renderSynthesis } from './pages/synthesis.js';
 
 /* ── Initialize App ── */
 function init() {
@@ -73,6 +74,9 @@ function renderShell() {
             <div class="sidebar-section-title">Acervo</div>
             <a href="#/library" class="sidebar-link" data-route="/library">
               <span class="sidebar-icon" aria-hidden="true">📚</span> Biblioteca
+            </a>
+            <a href="#/synthesis" class="sidebar-link" data-route="/synthesis">
+              <span class="sidebar-icon" aria-hidden="true">🧩</span> Síntese
             </a>
           </div>
         </nav>
@@ -244,6 +248,7 @@ function setupRouter() {
   router.on('/interview', () => renderInterview(content));
   router.on('/trends', () => renderTrend(content));
   router.on('/library', () => renderLibrary(content));
+  router.on('/synthesis', () => renderSynthesis(content));
 
   router.start();
 }

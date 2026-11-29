@@ -2,6 +2,7 @@
 import { store } from '../core/store.js';
 import { studyPlanMarkdown } from '../core/study.js';
 import { claimsMarkdown } from '../core/claims.js';
+import { codingMarkdown } from '../core/synthesis.js';
 import { exportJSON, exportMarkdown } from '../utils/export.js';
 import { parseBackup } from '../core/backup.js';
 import { formatDate, showToast, ageLabel } from '../utils/helpers.js';
@@ -213,7 +214,8 @@ function exportItemAsMarkdown(type, id) {
     title = `entrevista-${item.persona?.name.toLowerCase().replace(/\s+/g, '-')}`;
     const interviewStudy = studyPlanMarkdown(item.study);
     const interviewReview = claimsMarkdown(item.claims, formatDate);
-    md = `# Relatório de Entrevista Sintética\n\n**Persona:** ${item.persona?.name}\n**Data:** ${formatDate(item.savedAt)}\n\n${interviewStudy ? `${interviewStudy}\n\n---\n\n` : ''}${item.reportText}${interviewReview ? `\n\n---\n\n${interviewReview}` : ''}`;
+    const interviewCoding = codingMarkdown(item.coding, formatDate);
+    md = `# Relatório de Entrevista Sintética\n\n**Persona:** ${item.persona?.name}\n**Data:** ${formatDate(item.savedAt)}\n\n${interviewStudy ? `${interviewStudy}\n\n---\n\n` : ''}${item.reportText}${interviewReview ? `\n\n---\n\n${interviewReview}` : ''}${interviewCoding ? `\n\n---\n\n${interviewCoding}` : ''}`;
   } else if (type === 'trend') {
     item = s.trends.find(t => t.id === id);
     if (!item) return;
