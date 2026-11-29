@@ -163,13 +163,13 @@ No teste de carga sintético (45 respostas × 100 ms): **832 ms** contra ~4.500 
   em `#/`, `#/persona`, `#/interview`, `#/trends`, `#/library`; estado persistido e restauração
   de itens salvos validados.
 - Workflow de deploy validado em `master` (ver seção 6).
-- `npm test`: **277 testes Vitest** (sanitização, Markdown, relatórios, `parseJSON`,
+- `npm test`: **293 testes Vitest** (sanitização, Markdown, relatórios, `parseJSON`,
   schemas de persona/painel, timeout, retries, cancelamento, correção de JSON, catálogo de
   modelos, política de CSP, backup/import, concorrência, card de persona, streaming/SSE, contratos
   dos prompts, faixas OCEAN, normalizador único, idade opcional, anti-fabricação, mini-IPIP,
   premissas, riscos de heurística, convergência, jobs com oportunidade, jornada com intensidade,
-  memória da entrevista, recorte e desenho do estudo, rascunho do wizard,
-  contraste/acessibilidade e wizard) — verdes.
+  memória da entrevista, recorte e desenho do estudo, edição/versões, rascunho do
+  wizard, contraste/acessibilidade e wizard) — verdes.
 - Teste de fumaça e2e com **dados maliciosos** injetados no `localStorage`: 23 verificações
   (5 rotas + biblioteca + persona + entrevista salva + estudo de tendência) sem nenhum
   `script`/`iframe`/`on*`/`img` executável e **0 erros de console**.
@@ -211,7 +211,8 @@ No teste de carga sintético (45 respostas × 100 ms): **832 ms** contra ~4.500 
 ### 4.3 Produto / UX
 
 - ✅ **Importação do JSON exportado** (backup restaurável, com merge seguro por padrão).
-- Biblioteca tem busca e filtros, mas não tem **tags, pastas, ordenação, edição nem duplicação**.
+- ✅ **Edição de persona com histórico de versões** (comparar e restaurar).
+- Biblioteca tem busca e filtros, mas não tem **tags, pastas, ordenação nem duplicação**.
 - Sem estados de erro amigáveis: mensagem crua do provedor; sem botão “tentar de novo”.
 - Sem `@media print` / export PDF de relatórios (o entregável natural de uma pesquisa).
 - ✅ **Quota do `localStorage`** (~5 MB) agora gera aviso acionável via `store.onPersistError()`.

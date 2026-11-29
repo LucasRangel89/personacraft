@@ -114,6 +114,8 @@ para a OpenRouter. Use uma chave com limite de crédito; nenhuma chave é enviad
 - **Desenho do estudo**: a entrevista começa por uma pergunta de pesquisa e um roteiro editável
   (sugerido por IA ou escrito à mão). O plano orienta as perguntas, o relatório e o export — e o
   app declara o que falta em vez de fingir que o desenho existe.
+- **Edição com versões**: corrigir nome, citação, bio, JTBD, listas e premissas não duplica a
+  persona; cada salvamento guarda a versão anterior, que pode ser comparada e restaurada.
 - **Fluxo seguro**: wizard com rascunho local, validação por passo, valores escapados, Magic Fill
   que preserva o que você digitou e regeneração de um campo por vez (citação, bio ou JTBD).
 
