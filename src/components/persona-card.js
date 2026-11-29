@@ -97,6 +97,35 @@ function premisesHTML(persona) {
   `;
 }
 
+/**
+ * Recorte declarado do estudo (T9). Nunca sugere representatividade: o aviso
+ * acompanha tanto o recorte informado quanto a ausência dele.
+ */
+function studyFrameHTML(persona) {
+  const frame = persona.study_frame || {};
+  const entries = [
+    ['Região', str(frame.region)],
+    ['Faixa de renda', str(frame.income)],
+    ['Acessibilidade', str(frame.accessibility)],
+  ].filter(([, value]) => value);
+
+  if (!entries.length) {
+    return `<p class="persona-frame-warning" style="font-size:var(--text-xs);color:var(--text-muted);margin-bottom:var(--space-5)">
+      Sem recorte declarado — um perfil não representa a população.
+    </p>`;
+  }
+
+  return `
+    <section class="persona-card-frame" style="margin-bottom:var(--space-5);background:var(--bg-surface);border:1px solid var(--border-default);border-radius:var(--radius-sm);padding:var(--space-4)">
+      <h3 style="font-size:var(--text-xs);color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:var(--space-2)">Recorte do estudo</h3>
+      <ul style="padding-left:20px;font-size:var(--text-sm);color:var(--text-secondary);line-height:1.5">
+        ${entries.map(([label, value]) => `<li style="margin-bottom:2px"><strong style="color:var(--text-secondary)">${label}:</strong> ${value}</li>`).join('')}
+      </ul>
+      <p style="font-size:var(--text-xs);color:var(--text-muted);margin-top:var(--space-2);line-height:1.5">Declarado pelo pesquisador. Um perfil não representa a população.</p>
+    </section>
+  `;
+}
+
 function oceanTile(persona, detailed) {
   if (!detailed || !persona.ocean) return '';
   const narrative = str(persona.ocean_narrative);
@@ -320,6 +349,7 @@ export function renderPersonaCardBody(personaRaw) {
     identityHTML(persona, detailed),
     bioHTML(persona, detailed),
     premisesHTML(persona),
+    studyFrameHTML(persona),
     tilesHTML(persona, detailed),
     risksHTML(persona, detailed),
     journeyHTML(persona, detailed),

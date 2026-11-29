@@ -290,3 +290,30 @@ describe('jobs priorizados e jornada com intensidade (T6/T7)', () => {
     expect(host.textContent).toContain('intensidade 2/5');
   });
 });
+
+
+describe('recorte do estudo no card (T9)', () => {
+  it('mostra o recorte declarado com o aviso de não representatividade', () => {
+    const html = renderPersonaCardBody({
+      ...detailed,
+      study_frame: { region: 'Nordeste urbano', income: '2 a 5 salários', accessibility: 'usa leitor de tela' },
+    });
+    expect(html).toContain('Recorte do estudo');
+    expect(html).toContain('Nordeste urbano');
+    expect(html).toContain('2 a 5 salários');
+    expect(html).toContain('usa leitor de tela');
+    expect(html).toContain('não representa a população');
+  });
+
+  it('avisa quando não há recorte declarado', () => {
+    const html = renderPersonaCardBody(detailed);
+    expect(html).toContain('Sem recorte declarado');
+    expect(html).toContain('não representa a população');
+  });
+
+  it('escapa o recorte antes de entrar no HTML', () => {
+    const html = renderPersonaCardBody({ ...detailed, study_frame: { region: '<img src=x onerror=1>' } });
+    expect(html).not.toContain('<img');
+    expect(html).toContain('&lt;img');
+  });
+});

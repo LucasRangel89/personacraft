@@ -165,6 +165,19 @@ const normalizeJourney = (journey) => {
     .filter(step => step.action || step.emotion);
 };
 
+/**
+ * Recorte do estudo (T9): região, faixa de renda e contexto de acessibilidade.
+ * Opcional e declarado pelo pesquisador; o card avisa que não é amostragem.
+ */
+const normalizeFrame = (value) => {
+  const src = (value && typeof value === 'object') ? value : {};
+  return {
+    region: asString(src.region ?? src.regiao),
+    income: asString(src.income ?? src.income_range ?? src.renda),
+    accessibility: asString(src.accessibility ?? src.acessibilidade),
+  };
+};
+
 /** Campos comuns a todos os perfis. */
 function normalizeBase(src) {
   const name = asString(src.name);
@@ -198,6 +211,7 @@ export function validatePersona(data) {
     // `jtbd` continua sendo o job principal (compatível com prompts e relatórios)
     jtbd: base.jtbd || jobs[0]?.job || '',
     jobs,
+    study_frame: normalizeFrame(src.study_frame),
     bio: asString(src.bio),
     ocean: normalizeOcean(src.ocean),
     ocean_method: OCEAN_METHODS.includes(src.ocean_method) ? src.ocean_method : 'estimado',
@@ -224,6 +238,7 @@ export function validateProtopersona(data) {
     ...base,
     digital_literacy: normalizeLiteracy(src.digital_literacy),
     premises: asList(src.premises),
+    study_frame: normalizeFrame(src.study_frame),
     type: 'protopersona',
   };
 }

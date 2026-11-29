@@ -277,3 +277,27 @@ describe('validateFactList (T3)', () => {
     expect(() => validateFactList({ facts: 'texto' })).toThrow(/facts/);
   });
 });
+
+
+describe('recorte do estudo (T9)', () => {
+  it('normaliza região, renda e acessibilidade e aceita chaves em português', () => {
+    const persona = validatePersona({
+      name: 'Ana',
+      study_frame: { regiao: ' Nordeste urbano ', renda: '2 a 5 salários', acessibilidade: 'baixa visão' },
+    });
+    expect(persona.study_frame).toEqual({
+      region: 'Nordeste urbano',
+      income: '2 a 5 salários',
+      accessibility: 'baixa visão',
+    });
+  });
+
+  it('devolve recorte vazio quando ausente (nunca inventa)', () => {
+    expect(validatePersona({ name: 'Ana' }).study_frame).toEqual({ region: '', income: '', accessibility: '' });
+    expect(validateProtopersona({ name: 'Ana' }).study_frame).toEqual({ region: '', income: '', accessibility: '' });
+  });
+
+  it('lê recorte também em proto-persona', () => {
+    expect(validateProtopersona({ name: 'Ana', study_frame: { region: 'Sul' } }).study_frame.region).toBe('Sul');
+  });
+});

@@ -60,6 +60,15 @@ export function renderInterview(container) {
             <div class="form-row"><label>Objetivo da pesquisa</label><textarea id="iv-researchGoal" placeholder="Ex: entender como esta pessoa decide adotar uma nova ferramenta" rows="3"></textarea></div>
           </div>
           <div class="form-row"><label>Contexto adicional (opcional)</label><input type="text" id="iv-extraContext" placeholder="Ex: produto B2B SaaS, foco em onboarding"></div>
+          <details class="study-frame" style="margin-bottom:var(--space-4);border:1px solid var(--border-default);border-radius:var(--radius-sm);padding:var(--space-3)">
+            <summary style="cursor:pointer;font-size:var(--text-sm);color:var(--text-secondary)">Recorte do estudo (opcional)</summary>
+            <p style="font-size:var(--text-xs);color:var(--text-muted);margin:var(--space-2) 0">Orienta o perfil, mas <strong>não</strong> torna a persona representativa da população.</p>
+            <div class="form-grid">
+              <div class="form-row"><label for="iv-frame-region">Região</label><input type="text" id="iv-frame-region" placeholder="Ex: Nordeste urbano"></div>
+              <div class="form-row"><label for="iv-frame-income">Faixa de renda</label><input type="text" id="iv-frame-income" placeholder="Ex: 2 a 5 salários mínimos"></div>
+            </div>
+            <div class="form-row"><label for="iv-frame-access">Contexto de acessibilidade</label><input type="text" id="iv-frame-access" placeholder="Ex: usa leitor de tela, baixa visão"></div>
+          </details>
           <div id="iv-error" class="error-msg" style="display:none"></div>
           <div class="mt-6 flex justify-end"><button class="btn btn-primary" id="iv-gen-btn">Gerar persona sintética →</button></div>
         </div>
@@ -190,6 +199,11 @@ async function handleGenerate(container) {
   const targetUser = document.getElementById('iv-targetUser')?.value.trim();
   const researchGoal = document.getElementById('iv-researchGoal')?.value.trim();
   const extraContext = document.getElementById('iv-extraContext')?.value.trim();
+  const frame = {
+    region: document.getElementById('iv-frame-region')?.value.trim() || '',
+    income: document.getElementById('iv-frame-income')?.value.trim() || '',
+    accessibility: document.getElementById('iv-frame-access')?.value.trim() || '',
+  };
   const errEl = document.getElementById('iv-error');
   if (errEl) errEl.style.display = 'none';
 
@@ -206,10 +220,11 @@ async function handleGenerate(container) {
 
     persona = await callAIJSON(
       PERSONA_SYSTEM,
-      [{ role: 'user', content: buildPersonaUserMessage(targetUser, researchGoal, extraContext) }],
+      [{ role: 'user', content: buildPersonaUserMessage(targetUser, researchGoal, extraContext, { frame }) }],
       2400,
       { validate: validatePersona, schemaHint: SCHEMA_HINTS.persona },
     );
+    persona = { ...persona, study_frame: frame };
 
     // T4: o OCEAN vem de um mini-inventário respondido em personagem (ou fica 'estimado').
     const loadingText = document.querySelector('#iv-loading .loading-text');

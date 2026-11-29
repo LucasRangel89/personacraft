@@ -16,6 +16,7 @@ REGRAS CRÍTICAS — ANTI-IDEALIZAÇÃO:
 - Heurísticas de Nielsen são RISCOS DE INTERFACE ligados a uma dor declarada, não traços da persona
 - O campo jobs deve ter 2 a 3 jobs com importância e satisfação de 1 a 5 (satisfação = quão bem o produto atual resolve); o campo jtbd é o job de maior oportunidade
 - A jornada usa 4 a 6 estágios adequados ao domínio (não force os cinco de exemplo) e cada estágio tem intensidade emocional de 1 a 5
+- Se houver RECORTE DO ESTUDO, respeite-o (região, renda, acessibilidade) sem transformar recorte em estereótipo e sem afirmar que o perfil representa a população
 
 Retorne SOMENTE JSON válido, sem markdown, sem texto extra:
 
@@ -51,12 +52,24 @@ Retorne SOMENTE JSON válido, sem markdown, sem texto extra:
   "emoji": "emoji"
 }`;
 
-export function buildPersonaUserMessage(targetUser, researchGoal, extraContext) {
+const frameLines = (frame) => {
+  if (!frame) return [];
+  const entries = [
+    ['Região', frame.region],
+    ['Faixa de renda', frame.income],
+    ['Acessibilidade', frame.accessibility],
+  ].filter(([, value]) => value);
+  return entries.map(([label, value]) => `${label}: ${value}`);
+};
+
+export function buildPersonaUserMessage(targetUser, researchGoal, extraContext, { frame } = {}) {
+  const recorte = frameLines(frame);
   return `Crie uma persona para:
 USUÁRIO-ALVO: ${targetUser}
-OBJETIVO DA PESQUISA: ${researchGoal}${extraContext ? '\nCONTEXTO: ' + extraContext : ''}
+OBJETIVO DA PESQUISA: ${researchGoal}${extraContext ? '\nCONTEXTO: ' + extraContext : ''}${recorte.length ? `\nRECORTE DO ESTUDO:\n${recorte.map(line => `- ${line}`).join('\n')}` : ''}
 
-Lembre-se: persona realista, com contradições humanas. Não idealize.`;
+Lembre-se: persona realista, com contradições humanas. Não idealize.
+${recorte.length ? 'O recorte orienta o perfil, mas não o torna representativo da população.' : ''}`;
 }
 
 export function buildWizardPersonaPrompt(product, problem, wizardData) {
@@ -72,11 +85,13 @@ Jobs (2 a 3, com importância e satisfação de 1 a 5): derive do JTBD acima e d
 Dores: ${(wizardData.pains || []).join(', ')}
 Motivações: ${(wizardData.motivations || []).join(', ')}
 Letramento: ${wizardData.digital_literacy}
+${frameLines(wizardData.study_frame).length ? `RECORTE DO ESTUDO:\n${frameLines(wizardData.study_frame).map(line => `- ${line}`).join('\n')}` : 'RECORTE DO ESTUDO: não declarado'}
 
 Gere o restante do perfil (bio, modelo mental, jornada, premissas e riscos de heurística) com máximo rigor em psicologia e sem idealizar a persona.
 Em premises, declare 3 coisas que você assumiu sem evidência ao completar o perfil (não são fatos sobre a pessoa).
 Em heuristic_risks, ligue cada heurística de Nielsen a uma dor concreta — heurística não é traço de personalidade.
 Em jobs, dê notas de importância e satisfação (1-5) e ordene pela oportunidade; em journey, atribua intensity (1-5) e ajuste os estágios ao domínio.
+Se o recorte do estudo foi informado, respeite-o sem estereotipar; nunca afirme que a persona representa a população.
 IMPORTANTE: Os valores OCEAN agora são de 0 a 100 em vez de 1 a 10.`;
 }
 
