@@ -26,7 +26,7 @@ npm run build    # gera dist/
 npm run preview  # serve o build em http://localhost:4173
 ```
 
-Requer **Node 18+** (testado com Node 20/22).
+Requer **Node 22.12+** (exigência do Vitest 5 / JSDOM 31 usados nos testes).
 
 ## Configuração da IA
 
