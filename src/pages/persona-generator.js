@@ -4,7 +4,8 @@
 
 import { PERSONA_SYSTEM, buildPersonaUserMessage, buildWizardPersonaPrompt } from '../prompts/persona-system.js';
 import { PROTOPERSONA_SYSTEM, CONTEXTS, buildProtopersonaMessage } from '../prompts/protopersona-system.js';
-import { callAI, parseJSON } from '../core/ai-provider.js';
+import { callAIJSON } from '../core/ai-provider.js';
+import { validatePersona, validateProtopersona, SCHEMA_HINTS } from '../core/schemas.js';
 import { store } from '../core/store.js';
 import { showToast } from '../utils/helpers.js';
 import { openWizard } from '../components/wizard-modal.js';
@@ -93,11 +94,13 @@ export function renderPersonaGenerator(container) {
 
     try {
       const prompt = buildProtopersonaMessage(desc, ctx);
-      const raw = await callAI(PROTOPERSONA_SYSTEM, [{ role: 'user', content: prompt }]);
-      const data = parseJSON(raw);
+      const data = await callAIJSON(PROTOPERSONA_SYSTEM, [{ role: 'user', content: prompt }], 2500, {
+        validate: validateProtopersona,
+        schemaHint: SCHEMA_HINTS.protopersona,
+      });
       finishLoading(data);
     } catch (e) {
-      failLoading(e.message);
+      failLoading(e.message, () => btnQuick.click());
     }
   });
 
@@ -108,13 +111,13 @@ export function renderPersonaGenerator(container) {
       
       try {
         const prompt = buildWizardPersonaPrompt(wizardData.product, wizardData.problem, wizardData);
-        // Wizard generates detailed personas, max tokens increased
-        const raw = await callAI(PERSONA_SYSTEM, [{ role: 'user', content: prompt }], 3000);
-        const data = parseJSON(raw);
-        data.type = "detailed";
+        const data = await callAIJSON(PERSONA_SYSTEM, [{ role: 'user', content: prompt }], 3000, {
+          validate: validatePersona,
+          schemaHint: SCHEMA_HINTS.persona,
+        });
         finishLoading(data);
       } catch (e) {
-        failLoading(e.message);
+        failLoading(e.message, () => btnWizard.click());
       }
     });
   });
@@ -139,10 +142,10 @@ export function renderPersonaGenerator(container) {
     resultDiv.innerHTML = '';
   }
 
-  function failLoading(err) {
+  function failLoading(err, onRetry = null) {
     loaderDiv.style.display = 'none';
     optsDiv.style.display = 'block';
-    showToast('Erro: ' + err, 'error');
+    showToast('Erro: ' + err, 'error', onRetry ? 8000 : 6000, onRetry ? { label: 'Tentar de novo', onClick: onRetry } : null);
   }
 
   function finishLoading(data) {

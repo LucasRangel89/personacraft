@@ -1,10 +1,11 @@
 /* PersonaCraft — Trend Speculation Page */
 import { store } from '../core/store.js';
-import { callAI, parseJSON } from '../core/ai-provider.js';
+import { callAI, callAIJSON } from '../core/ai-provider.js';
+import { validateTrendPanel, SCHEMA_HINTS } from '../core/schemas.js';
 import { buildTrendPanelSystem, buildTrendInterviewQuestions, buildTrendPersonaSystem, buildTrendReportSystem, ARCHETYPE_LABELS } from '../prompts/trend-system.js';
 import { renderMarkdownReport } from '../utils/markdown.js';
 import { copyToClipboard } from '../utils/export.js';
-import { showToast } from '../utils/helpers.js';
+import { showToast, showInlineError } from '../utils/helpers.js';
 import { escapeDeep } from '../utils/safe-html.js';
 
 let trendConfig = {}, trendPanel = [], trendTranscripts = [], trendReportText = '';
@@ -134,9 +135,22 @@ async function startStudy(c) {
     if(!techs.length) throw new Error('Selecione ao menos uma técnica.');
     trendConfig={hypothesis,domain,year,techniques:techs}; trendPanel=[]; trendTranscripts=[];
     goTo(c,2); document.getElementById('t-panel-loading').style.display='flex'; document.getElementById('t-panel-grid').style.display='none'; document.getElementById('t-panel-actions').style.display='none';
-    const raw=await callAI(buildTrendPanelSystem(),[{role:'user',content:`DOMÍNIO: ${domain}\nTENDÊNCIA: ${hypothesis}\n\nGere 5 personas realistas.`}],3000);
-    trendPanel=parseJSON(raw); renderPanelCards();
-  } catch(e) { if(errEl){errEl.textContent=e.message;errEl.style.display='block';} document.getElementById('t-panel-loading')&&(document.getElementById('t-panel-loading').style.display='none'); }
+    trendPanel = await callAIJSON(
+      buildTrendPanelSystem(),
+      [{ role: 'user', content: `DOMÍNIO: ${domain}\nTENDÊNCIA: ${hypothesis}\n\nGere 5 personas realistas.` }],
+      3000,
+      { validate: validateTrendPanel, schemaHint: SCHEMA_HINTS.trendPanel },
+    );
+    renderPanelCards();
+  } catch(e) {
+    const loading = document.getElementById('t-panel-loading');
+    if (loading) loading.style.display = 'none';
+    const onPanelScreen = document.getElementById('t-screen-2')?.classList.contains('active');
+    const panelErr = document.getElementById('t-panel-error');
+    const retry = e?.name === 'AIError' ? () => startStudy(c) : null;
+    if (onPanelScreen && panelErr) showInlineError(panelErr, e.message, retry);
+    else if (errEl) showInlineError(errEl, e.message, null);
+  }
 }
 
 function renderPanelCards() {
@@ -165,7 +179,12 @@ async function genReport(c){
   goTo(c,4); document.getElementById('t-rpt-loading').style.display='flex'; document.getElementById('t-rpt-content').style.display='none';
   const txt=trendTranscripts.map(t=>{const at=ARCHETYPE_LABELS[t.persona.archetype];return`=== ${t.persona.name} [${at?.label||t.persona.archetype}] ===\n${(t.qas||[]).map(qa=>`P: ${qa.q}\n${t.persona.name.split(' ')[0].toUpperCase()}: ${qa.a}`).join('\n\n')}`;}).join('\n---\n');
   try{const r=await callAI(buildTrendReportSystem(trendConfig),[{role:'user',content:`TRANSCRIÇÕES:\n\n${txt}`}],3500);trendReportText=r;const card=document.getElementById('t-rpt-card');if(card)card.innerHTML=renderMarkdownReport(r,{type:'trend',config:trendConfig});document.getElementById('t-rpt-loading').style.display='none';document.getElementById('t-rpt-content').style.display='block';}
-  catch(e){document.getElementById('t-rpt-loading').style.display='none';const ct=document.getElementById('t-rpt-content');if(ct){ct.innerHTML=`<div class="error-msg">Erro: ${e.message}</div>`;ct.style.display='block';}}
+  catch(e){
+    document.getElementById('t-rpt-loading').style.display='none';
+    const ct=document.getElementById('t-rpt-content');
+    if(ct){ct.innerHTML='<div class="error-msg" id="t-rpt-error"></div>';ct.style.display='block';
+      showInlineError(document.getElementById('t-rpt-error'), e.message, () => genReport(c));}
+  }
 }
 
 function saveStudy(){if(!trendConfig.hypothesis)return;store.saveTrendStudy({name:trendConfig.hypothesis?.substring(0,60),hypothesis:trendConfig.hypothesis,domain:trendConfig.domain,year:trendConfig.year,techniques:trendConfig.techniques,panel:trendPanel,transcripts:trendTranscripts,reportText:trendReportText});showToast('Estudo salvo!','success');}

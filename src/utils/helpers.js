@@ -53,7 +53,14 @@ export function debounce(fn, ms = 300) {
 }
 
 /** Show a toast notification */
-export function showToast(message, type = 'success', duration = 3000) {
+/**
+ * Toast de notificação.
+ * @param {string} message
+ * @param {'success'|'error'|'info'|'warning'} type
+ * @param {number} duration
+ * @param {{label: string, onClick: () => void}} [action] botão de ação (ex.: "Tentar de novo")
+ */
+export function showToast(message, type = 'success', duration = 3000, action = null) {
   let container = document.getElementById('toast-container');
   if (!container) {
     container = document.createElement('div');
@@ -79,13 +86,59 @@ export function showToast(message, type = 'success', duration = 3000) {
     display:flex;align-items:center;gap:8px;
     backdrop-filter:blur(12px);
   `;
-  toast.innerHTML = `<span>${c.icon}</span><span>${message}</span>`;
+  const icon = document.createElement('span');
+  icon.textContent = c.icon;
+  const text = document.createElement('span');
+  text.textContent = message; // sempre texto: mensagens de erro podem conter conteúdo da IA
+  toast.appendChild(icon);
+  toast.appendChild(text);
+
+  if (action?.label && typeof action.onClick === 'function') {
+    const actionBtn = document.createElement('button');
+    actionBtn.type = 'button';
+    actionBtn.className = 'btn btn-ghost btn-sm';
+    actionBtn.style.cssText = 'margin-left:6px;white-space:nowrap;pointer-events:auto;';
+    actionBtn.textContent = action.label;
+    actionBtn.addEventListener('click', () => {
+      toast.remove();
+      action.onClick();
+    });
+    toast.appendChild(actionBtn);
+  }
+
   container.appendChild(toast);
 
   setTimeout(() => {
     toast.style.animation = 'toast-out 0.3s var(--ease-out) both';
     setTimeout(() => toast.remove(), 300);
   }, duration);
+}
+
+/**
+ * Mensagem de erro persistente com botão opcional de nova tentativa.
+ * Usada nos painéis onde o erro precisa ficar visível (e não só num toast).
+ */
+export function showInlineError(element, message, onRetry = null) {
+  if (!element) return;
+  element.textContent = '';
+  element.style.display = 'block';
+
+  const text = document.createElement('span');
+  text.textContent = message;
+  element.appendChild(text);
+
+  if (typeof onRetry === 'function') {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn btn-ghost btn-sm';
+    btn.style.cssText = 'margin-left:10px;';
+    btn.textContent = 'Tentar de novo';
+    btn.addEventListener('click', () => {
+      element.style.display = 'none';
+      onRetry();
+    });
+    element.appendChild(btn);
+  }
 }
 
 /** Literacy map */

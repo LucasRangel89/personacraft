@@ -51,6 +51,15 @@ para a OpenRouter. Use uma chave com limite de crédito; nenhuma chave é enviad
 > ⚠️ A chave da OpenRouter fica no `localStorage` do visitante (não há backend). Por isso:
 > use uma chave com limite de crédito e nunca cole uma chave com permissões amplas.
 
+## Resiliência das chamadas de IA
+
+- **Timeout** de 60 s por requisição (`AbortController`), com mensagem clara e cancelamento externo.
+- **Retries automáticos** (backoff exponencial com jitter) apenas para falhas transitórias —
+  429/5xx/rede/timeout/resposta vazia; erros de chave (401), créditos (402) e acesso (403) nunca repetem.
+- **JSON tolerante e validado**: `callAIJSON` aceita fences/vírgulas sobrando/aspas “inteligentes”,
+  valida com contratos em `src/core/schemas.js` e, se necessário, **pede correção ao modelo**.
+- **Erros acionáveis**: botão “Tentar de novo” em toast e em erro inline nos quatro fluxos.
+
 ## Deploy (GitHub Pages)
 
 O deploy é automático via GitHub Actions em cada push na branch `master`
@@ -90,7 +99,7 @@ O `vite.config.js` usa `base: './'`, então o build funciona em subpasta
 
 ```
 src/
-├─ core/          # router (hash), store + localStorage, cliente OpenRouter, event bus
+├─ core/          # router (hash), store + localStorage, cliente OpenRouter, schemas de validação
 ├─ prompts/       # engenharia de prompt (persona, entrevista, tendências, proto-persona)
 ├─ utils/safe-html.js  # escape e sanitização de conteúdo não confiável (IA)
 ├─ pages/         # dashboard, persona-generator, interview, trend, library

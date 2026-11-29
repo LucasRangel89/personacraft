@@ -86,6 +86,19 @@ em `devDependencies`. Isso é ótimo: baixo atrito, deploy trivial, sem supply c
 | S4 | `onclick` inline no dashboard | `data-nav` + listeners de clique/teclado (`role="button"`, `tabindex="0"`) → CSP estrita deixa de ser impossível |
 | S5 | Nenhuma rede de proteção para regressões | 16 testes Vitest (`tests/safe-html.test.js`, `tests/markdown.test.js`) + passo de testes no CI |
 
+### 3.2.2 Resiliência das chamadas de IA — **feito na 3ª entrega**
+
+| # | Problema | Solução aplicada |
+|---|---|---|
+| R1 | Sem timeout: requisição travada deixava spinner eterno e botão desabilitado | `AbortController` com `timeoutMs` (padrão 60 s) + suporte a `signal` externo; mensagem “Tempo esgotado” |
+| R2 | Sem retry: um 429/5xx/quedinha de rede perdia o trabalho do usuário | Backoff exponencial com jitter (padrão 2 retries) só para falhas transitórias (408/409/425/429/5xx, rede, timeout, resposta vazia); 401/402/403 nunca repetem |
+| R3 | `parseJSON` frágil (recorte do primeiro `{` ao último `}`) | Leitura tolerante: JSON puro → bloco ```json``` → trecho balanceado respeitando strings/escapes → reparos (aspas “inteligentes”, vírgula final, BOM) |
+| R4 | Resposta fora do contrato entrava no app e quebrava a UI | `callAIJSON` valida com `src/core/schemas.js` e, se falhar, **pede correção ao modelo** (1 retentativa) com o formato esperado |
+| R5 | Erros apareciam uma vez e o usuário não tinha o que fazer | Botão **“Tentar de novo”** em toast e erro inline (persona, entrevista, chat, relatórios, painel de tendências) |
+
+Os validadores também normalizam o dado na fronteira: OCEAN sempre 0-100 (aceita 0-10 legado),
+listas viram arrays limpos, letramento e arquétipos de tendência ganham chaves canônicas.
+
 ### 3.3 Verificações realizadas
 
 - `node --check` em todos os arquivos de `src/` — limpo após as correções.
@@ -94,10 +107,13 @@ em `devDependencies`. Isso é ótimo: baixo atrito, deploy trivial, sem supply c
   em `#/`, `#/persona`, `#/interview`, `#/trends`, `#/library`; estado persistido e restauração
   de itens salvos validados.
 - Workflow de deploy validado em `master` (ver seção 6).
-- `npm test`: 16 testes Vitest (sanitização, URLs, Markdown e relatórios) — verdes.
+- `npm test`: **45 testes Vitest** (sanitização, Markdown, relatórios, `parseJSON`,
+  schemas de persona/painel, timeout, retries, cancelamento e correção de JSON) — verdes.
 - Teste de fumaça e2e com **dados maliciosos** injetados no `localStorage`: 23 verificações
   (5 rotas + biblioteca + persona + entrevista salva + estudo de tendência) sem nenhum
   `script`/`iframe`/`on*`/`img` executável e **0 erros de console**.
+- e2e de falha simulada (fetch rejeitando): 3 tentativas automáticas, toast com “Tentar de novo”
+  que redispara a chamada, e erro inline com botão na entrevista.
 
 ---
 
@@ -108,12 +124,12 @@ em `devDependencies`. Isso é ótimo: baixo atrito, deploy trivial, sem supply c
 | Risco | Detalhe |
 |---|---|
 | **Duplicação de UI** | O card de persona existe duas vezes (`renderPersonaCardHTML` em `persona-generator.js` e `renderPersonaCard` em `interview.js`), ~150 linhas quase idênticas → toda mudança visual precisa ser feita em 2+ lugares |
-| **Sem contrato de dados** | `parseJSON()` só recorta do primeiro `{` ao último `}`. Se a IA devolver JSON inválido/parcial, o app quebra ou salva registro incompleto. Não há schema, validação nem retry |
+| ✅ **Contrato de dados** | Resolvido: `callAIJSON` + `src/core/schemas.js` (validação, normalização e correção pedida ao modelo) |
 | **Estado global mutável** | `trend.js` e `interview.js` usam variáveis de módulo como estado de tela; `store` já existe mas não é a fonte única |
 | **Trechos ilegíveis** | `trend.js` concentra funções em linhas de 300+ caracteres (minificado à mão), difícil de manter |
 | **Modelos hardcoded** | Lista fixa em `ai-provider.js`, com IDs que a OpenRouter já descontinuou (ex.: `qwen/qwen-2-72b-instruct:free`) → usuário pode escolher modelo inexistente e receber erro |
-| **Sem abort/timeout/retry** | Um request travado deixa o botão desabilitado e o spinner eterno; não há `AbortController` |
-| **Sem streaming** | Relatórios de 2.500-3.500 tokens só aparecem no fim (10-40 s de “loading”) |
+| ✅ **Timeout/retry/cancelamento** | Resolvido no `ai-provider` (AbortController, backoff, `signal` externo) |
+| **Sem streaming** | Relatórios de 2.500-3.500 tokens só aparecem no fim (10-40 s de “loading”) — pendente |
 | **Painel sequencial** | 5 personas × 3 perguntas = **15 chamadas em série** no fluxo de Tendências (1-3 min). Poderia ser paralelizado com limite de concorrência |
 | **Código morto** | `mount()`, `debounce()`, `html\`\``, `events` bus, `exportText`, `OCEAN_*`/`LITERACY_MAP` não usados em todo lugar |
 
@@ -141,7 +157,7 @@ em `devDependencies`. Isso é ótimo: baixo atrito, deploy trivial, sem supply c
 
 ### 4.4 Engenharia / processo
 
-- ✅ **Cobertura inicial de testes** (16 testes Vitest, `npm test`) — ainda sem lint/formatter.
+- ✅ **Cobertura inicial de testes** (45 testes Vitest, `npm test`) — ainda sem lint/formatter.
 - ✅ README, `description`, `engines` e `license` no `package.json` (LICENSE ainda não criado).
 - Sem `CHANGELOG` nem versionamento de prompts (mudar um prompt muda o contrato de dados sem
   rastro).
@@ -170,8 +186,8 @@ M = 1-2 dias, L = 3-5 dias (1 pessoa).
 | 1 | ✅ **Corrigir build + publicar no Pages** (feito) | Sem isso nada é testável | S |
 | 2 | ✅ **Escape/sanitização de HTML** no `renderMarkdownReport` e em todo `innerHTML` com dado de IA (feito: `src/utils/safe-html.js` + testes) | Protege a chave do usuário e o navegador de XSS via resposta do modelo | S |
 | 3 | **Aviso claro de uso da chave**: banner “sua chave fica só neste navegador (localStorage); use uma chave com limite de crédito” + botão “apagar chave” | Transparência mínima para um app público | S |
-| 4 | **Validação + retry do JSON da IA** (checar campos obrigatórios, 1 retentativa com “corrija o JSON”, erro amigável) | Hoje 1 resposta malformada = fluxo perdido | M |
-| 5 | **Timeout + `AbortController` + botão “Tentar de novo”** em toda chamada | Elimina o spinner eterno | S |
+| 4 | ✅ **Validação + retry do JSON da IA** (feito: `callAIJSON` + `schemas.js`, com pedido de correção) | 1 resposta malformada não perde mais o fluxo | M |
+| 5 | ✅ **Timeout + `AbortController` + botão “Tentar de novo”** (feito em todos os fluxos) | Spinner eterno eliminado | S |
 | 6 | **Atualizar lista de modelos** (ou carregar `/api/v1/models` da OpenRouter dinamicamente e filtrar gratuitos) | Evita erro com IDs descontinuados | S |
 
 ### P1 — Primeira iteração de produto (2-3 semanas)

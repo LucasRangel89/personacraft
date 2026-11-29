@@ -3,12 +3,13 @@
    ═══════════════════════════════════════════ */
 
 import { store } from '../core/store.js';
-import { callAI, parseJSON } from '../core/ai-provider.js';
+import { callAI, callAIJSON } from '../core/ai-provider.js';
+import { validatePersona, SCHEMA_HINTS } from '../core/schemas.js';
 import { PERSONA_SYSTEM, buildPersonaUserMessage } from '../prompts/persona-system.js';
 import { buildInterviewSystem, buildReportSystem, SUGGESTED_QUESTIONS } from '../prompts/interview-system.js';
 import { renderMarkdownReport } from '../utils/markdown.js';
 import { copyToClipboard, exportMarkdown, exportText } from '../utils/export.js';
-import { OCEAN_KEYS, OCEAN_SHORT, OCEAN_FULL, LITERACY_MAP, showToast } from '../utils/helpers.js';
+import { OCEAN_KEYS, OCEAN_SHORT, OCEAN_FULL, LITERACY_MAP, showToast, showInlineError } from '../utils/helpers.js';
 import { renderOceanRadar } from '../components/ocean-radar.js';
 import { escapeHtml, escapeDeep } from '../utils/safe-html.js';
 
@@ -198,20 +199,26 @@ async function handleGenerate(container) {
     document.getElementById('iv-loading').style.display = 'flex';
     document.getElementById('iv-persona-content').style.display = 'none';
 
-    const raw = await callAI(PERSONA_SYSTEM, [{ role: 'user', content: buildPersonaUserMessage(targetUser, researchGoal, extraContext) }], 2400);
-    persona = parseJSON(raw);
+    persona = await callAIJSON(
+      PERSONA_SYSTEM,
+      [{ role: 'user', content: buildPersonaUserMessage(targetUser, researchGoal, extraContext) }],
+      2400,
+      { validate: validatePersona, schemaHint: SCHEMA_HINTS.persona },
+    );
     store.set({ currentPersona: persona });
     renderPersonaCard(persona);
 
     document.getElementById('iv-loading').style.display = 'none';
     document.getElementById('iv-persona-content').style.display = 'block';
   } catch (e) {
-    if (errEl) { errEl.textContent = e.message; errEl.style.display = 'block'; }
+    const retry = () => handleGenerate(container);
+    if (errEl) showInlineError(errEl, e.message, retry);
     const loading = document.getElementById('iv-loading');
     if (loading?.style.display === 'flex') {
       loading.style.display = 'none';
       const content = document.getElementById('iv-persona-content');
-      if (content) { content.innerHTML = `<div class="error-msg">Erro: ${e.message}</div>`; content.style.display = 'block'; }
+      if (content) content.style.display = 'none';
+      goToScreen(container, 1); // volta para o formulário, onde está o erro + retry
     }
   }
 }
@@ -376,7 +383,14 @@ async function sendMessage() {
   questionCount++;
   updateQuestionCounter();
 
-  btn.disabled = true;
+  await requestReply();
+  input?.focus();
+}
+
+/** Pede a resposta da persona para o histórico atual (permite nova tentativa). */
+async function requestReply() {
+  const btn = document.getElementById('iv-send-btn');
+  if (btn) btn.disabled = true;
   const tid = addTyping();
 
   try {
@@ -386,11 +400,10 @@ async function sendMessage() {
     conversationHistory.push({ role: 'assistant', content: reply });
   } catch (e) {
     removeTyping(tid);
-    addMessage('persona', `Erro: ${e.message}`);
+    showToast(e.message, 'error', 10000, { label: 'Tentar de novo', onClick: () => requestReply() });
+  } finally {
+    if (btn) btn.disabled = false;
   }
-
-  btn.disabled = false;
-  input?.focus();
 }
 
 function addMessage(role, text) {
@@ -443,7 +456,11 @@ async function generateReport(container) {
   } catch (e) {
     document.getElementById('iv-report-loading').style.display = 'none';
     const content = document.getElementById('iv-report-content');
-    if (content) { content.innerHTML = `<div class="error-msg">Erro: ${e.message}</div>`; content.style.display = 'block'; }
+    if (content) {
+      content.innerHTML = '<div class="error-msg" id="iv-report-error"></div>';
+      content.style.display = 'block';
+      showInlineError(document.getElementById('iv-report-error'), e.message, () => generateReport(container));
+    }
   }
 }
 
