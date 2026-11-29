@@ -125,11 +125,34 @@ function jtbdTile(persona) {
   const goals = list(persona.goals);
   const motivations = list(persona.motivations);
   const pains = list(persona.pains);
+  const jobs = list(persona.jobs);
+  const primary = jobs[0];
+  const primaryText = str(primary?.job) || str(persona.jtbd);
+  const others = jobs.slice(1);
+  const score = primary?.opportunity;
 
   return `
     <div class="persona-tile persona-tile-jtbd" style="${TILE_STYLE}">
       <h3 style="${TILE_TITLE};color:var(--success)">Job principal (hipótese)</h3>
-      ${str(persona.jtbd) ? `<p style="font-size:var(--text-sm);line-height:1.5;margin-bottom:var(--space-5);font-weight:500">${str(persona.jtbd)}</p>` : ''}
+      ${primaryText ? `<p style="font-size:var(--text-sm);line-height:1.5;margin-bottom:var(--space-2);font-weight:500">${primaryText}</p>` : ''}
+      ${score !== null && score !== undefined ? `
+        <div class="job-opportunity" style="font-size:var(--text-xs);color:var(--text-muted);margin-bottom:var(--space-4)">
+          <strong style="color:var(--success)">Oportunidade ${str(score)}/9</strong>
+          · importância ${str(primary.importance)} · satisfação ${str(primary.satisfaction)}
+        </div>
+      ` : ''}
+      ${jobs.length && (score === null || score === undefined) ? `
+        <div style="font-size:var(--text-xs);color:var(--text-faint);margin-bottom:var(--space-4)">Jobs sem notas de importância/satisfação (perfil antigo).</div>
+      ` : ''}
+
+      ${others.length ? `
+        <h4 style="${SECTION_LABEL}">Outros jobs (por oportunidade)</h4>
+        <ul class="job-list" style="padding-left:20px;font-size:var(--text-sm);color:var(--text-secondary);margin-bottom:var(--space-5)">
+          ${others.map(job => `<li style="margin-bottom:4px">${str(job.job)}${job.opportunity !== null && job.opportunity !== undefined ? `<span style="color:var(--text-faint)"> · oportunidade ${str(job.opportunity)}/9</span>` : ''}</li>`).join('')}
+        </ul>
+      ` : ''}
+
+      ${jobs.length ? `<p style="font-size:var(--text-xs);color:var(--text-faint);margin-bottom:var(--space-4);line-height:1.5">Oportunidade = importância + lacuna (máx. 9). É hipótese do perfil, não medida de mercado.</p>` : ''}
 
       ${goals.length || motivations.length ? `
         <h4 style="${SECTION_LABEL}">Objetivos/Motivações</h4>
@@ -214,6 +237,37 @@ function tilesHTML(persona, detailed) {
   return `<div class="persona-card-tiles" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));gap:var(--space-5)">${tiles}</div>`;
 }
 
+const clampIntensity = (value) => {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return 3;
+  return Math.max(1, Math.min(5, Math.round(n)));
+};
+
+/** Curva decorativa; a intensidade acessível está no texto de cada estágio. */
+function journeyCurve(journey) {
+  const values = journey.map(step => clampIntensity(step?.intensity));
+  if (values.length < 2) return '';
+  const width = 100;
+  const height = 32;
+  const stepX = width / (values.length - 1);
+  const points = values
+    .map((value, index) => `${(index * stepX).toFixed(1)},${(height - ((value - 1) / 4) * height).toFixed(1)}`)
+    .join(' ');
+
+  return `<svg class="journey-curve" aria-hidden="true" focusable="false" viewBox="0 0 100 32" preserveAspectRatio="none" style="width:100%;height:40px;margin-bottom:var(--space-3)">
+    <polyline points="${points}" fill="none" stroke="var(--amber-400)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+  </svg>`;
+}
+
+function intensityBar(value) {
+  const level = clampIntensity(value);
+  const segments = Array.from({ length: 5 }, (_, index) => (
+    `<span style="width:10px;height:6px;border-radius:2px;background:${index < level ? 'var(--amber-400)' : 'var(--border-default)'}"></span>`
+  )).join('');
+  return `<span aria-hidden="true" style="display:inline-flex;gap:2px;align-items:center">${segments}</span>
+    <span style="color:var(--text-muted);margin-left:6px">intensidade ${level}/5</span>`;
+}
+
 function journeyHTML(persona, detailed) {
   const journey = list(persona.journey);
   if (!detailed || !journey.length) return '';
@@ -221,6 +275,7 @@ function journeyHTML(persona, detailed) {
   return `
     <div class="persona-card-journey" style="margin-top:var(--space-6);border-top:1px solid var(--border-default);padding-top:var(--space-5)">
       <h3 style="font-size:var(--text-sm);color:var(--amber-400);margin-bottom:var(--space-4);text-transform:uppercase;letter-spacing:1px">Micro-Jornada</h3>
+      ${journeyCurve(journey)}
       <div style="display:flex;flex-direction:column;gap:var(--space-3)">
         ${journey.map((step, i) => {
           const stage = str(step?.stage) || str(step?.phase);
@@ -241,6 +296,7 @@ function journeyHTML(persona, detailed) {
                     ${emotion ? `<span style="color:var(--text-muted)"><strong style="color:var(--text-secondary)">Emoção:</strong> ${emotion}</span>` : ''}
                   </div>
                 ` : ''}
+                <div style="font-size:var(--text-xs);margin-top:6px;display:flex;align-items:center">${intensityBar(step?.intensity)}</div>
               </div>
             </div>
           `;

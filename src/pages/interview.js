@@ -8,6 +8,7 @@ import { validatePersona, SCHEMA_HINTS } from '../core/schemas.js';
 import { calibrateOceanWithMiniIPIP } from '../core/ocean-calibration.js';
 import { PERSONA_SYSTEM, buildPersonaUserMessage } from '../prompts/persona-system.js';
 import { buildInterviewSystem, buildReportSystem, SUGGESTED_QUESTIONS } from '../prompts/interview-system.js';
+import { addFacts, extractFacts } from '../core/interview-memory.js';
 import { renderMarkdownReport } from '../utils/markdown.js';
 import { copyToClipboard, exportMarkdown, exportText } from '../utils/export.js';
 import { showToast, showInlineError } from '../utils/helpers.js';
@@ -17,6 +18,7 @@ import { escapeHtml } from '../utils/safe-html.js';
 
 let persona = null;
 let conversationHistory = [];
+let memory = [];
 let reportText = '';
 let currentScreen = 1;
 let questionCount = 0;
@@ -28,6 +30,7 @@ export function renderInterview(container) {
   if (sessionToLoad) store.set({ currentInterview: null });
 
   conversationHistory = sessionToLoad ? sessionToLoad.conversationHistory : [];
+  memory = Array.isArray(sessionToLoad?.memory) ? sessionToLoad.memory : [];
   reportText = sessionToLoad ? sessionToLoad.reportText : '';
   questionCount = sessionToLoad ? sessionToLoad.questionCount : 0;
   
@@ -142,7 +145,7 @@ function wireEvents(container) {
   container.querySelector('#iv-download-md')?.addEventListener('click', () => exportMarkdown(reportText, `entrevista-${persona.name.toLowerCase().replace(/\s+/g, '-')}`));
   container.querySelector('#iv-save-interview')?.addEventListener('click', saveInterview);
   container.querySelector('#iv-new-study')?.addEventListener('click', () => {
-    persona = null; conversationHistory = []; reportText = ''; questionCount = 0;
+    persona = null; conversationHistory = []; memory = []; reportText = ''; questionCount = 0;
     store.set({ currentPersona: null, currentInterview: null, conversationHistory: [] });
     goToScreen(container, 1);
   });
@@ -295,7 +298,7 @@ async function requestReply() {
   let acc = '';
 
   try {
-    const reply = await callAIStream(buildInterviewSystem(persona), conversationHistory, 600, {
+    const reply = await callAIStream(buildInterviewSystem(persona, { memory }), conversationHistory, 600, {
       onToken: (delta) => {
         acc += delta;
         if (!bubble) {
@@ -311,6 +314,10 @@ async function requestReply() {
     else addMessage('persona', reply); // stream sem tokens visíveis: fallback
 
     conversationHistory.push({ role: 'assistant', content: reply });
+
+    // T3: extrai fatos do turno em segundo plano; a próxima resposta já os usa.
+    const question = [...conversationHistory].reverse().find(m => m.role === 'user')?.content || '';
+    refreshMemory(question, reply);
   } catch (e) {
     removeTyping(tid);
     // Resposta parcial não entra no histórico: sai da tela para o retry não duplicar
@@ -319,6 +326,15 @@ async function requestReply() {
   } finally {
     if (btn) btn.disabled = false;
   }
+}
+
+/**
+ * Atualiza a memória da entrevista sem bloquear a conversa.
+ * Falhas são silenciosas: memória é melhoria, não pré-requisito.
+ */
+async function refreshMemory(question, answer) {
+  const facts = await extractFacts({ question, answer });
+  if (facts.length) memory = addFacts(memory, facts);
 }
 
 function addMessage(role, text) {
@@ -462,6 +478,7 @@ function saveInterview() {
     persona: { name: persona.name, emoji: persona.emoji, profession: persona.profession },
     name: `Entrevista com ${persona.name}`,
     conversationHistory,
+    memory,
     reportText,
     questionCount,
   });

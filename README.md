@@ -102,6 +102,12 @@ para a OpenRouter. Use uma chave com limite de crédito; nenhuma chave é enviad
 - **Heurísticas de Nielsen como risco de interface**, ligadas a uma dor — não como traço da persona.
 - **Convergência, não confiança**: o relatório de tendências conta perfis que concordam com um
   padrão e avisa que isso não é probabilidade.
+- **Jobs priorizados**: 2–3 jobs com importância/satisfação e *opportunity score* (1–9), ordenados
+  no card e no export — hipótese do perfil, não medida de mercado.
+- **Jornada com intensidade**: estágios livres e intensidade emocional 1–5 por etapa, com curva
+  decorativa e o valor em texto (acessível).
+- **Memória da entrevista**: fatos que a persona declara são extraídos, deduplicados (máx. 15) e
+  reaparecem no prompt seguinte para evitar contradições.
 - **Fluxo seguro**: wizard com rascunho local, validação por passo, valores escapados, Magic Fill
   que preserva o que você digitou e regeneração de um campo por vez (citação, bio ou JTBD).
 

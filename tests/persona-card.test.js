@@ -248,3 +248,45 @@ describe('card e a calibração epistêmica (T5/T8/T4)', () => {
     expect(renderPersonaCardBody(detailed)).toContain('Origem do OCEAN não registrada');
   });
 });
+
+
+describe('jobs priorizados e jornada com intensidade (T6/T7)', () => {
+  const persona = {
+    ...detailed,
+    jtbd: 'Achar material antigo sem revirar tudo',
+    jobs: [
+      { job: 'Achar material antigo sem revirar tudo', importance: 5, satisfaction: 2, opportunity: 8 },
+      { job: 'Fechar o mês sem retrabalho', importance: 4, satisfaction: 4, opportunity: 4 },
+    ],
+    journey: [
+      { stage: 'Onboarding', action: 'Recebe convite', touchpoint: 'WhatsApp', emotion: 'Curiosidade', intensity: 5 },
+      { stage: 'Retenção', action: 'Volta na semana seguinte', touchpoint: 'Celular', emotion: 'Pressa', intensity: 2 },
+    ],
+  };
+
+  it('mostra o job principal com oportunidade e os demais priorizados', () => {
+    const html = renderPersonaCardBody(persona);
+    expect(html).toContain('Oportunidade 8/9');
+    expect(html).toContain('importância 5');
+    expect(html).toContain('Outros jobs (por oportunidade)');
+    expect(html).toContain('Fechar o mês sem retrabalho');
+    expect(html).toContain('oportunidade 4/9');
+    expect(html).toContain('não medida de mercado');
+  });
+
+  it('avisa quando o job antigo não tem notas', () => {
+    const html = renderPersonaCardBody({ ...detailed, jobs: [{ job: 'Organizar aulas', importance: null, satisfaction: null, opportunity: null }] });
+    expect(html).toContain('Jobs sem notas de importância/satisfação');
+    expect(html).not.toContain('class="job-opportunity"');
+  });
+
+  it('desenha a curva e mostra a intensidade de cada estágio', () => {
+    const host = document.createElement('div');
+    host.innerHTML = renderPersonaCardBody(persona);
+    const curve = host.querySelector('.journey-curve');
+    expect(curve).not.toBeNull();
+    expect(curve.getAttribute('aria-hidden')).toBe('true');
+    expect(host.textContent).toContain('intensidade 5/5');
+    expect(host.textContent).toContain('intensidade 2/5');
+  });
+});
