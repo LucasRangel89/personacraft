@@ -21,10 +21,11 @@ o que é assumido, como o insight é sustentado e como o estudo é desenhado.
 | Lacuna | Como estava | O que foi feito nesta entrega | O que continua registrado |
 |---|---|---|---|
 | OCEAN | modelo escolhia 5 números; usuário arrastava sliders sem âncora | **mini-IPIP** respondido em personagem + escore local + `ocean_method` visível no card e no export (T4) | `ocean_method` em painéis de tendências |
-| JTBD | uma frase, sem métrica | **2–3 jobs com importância/satisfação e oportunidade (1–9)**, ordenados no card e no export (T6) | T9 (recorte + aviso de amostragem) |
+| JTBD | uma frase, sem métrica | **2–3 jobs com importância/satisfação e oportunidade (1–9)**, ordenados no card e no export (T6) | — |
 | Jornada | 5 estágios fixos, 1 adjetivo por etapa | **estágios livres (4–6), intensidade 1–5** e curva no card (T7) | T13 (triangulação externa) |
 | Heurísticas | apareciam como traço da persona | **riscos de usabilidade** com justificativa ligada a uma dor; bloco separado do perfil (T8) | T6 (ranking de oportunidades) |
-| Premissas | inexistentes | campo `premises` no schema, prompt, card e export (T5) | T9 (recorte + aviso de amostragem) |
+| Premissas | inexistentes | campo `premises` no schema, prompt, card e export (T5) | — |
+| Recorte e amostragem | persona sem quotas parecia representativa | **`study_frame` opcional** (região, renda, acessibilidade) no wizard/entrevista + aviso “não representa a população” no card e no export (T9) | T18 (pergunta e roteiro do estudo) |
 | Convergência | “confiança alta = 3+ personas” | prompt e relatório passam a falar **convergência**, com aviso de que não é probabilidade (T1) | T13 (triangulação externa) |
 | Evidência | relatório cita falas, mas não distingue fato de inferência | — | T10/T11 (afirmações não sustentadas, revisão humana) |
 | Memória da persona | conversas longas podiam se contradizer | **fatos declarados extraídos por turno** (máx. 15) e injetados no prompt seguinte (T3) | T10/T11 (evidência e revisão) |
@@ -38,8 +39,8 @@ perfis sintéticos servem para **hipóteses agregadas**, não para evidência in
 teórico real está em proveniência, premissas, convergência e validação.
 
 **Portanto:** o P0 anterior (consistência de OCEAN, idade opcional e anti-fabricação) foi somado
-agora de T5, T8, T1 e T4. O que resta é majoritariamente método (T6, T7, T9, T3) e epistemologia
-(T10–T13, T18).
+de T1, T3–T9. O que resta é majoritariamente epistemologia e desenho de estudo (T10–T13, T18) e
+infraestrutura (T16).
 
 ---
 
@@ -74,12 +75,12 @@ agora de T5, T8, T1 e T4. O que resta é majoritariamente método (T6, T7, T9, T
 - Jobs com oportunidade, ordenados no card e no export (T6).
 - Jornada com estágios livres, intensidade e curva acessível (T7).
 - Memória da entrevista com fatos declarados, deduplicados e persistidos (T3).
+- Recorte do estudo opcional no wizard e na entrevista, com aviso de não representatividade (T9).
 
 ### 3.2 Registradas (ordem sugerida)
 
 | ID | Item | Por quê | Esforço |
 |---|---|---|---|
-| T9 | Recorte demográfico explícito | combate estereótipo e falsa representatividade | M |
 | T18 | Desenho de pesquisa: pergunta, recorte, roteiro editável | hoje o app começa na persona, não no estudo | M |
 | F1 | Explicar a diferença entre gerador rápido e wizard | escolha informada, sem retrabalho | S |
 | F2 | Edição livre + histórico de versões por persona | “regerar” cobre um campo, não o estudo inteiro | M |
@@ -101,6 +102,8 @@ agora de T5, T8, T1 e T4. O que resta é majoritariamente método (T6, T7, T9, T
 - **Memória é fire-and-forget**: a extração roda depois da resposta; se atrasar ou falhar, a
   conversa continua e o próximo turno simplesmente não ganha fato novo.
 - **Memória é local**: fica no objeto da entrevista salva, como o resto do acervo.
+- **Recorte não é amostragem**: região/renda/acessibilidade orientam o perfil, mas o card e o
+  export sempre dizem que um perfil não representa a população. Sem recorte, o aviso continua.
 
 **Não recomendado agora:** novos métodos (focus group sintético, teste de usabilidade sintético,
 análise de concorrentes) e geração de fotos realistas de persona. Todos aumentam a aparência de

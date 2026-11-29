@@ -148,6 +148,13 @@ export function openWizard(onComplete) {
     if (p) wizardData.product = p.value;
     if (i) wizardData.industry = i.value;
     if (pr) wizardData.problem = pr.value;
+
+    const frame = {
+      region: document.getElementById('wiz-frame-region')?.value.trim() || '',
+      income: document.getElementById('wiz-frame-income')?.value.trim() || '',
+      accessibility: document.getElementById('wiz-frame-access')?.value.trim() || '',
+    };
+    wizardData.study_frame = frame;
   }
 
   const steps = [
@@ -168,7 +175,24 @@ export function openWizard(onComplete) {
           <label class="form-label">Problema Principal a Resolver</label>
           <textarea class="textarea" id="wiz-problem" rows="3" placeholder="Qual dor esta persona possui que o seu produto tangencia?">${escapeHtml(wizardData.problem || '')}</textarea>
         </div>
-        
+
+        <details class="wizard-frame" style="margin-bottom:var(--space-4);border:1px solid var(--border-default);border-radius:var(--radius-sm);padding:var(--space-3)">
+          <summary style="cursor:pointer;font-size:var(--text-sm);color:var(--text-secondary)">Recorte do estudo (opcional)</summary>
+          <p style="font-size:var(--text-xs);color:var(--text-muted);margin:var(--space-2) 0">Orienta o perfil, mas <strong>não</strong> torna a persona representativa da população.</p>
+          <div class="form-group">
+            <label class="form-label" for="wiz-frame-region">Região</label>
+            <input type="text" class="input" id="wiz-frame-region" placeholder="ex: Nordeste urbano" value="${escapeHtml(wizardData.study_frame?.region || '')}">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="wiz-frame-income">Faixa de renda</label>
+            <input type="text" class="input" id="wiz-frame-income" placeholder="ex: 2 a 5 salários mínimos" value="${escapeHtml(wizardData.study_frame?.income || '')}">
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label" for="wiz-frame-access">Contexto de acessibilidade</label>
+            <input type="text" class="input" id="wiz-frame-access" placeholder="ex: usa leitor de tela, baixa visão" value="${escapeHtml(wizardData.study_frame?.accessibility || '')}">
+          </div>
+        </details>
+
         <div class="magic-fill-banner">
           <div class="magic-fill-text">
             ✨ Usar AI Magic Fill?

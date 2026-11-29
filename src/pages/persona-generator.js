@@ -122,7 +122,7 @@ export function renderPersonaGenerator(container) {
           schemaHint: SCHEMA_HINTS.persona,
         });
         // O OCEAN veio dos sliders do usuário, não do modelo: registre a origem (T4).
-        const persona = { ...data, ocean_method: 'declarado' };
+        const persona = { ...data, ocean_method: 'declarado', study_frame: wizardData.study_frame };
         finishLoading(persona, { fresh: true });
       } catch (e) {
         failLoading(e.message, () => btnWizard.click());

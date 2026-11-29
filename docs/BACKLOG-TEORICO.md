@@ -8,7 +8,7 @@
 > **Regra:** nada aqui deve ser implementado “de passagem”. Cada item entra em um PR próprio (ou
 > agrupado por tema), com teste de contrato do prompt e atualização desta tabela.
 >
-> Última atualização: **29/11/2026** — aplicados T1–T8 (exceto T9), T14 e T15.
+> Última atualização: **29/11/2026** — aplicados T1–T9, T14 e T15.
 
 ---
 
@@ -31,6 +31,7 @@
 | **T6 / §4.3** JTBD com oportunidade | 2–3 `jobs` com importância/satisfação (1–5), `opportunityScore` (1–9), ordenação e exibição no card/export | `utils/jtbd.js`, `core/schemas.js`, `persona-card.js`, `library.js` |
 | **T7 / §4.5** jornada com intensidade | `journey[].intensity` (1–5, default 3), estágios livres (4–6), curva decorativa + intensidade acessível no card | `core/schemas.js`, `persona-system.js`, `persona-card.js` |
 | **T3 / §4.6** memória da entrevista | Fatos declarados extraídos por turno, deduplicados (máx. 15) e injetados no system prompt seguinte; salvos com a entrevista | `core/interview-memory.js`, `prompts/memory-system.js`, `pages/interview.js` |
+| **T9 / §4.1** recorte e amostragem | `study_frame` (região, renda, acessibilidade) opcional no wizard e na entrevista; card/export mostram o recorte ou “sem recorte declarado”, sempre com “não representa a população” | `core/schemas.js`, `wizard-modal.js`, `pages/interview.js`, `persona-card.js`, `library.js` |
 
 ---
 
@@ -38,16 +39,6 @@
 
 Legenda de prioridade: **P0** corrige risco de interpretação errada; **P1** melhora o método de
 forma barata; **P2** exige mudança de fluxo/UI; **P3** exige pesquisa ou produto novo.
-
-### T9 — Recorte demográfico explícito e aviso de amostragem
-
-- **Origem:** parecer §4.1 (Chapman & Milham).
-- **Problema:** persona gerada sem quotas vira estereótipo e parece representativa.
-- **Implementação:** wizard ganha “recorte do estudo” (região, faixa de renda, contexto de
-  acessibilidade — opcionais); prompt usa o recorte; card exibe “recorte informado” ou “sem recorte
-  declarado”; aviso de que uma persona não representa população.
-- **Aceite:** campos opcionais no schema; card mostra o aviso quando ausente; teste de prompt.
-- **Esforço:** M · **Dependências:** T5.
 
 ### T10 — “Afirmações não sustentadas” no relatório
 
@@ -109,7 +100,7 @@ forma barata; **P2** exige mudança de fluxo/UI; **P3** exige pesquisa ou produt
   (gerado e revisável); salvar junto da entrevista/painel e exportar no pacote.
 - **Aceite:** estudo sem pergunta avisa antes de gerar; roteiro editado é o usado na entrevista;
   export inclui pergunta e roteiro.
-- **Esforço:** M · **Dependências:** T9.
+- **Esforço:** M · **Dependências:** T9 — ✅ já aplicado.
 
 ### T19 — Síntese entre entrevistas (codificação e temas)
 
@@ -126,7 +117,7 @@ forma barata; **P2** exige mudança de fluxo/UI; **P3** exige pesquisa ou produt
 
 ## 3. Ordem sugerida
 
-1. **T9 → T18 → T17** (recorte, desenho de pesquisa e versões).
+1. **T18 → T17** (desenho de pesquisa e versões).
 2. **T10 → T11 → T19 → T13** (evidência, revisão humana, síntese e triangulação).
 3. **T12 → T16** (pesquisa e infraestrutura).
 

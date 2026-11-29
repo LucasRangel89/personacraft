@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { PROTOPERSONA_SYSTEM } from '../src/prompts/protopersona-system.js';
 import { buildInterviewSystem, buildReportSystem } from '../src/prompts/interview-system.js';
-import { PERSONA_SYSTEM, PERSONA_FIELD_SYSTEM, buildPersonaFieldPrompt, buildWizardPersonaPrompt } from '../src/prompts/persona-system.js';
+import { PERSONA_SYSTEM, PERSONA_FIELD_SYSTEM, buildPersonaFieldPrompt, buildWizardPersonaPrompt, buildPersonaUserMessage } from '../src/prompts/persona-system.js';
 import { MINI_IPIP_SYSTEM, buildMiniIPIPUserMessage } from '../src/prompts/mini-ipip-system.js';
 import { buildTrendPanelSystem, buildTrendReportSystem, buildTrendInterviewQuestions, buildTrendPersonaSystem } from '../src/prompts/trend-system.js';
 
@@ -165,5 +165,31 @@ describe('prompts de persona (T5/T8/T4)', () => {
     expect(user).toContain('Marina Alves');
     expect(MINI_IPIP_SYSTEM).toContain('NÃO tente reproduzir os números atuais de OCEAN');
     expect(MINI_IPIP_SYSTEM).toContain('"answers"');
+  });
+});
+
+
+describe('recorte do estudo nos prompts (T9)', () => {
+  const frame = { region: 'Nordeste urbano', income: '2 a 5 salários mínimos', accessibility: 'usa leitor de tela' };
+
+  it('inclui o recorte no prompt do wizard e proíbe alegar representatividade', () => {
+    const prompt = buildWizardPersonaPrompt('Banco X', 'Organizar finanças', { ...persona, study_frame: frame });
+    expect(prompt).toContain('RECORTE DO ESTUDO');
+    expect(prompt).toContain('- Região: Nordeste urbano');
+    expect(prompt).toContain('- Acessibilidade: usa leitor de tela');
+    expect(prompt).toContain('nunca afirme que a persona representa a população');
+  });
+
+  it('marca o recorte como não declarado quando o pesquisador não informa', () => {
+    const prompt = buildWizardPersonaPrompt('Banco X', 'Organizar finanças', persona);
+    expect(prompt).toContain('RECORTE DO ESTUDO: não declarado');
+  });
+
+  it('passa o recorte na geração da entrevista e avisa que não é amostragem', () => {
+    const user = buildPersonaUserMessage('Professoras', 'Entender rotina', 'B2B', { frame });
+    expect(user).toContain('RECORTE DO ESTUDO');
+    expect(user).toContain('- Região: Nordeste urbano');
+    expect(user).toContain('não o torna representativo da população');
+    expect(buildPersonaUserMessage('Professoras', 'Entender rotina')).not.toContain('RECORTE DO ESTUDO');
   });
 });

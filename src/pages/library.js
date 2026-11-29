@@ -166,6 +166,12 @@ function exportItemAsMarkdown(type, id) {
       : [];
     const journey = Array.isArray(item.journey) ? item.journey : [];
     const jobs = Array.isArray(item.jobs) ? item.jobs : [];
+    const frame = item.study_frame || {};
+    const frameEntries = [
+      ['Região', frame.region],
+      ['Faixa de renda', frame.income],
+      ['Acessibilidade', frame.accessibility],
+    ].filter(([, value]) => value);
 
     const premisesBlock = premises.length
       ? `### Premissas (assumidas sem evidência)\n${premises.map(p => `- ${p}`).join('\n')}`
@@ -183,6 +189,10 @@ function exportItemAsMarkdown(type, id) {
         .join('\n')
       : 'N/A';
 
+    const frameBlock = `### Recorte do estudo\n${frameEntries.length
+      ? frameEntries.map(([label, value]) => `- ${label}: ${value}`).join('\n')
+      : 'Não declarado.'}\n\n_Uma persona não representa a população._`;
+
     const jobsBlock = jobs.length
       ? `### Jobs (priorizados por oportunidade)\n${jobs
         .map(job => `- ${job.job}${job.opportunity !== null && job.opportunity !== undefined
@@ -191,7 +201,7 @@ function exportItemAsMarkdown(type, id) {
         .join('\n')}`
       : '';
 
-    md = `# Persona: ${item.name}\n\n${meta}\n\n> "${item.quote || ''}"\n\n${oceanBlock}\n${premisesBlock ? `\n${premisesBlock}\n` : ''}${jobsBlock ? `\n${jobsBlock}\n` : ''}\n### Micro-Jornada\n${journeyBlock}${risksBlock ? `\n\n${risksBlock}` : ''}`;
+    md = `# Persona: ${item.name}\n\n${meta}\n\n> "${item.quote || ''}"\n\n${oceanBlock}\n${frameBlock}\n${premisesBlock ? `\n${premisesBlock}\n` : ''}${jobsBlock ? `\n${jobsBlock}\n` : ''}\n### Micro-Jornada\n${journeyBlock}${risksBlock ? `\n\n${risksBlock}` : ''}`;
   } else if (type === 'interview') {
     item = s.interviews.find(i => i.id === id);
     if (!item) return;

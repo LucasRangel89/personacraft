@@ -68,6 +68,26 @@ describe('rascunho do wizard', () => {
     expect(document.querySelector('.wizard-backdrop')).toBeNull();
   });
 
+  it('guarda o recorte do estudo no rascunho e na conclusão (T9)', () => {
+    const done = vi.fn();
+    openWizard(done);
+    document.getElementById('wiz-product').value = 'Banco X';
+    document.getElementById('wiz-frame-region').value = 'Nordeste urbano';
+    document.getElementById('wiz-frame-income').value = '2 a 5 salários';
+    next();
+
+    const draft = JSON.parse(localStorage.getItem(DRAFT_KEY));
+    expect(draft.data.study_frame).toEqual({ region: 'Nordeste urbano', income: '2 a 5 salários', accessibility: '' });
+
+    document.getElementById('wiz-name').value = 'Ana';
+    next();
+    next();
+    next();
+    next();
+
+    expect(done.mock.calls[0][0].study_frame.region).toBe('Nordeste urbano');
+  });
+
   it('permite descartar o rascunho explicitamente', () => {
     openWizard(() => {});
     next();

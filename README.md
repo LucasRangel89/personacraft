@@ -108,6 +108,9 @@ para a OpenRouter. Use uma chave com limite de crédito; nenhuma chave é enviad
   decorativa e o valor em texto (acessível).
 - **Memória da entrevista**: fatos que a persona declara são extraídos, deduplicados (máx. 15) e
   reaparecem no prompt seguinte para evitar contradições.
+- **Recorte declarado, não amostragem**: região, faixa de renda e acessibilidade são opcionais no
+  wizard e na entrevista; o card e o export mostram o recorte (ou a ausência dele) com o aviso de
+  que um perfil não representa a população.
 - **Fluxo seguro**: wizard com rascunho local, validação por passo, valores escapados, Magic Fill
   que preserva o que você digitou e regeneração de um campo por vez (citação, bio ou JTBD).
 
