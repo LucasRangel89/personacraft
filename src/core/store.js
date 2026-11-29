@@ -3,6 +3,7 @@
    ═══════════════════════════════════════════ */
 
 import { buildBackup, mergeBackup } from './backup.js';
+import { applyEdit, restoreVersion } from './persona-history.js';
 
 const STORAGE_KEY = 'personacraft_data';
 
@@ -102,6 +103,9 @@ function createStore() {
       const entry = {
         ...persona,
         id: persona.id || crypto.randomUUID(),
+        version: Number(persona.version) > 0 ? Math.floor(Number(persona.version)) : 1,
+        promptVersion: persona.promptVersion || '',
+        history: Array.isArray(persona.history) ? persona.history : [],
         savedAt: new Date().toISOString(),
       };
       state.personas = [entry, ...state.personas];
@@ -110,18 +114,36 @@ function createStore() {
       return entry;
     },
 
-    /** Atualiza uma persona existente (ex.: campo regerado) sem duplicar o item. */
+    /**
+     * Atualiza uma persona existente (edição ou campo regerado) sem duplicar o item.
+     * Se o conteúdo editável mudou, a versão anterior fica no histórico (T17).
+     */
     updatePersona(id, patch) {
-      let updated = null;
-      state.personas = state.personas.map((persona) => {
-        if (persona.id !== id) return persona;
-        updated = { ...persona, ...patch, id, savedAt: new Date().toISOString() };
-        return updated;
-      });
-      if (updated) {
-        this._persist();
-        this._notify();
-      }
+      const persona = state.personas.find(p => p.id === id);
+      if (!persona) return null;
+
+      const { persona: edited, changed } = applyEdit(persona, patch);
+      if (!changed) return persona;
+
+      const updated = { ...edited, id, savedAt: new Date().toISOString() };
+      state.personas = state.personas.map(p => (p.id === id ? updated : p));
+      this._persist();
+      this._notify();
+      return updated;
+    },
+
+    /** Restaura os campos editáveis de uma versão anterior (T17). */
+    restorePersonaVersion(id, version) {
+      const persona = state.personas.find(p => p.id === id);
+      if (!persona) return null;
+
+      const { persona: restored, changed } = restoreVersion(persona, version);
+      if (!changed) return null;
+
+      const updated = { ...restored, id, savedAt: new Date().toISOString() };
+      state.personas = state.personas.map(p => (p.id === id ? updated : p));
+      this._persist();
+      this._notify();
       return updated;
     },
 
