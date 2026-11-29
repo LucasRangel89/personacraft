@@ -7,12 +7,13 @@ import { callAIStream, callAIJSON } from '../core/ai-provider.js';
 import { validatePersona, SCHEMA_HINTS } from '../core/schemas.js';
 import { calibrateOceanWithMiniIPIP } from '../core/ocean-calibration.js';
 import { PERSONA_SYSTEM, PERSONA_PROMPT_VERSION, buildPersonaUserMessage } from '../prompts/persona-system.js';
-import { buildInterviewSystem, buildReportSystem, SUGGESTED_QUESTIONS, GUIDE_SYSTEM, buildGuideUserMessage } from '../prompts/interview-system.js';
+import { buildInterviewSystem, buildReportSystem, SUGGESTED_QUESTIONS, GUIDE_SYSTEM, buildGuideUserMessage, CLAIMS_SYSTEM, buildClaimsUserMessage } from '../prompts/interview-system.js';
 import { addFacts, extractFacts } from '../core/interview-memory.js';
 import { normalizeStudy, guideToText, hasStudy, studyWarnings, studyMarkdown, validateGuideResponse } from '../core/study.js';
+import { normalizeClaims, mergeClaims, setClaimReview, validateClaimsResponse, claimsMarkdown, reviewedCount, REVIEW_LABELS, REVIEW_STATUSES } from '../core/claims.js';
 import { renderMarkdownReport } from '../utils/markdown.js';
 import { copyToClipboard, exportMarkdown, exportText } from '../utils/export.js';
-import { showToast, showInlineError } from '../utils/helpers.js';
+import { showToast, showInlineError, formatDate } from '../utils/helpers.js';
 import { renderPersonaCardBody } from '../components/persona-card.js';
 import { createStreamingView } from '../components/streaming-view.js';
 import { escapeHtml } from '../utils/safe-html.js';
@@ -21,6 +22,7 @@ let persona = null;
 let conversationHistory = [];
 let memory = [];
 let study = normalizeStudy(null);
+let claims = [];
 let reportText = '';
 let currentScreen = 1;
 let questionCount = 0;
@@ -34,6 +36,7 @@ export function renderInterview(container) {
   conversationHistory = sessionToLoad ? sessionToLoad.conversationHistory : [];
   memory = Array.isArray(sessionToLoad?.memory) ? sessionToLoad.memory : [];
   study = normalizeStudy(sessionToLoad?.study || persona?.study);
+  claims = normalizeClaims(sessionToLoad?.claims);
   reportText = sessionToLoad ? sessionToLoad.reportText : '';
   questionCount = sessionToLoad ? sessionToLoad.questionCount : 0;
   
@@ -122,8 +125,10 @@ export function renderInterview(container) {
         <div id="iv-report-loading" class="loading"><div class="spinner"></div><div class="loading-text">Sintetizando insights...</div></div>
         <div id="iv-report-content" style="display:none">
           <div class="card" id="iv-report-card"></div>
+          <div id="iv-claims-panel"></div>
           <div class="mt-6 flex gap-3 justify-end">
             <button class="btn btn-ghost" id="iv-back-3">← Continuar entrevistando</button>
+            <button class="btn btn-ghost" id="iv-claims-btn">🔎 Afirmações</button>
             <button class="btn btn-ghost" id="iv-copy-report">Copiar</button>
             <button class="btn btn-ghost" id="iv-download-md">📄 .MD</button>
             <button class="btn btn-ghost" id="iv-save-interview">💾 Salvar Relatório</button>
@@ -144,6 +149,7 @@ export function renderInterview(container) {
     // Disable save if already saved
     const saveBtn = document.getElementById('iv-save-interview');
     if (saveBtn) { saveBtn.textContent = '✓ Salvo'; saveBtn.disabled = true; }
+    renderClaims();
   } else if (persona) {
     document.getElementById('iv-loading').style.display = 'none';
     renderPersonaCard(persona);
@@ -162,11 +168,12 @@ function wireEvents(container) {
   container.querySelector('#iv-back-3')?.addEventListener('click', () => goToScreen(container, 3));
   container.querySelector('#iv-send-btn')?.addEventListener('click', () => sendMessage());
   container.querySelector('#iv-save-persona')?.addEventListener('click', (e) => savePersonaFromInterview(e.target));
+  container.querySelector('#iv-claims-btn')?.addEventListener('click', (e) => handleClaimsReview(e.currentTarget));
   container.querySelector('#iv-copy-report')?.addEventListener('click', (e) => copyToClipboard(reportText, e.target));
   container.querySelector('#iv-download-md')?.addEventListener('click', downloadReport);
   container.querySelector('#iv-save-interview')?.addEventListener('click', saveInterview);
   container.querySelector('#iv-new-study')?.addEventListener('click', () => {
-    persona = null; conversationHistory = []; memory = []; study = normalizeStudy(null); reportText = ''; questionCount = 0;
+    persona = null; conversationHistory = []; memory = []; study = normalizeStudy(null); claims = []; reportText = ''; questionCount = 0;
     store.set({ currentPersona: null, currentInterview: null, conversationHistory: [] });
     goToScreen(container, 1);
   });
@@ -530,6 +537,8 @@ async function generateReport(container) {
   if (conversationHistory.length < 2) { showToast('Faça ao menos uma pergunta antes de gerar o relatório.', 'warning'); return; }
 
   goToScreen(container, 4);
+  claims = [];
+  renderClaims();
   document.getElementById('iv-report-loading').style.display = 'none';
   document.getElementById('iv-report-content').style.display = 'block';
   const card = document.getElementById('iv-report-card');
@@ -580,12 +589,110 @@ async function generateReport(container) {
   }
 }
 
-/** Export do relatório com o desenho do estudo na frente (T18). */
+/** Export do relatório com desenho do estudo (T18) e revisão (T10/T11). */
 function downloadReport() {
   if (!persona) return;
-  const prefix = studyMarkdown(study, persona.study_frame);
+  const parts = [studyMarkdown(study, persona.study_frame), reportText];
+  const review = claimsMarkdown(claims, formatDate);
+  if (review) parts.push(review);
   const name = persona.name.toLowerCase().replace(/\s+/g, '-');
-  exportMarkdown(`${prefix}\n\n---\n\n${reportText}`, `entrevista-${name}`);
+  exportMarkdown(parts.join('\n\n---\n\n'), `entrevista-${name}`);
+}
+
+/** Transcrição legível para a triagem de afirmações. */
+function transcriptForReview() {
+  return conversationHistory
+    .map(m => `${m.role === 'user' ? 'PESQUISADOR' : (persona?.name.split(' ')[0] || 'PERSONA').toUpperCase()}: ${m.content}`)
+    .join('\n\n');
+}
+
+/**
+ * Triagem de afirmações não sustentadas (T10) e estado de revisão (T11).
+ * O resultado é sugestão para revisão humana — nunca veredito automático.
+ */
+async function handleClaimsReview(btn) {
+  if (!persona || !reportText) {
+    showToast('Gere o relatório antes de revisar afirmações.', 'warning');
+    return;
+  }
+
+  const original = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Triando…';
+  try {
+    const data = await callAIJSON(
+      CLAIMS_SYSTEM,
+      [{ role: 'user', content: buildClaimsUserMessage({ transcript: transcriptForReview(), report: reportText }) }],
+      1400,
+      { validate: validateClaimsResponse, schemaHint: SCHEMA_HINTS.claims },
+    );
+    claims = mergeClaims(claims, data.claims);
+    renderClaims();
+    showToast(`${claims.length} ${claims.length === 1 ? 'afirmação' : 'afirmações'} para revisar — a decisão é sua.`, 'info', 6000);
+  } catch (e) {
+    showToast('Não foi possível triar as afirmações: ' + e.message, 'error', 10000, { label: 'Tentar de novo', onClick: () => handleClaimsReview(btn) });
+  } finally {
+    btn.disabled = false;
+    btn.textContent = original;
+  }
+}
+
+const REVIEW_ACTIONS = [
+  ['hipotese', 'Hipótese'],
+  ['aceito', 'Aceitar'],
+  ['rejeitado', 'Rejeitar'],
+  ['evidencia', 'Precisa de evidência'],
+];
+
+/** Lista de afirmações com carimbo do pesquisador (T10/T11). */
+function renderClaims() {
+  const panel = document.getElementById('iv-claims-panel');
+  if (!panel) return;
+
+  if (!claims.length) {
+    panel.innerHTML = '';
+    return;
+  }
+
+  panel.innerHTML = `
+    <section class="card claims-panel" style="margin-top:var(--space-4)">
+      <div class="card-title">Afirmações não sustentadas</div>
+      <div class="card-subtitle">Triagem assistida para revisão humana. ${reviewedCount(claims)} de ${claims.length} revisada(s). Marcar como hipótese não torna a afirmação verdadeira.</div>
+      ${claims.map(claim => `
+        <article class="claim-item" data-id="${escapeHtml(claim.id)}" style="border-top:1px solid var(--border-default);padding:var(--space-4) 0">
+          <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:var(--space-2)">
+            <span class="claim-status claim-status-${claim.review.status}" style="font-size:var(--text-xs);color:var(--text-muted);text-transform:uppercase;letter-spacing:1px">${escapeHtml(REVIEW_LABELS[claim.review.status])}</span>
+            ${claim.review.revisedAt ? `<span style="font-size:var(--text-xs);color:var(--text-muted)">${escapeHtml(formatDate(claim.review.revisedAt))}</span>` : ''}
+          </div>
+          <p style="font-size:var(--text-sm);margin-bottom:var(--space-2)">${escapeHtml(claim.text)}</p>
+          ${claim.reason ? `<p style="font-size:var(--text-xs);color:var(--text-muted);margin-bottom:var(--space-2)"><strong>Por que revisar:</strong> ${escapeHtml(claim.reason)}</p>` : ''}
+          ${claim.evidence ? `<p style="font-size:var(--text-xs);color:var(--text-secondary);margin-bottom:var(--space-2)"><strong>Fala mais próxima:</strong> “${escapeHtml(claim.evidence)}”</p>` : ''}
+          <div class="claim-actions" role="group" aria-label="Revisão da afirmação" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:var(--space-2)">
+            ${REVIEW_ACTIONS.map(([status, label]) => `<button type="button" class="btn btn-ghost claim-action" data-status="${status}" aria-pressed="${claim.review.status === status}" style="font-size:var(--text-xs);${claim.review.status === status ? 'border-color:var(--violet-400);color:var(--violet-400)' : ''}">${label}</button>`).join('')}
+          </div>
+          <label style="font-size:var(--text-xs);color:var(--text-muted);display:block">Nota do pesquisador
+            <input type="text" class="claim-note" value="${escapeHtml(claim.review.note)}" placeholder="Ex: confirmar com 3 entrevistas reais" style="width:100%;margin-top:4px">
+          </label>
+        </article>`).join('')}
+    </section>`;
+
+  panel.querySelectorAll('.claim-item').forEach((item) => {
+    const id = item.dataset.id;
+
+    item.querySelectorAll('.claim-action').forEach((action) => {
+      action.addEventListener('click', () => {
+        const status = action.dataset.status;
+        if (!REVIEW_STATUSES.includes(status)) return;
+        claims = setClaimReview(claims, id, { status });
+        renderClaims();
+      });
+    });
+
+    item.querySelector('.claim-note')?.addEventListener('change', (e) => {
+      claims = setClaimReview(claims, id, { note: e.target.value });
+      renderClaims();
+    });
+  });
 }
 
 function saveInterview() {
@@ -598,6 +705,7 @@ function saveInterview() {
     reportText,
     questionCount,
     study,
+    claims,
   });
   showToast('Entrevista salva na biblioteca!', 'success');
 }
