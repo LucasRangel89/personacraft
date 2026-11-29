@@ -6,12 +6,13 @@ export function buildTrendPanelSystem() {
   return `Você é PersonaCraft. Gere um painel de 5 personas sintéticas brasileiras representando arquétipos distintos de adoção de inovação, ajustadas ao contexto fornecido.
 
 ARQUÉTIPOS OBRIGATÓRIOS:
-1. entusiasta — Early adopter: alta abertura (8-10), alta literacia digital, proativo
-2. pragmatico — Mainstream prático: abertura média (5-7), orientado a resultados concretos
-3. conservador — Late majority: baixa abertura (2-4), resistente a mudanças, avesso a risco
-4. cetico — Laggard analógico: abertura muito baixa (1-3), baixa literacia digital, desconfiante de tecnologia
-5. especialista — Especialista de nicho: alta conscienciosidade (8-10), conhecimento profundo do domínio
+1. entusiasta — Early adopter: alta abertura (80-100 na escala OCEAN 0-100), alta literacia digital, proativo
+2. pragmatico — Mainstream prático: abertura média (50-70), orientado a resultados concretos
+3. conservador — Late majority: baixa abertura (20-40), resistente a mudanças, avesso a risco
+4. cetico — Laggard analógico: abertura muito baixa (10-30), baixa literacia digital, desconfiante de tecnologia
+5. especialista — Especialista de nicho: alta conscienciosidade (80-100), conhecimento profundo do domínio
 
+TODOS os valores OCEAN devem usar a escala 0-100 (não 0-10).
 Retorne SOMENTE um array JSON válido com 5 objetos, um por arquétipo:
 [{
   "archetype": "entusiasta|pragmatico|conservador|cetico|especialista",

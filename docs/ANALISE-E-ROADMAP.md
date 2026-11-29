@@ -56,6 +56,11 @@ em `devDependencies`. Isso é ótimo: baixo atrito, deploy trivial, sem supply c
 
 ---
 
+> **Documento complementar:** a auditoria da base teórica (aderência dos prompts a personas,
+> OCEAN, JTBD, Nielsen, jornada, foresight e literatura de usuários sintéticos) está em
+> [`ANALISE-TEORICA.md`](ANALISE-TEORICA.md). Ela aponta 8 achados e recomendações priorizadas —
+> inclusive inconsistências entre prompt, schema e UI que o roadmap abaixo não cobre.
+
 ## 3. O que encontrei (e o que já foi corrigido)
 
 ### 3.1 Bloqueadores — **corrigidos nesta entrega**
@@ -128,6 +133,14 @@ No teste de carga sintético (45 respostas × 100 ms): **832 ms** contra ~4.500 
 | U2 | Cada cópia escapava o conteúdo por conta própria e imprimia `undefined` quando um campo faltava | `escapeDeep` aplicado dentro do componente + helpers que toleram campos ausentes e listas com tipo inesperado (a cópia antiga quebrava se `goals` não fosse array) |
 | U3 | Correções visuais precisavam ser feitas duas vezes (e divergiam) | Card marcado com classes (`persona-card`, `persona-tile-ocean/jtbd/behavior`, `persona-card-journey`) para os próximos ajustes/`@media print` acontecerem em um lugar só |
 
+### 3.2.6 Streaming das respostas — **feito na 7ª entrega**
+
+| # | Problema | Solução aplicada |
+|---|---|---|
+| ST1 | Entrevista e relatórios só apareciam no fim: 10-40 s de spinner, sem sinal de progresso | `callAIStream()` (SSE da OpenRouter) + `src/utils/sse.js` (parser incremental); a bolha da persona cresce token a token e o relatório mostra o texto cru enquanto chega |
+| ST2 | Usuário sem controle sobre uma geração longa | `src/components/streaming-view.js`: cursor, contador de caracteres e **“Parar”** — o parcial é preservado, pode ser salvo/exportado e as ações ficam travadas durante a geração |
+| ST3 | Retry ingênuo duplicaria texto já exibido; timeout fixo de 60 s mataria relatórios longos | Retry só quando **nada** foi emitido; `streamTimeoutMs` (5 min) + `streamIdleTimeoutMs` (45 s sem novos tokens), com mensagens distintas para “cancelado”, “travado” e “tempo esgotado” |
+
 ### 3.3 Verificações realizadas
 
 - `node --check` em todos os arquivos de `src/` — limpo após as correções.
@@ -136,9 +149,10 @@ No teste de carga sintético (45 respostas × 100 ms): **832 ms** contra ~4.500 
   em `#/`, `#/persona`, `#/interview`, `#/trends`, `#/library`; estado persistido e restauração
   de itens salvos validados.
 - Workflow de deploy validado em `master` (ver seção 6).
-- `npm test`: **101 testes Vitest** (sanitização, Markdown, relatórios, `parseJSON`,
+- `npm test`: **133 testes Vitest** (sanitização, Markdown, relatórios, `parseJSON`,
   schemas de persona/painel, timeout, retries, cancelamento, correção de JSON, catálogo de
-  modelos, política de CSP, backup/import, concorrência e card de persona) — verdes.
+  modelos, política de CSP, backup/import, concorrência, card de persona, streaming/SSE e contratos
+  dos prompts) — verdes.
 - Teste de fumaça e2e com **dados maliciosos** injetados no `localStorage`: 23 verificações
   (5 rotas + biblioteca + persona + entrevista salva + estudo de tendência) sem nenhum
   `script`/`iframe`/`on*`/`img` executável e **0 erros de console**.
@@ -228,7 +242,7 @@ M = 1-2 dias, L = 3-5 dias (1 pessoa).
 |---|---|---|---|
 | 7 | ✅ **Importar JSON da biblioteca** + export com data + aviso de quota (feito: `backup.js` + `store.importData`) | Acervo agora é portátil e restaurável | S |
 | 8 | ✅ **Componente único de card de persona** (feito: `components/persona-card.js`) | Toda melhoria visual futura fica 2× mais barata | M |
-| 9 | **Streaming das respostas** (SSE da OpenRouter) na entrevista e nos relatórios | Percepção de velocidade: 10-40 s → primeira palavra em ~1 s | M |
+| 9 | ✅ **Streaming das respostas** (feito: SSE na entrevista e nos dois relatórios) | Percepção de velocidade: 10-40 s → primeira palavra em ~1 s | M |
 | 10 | ✅ **Painel de tendências paralelo** (feito: teto de 6 requisições, progresso e retry das falhas) | ~5× mais rápido no fluxo mais pesado | S |
 | 11 | **Export PDF / `@media print`** dos relatórios | É o artefato que o pesquisador entrega ao time | M |
 | 12 | **Biblioteca 2.0**: tags, ordenação, renomear, duplicar, busca dentro das transcrições | Transforma “acervo” em ferramenta de trabalho | M |
