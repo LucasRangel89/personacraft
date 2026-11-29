@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { PERSONA_SYSTEM } from '../src/prompts/persona-system.js';
 import { PROTOPERSONA_SYSTEM } from '../src/prompts/protopersona-system.js';
 import { buildInterviewSystem, buildReportSystem } from '../src/prompts/interview-system.js';
-import { buildTrendPanelSystem, buildTrendReportSystem, buildTrendInterviewQuestions } from '../src/prompts/trend-system.js';
+import { buildTrendPanelSystem, buildTrendReportSystem, buildTrendInterviewQuestions, buildTrendPersonaSystem } from '../src/prompts/trend-system.js';
 
 const persona = {
   name: 'Marina Alves',
@@ -41,9 +41,31 @@ describe('prompts de entrevista', () => {
     expect(system).toContain('ANTI-SYCOPHANCY');
   });
 
-  it('aceita OCEAN legado em escala 0-10', () => {
-    const system = buildInterviewSystem({ ...persona, ocean: { ...persona.ocean, openness: 8 } });
+  it('aceita OCEAN legado quando o objeto inteiro está em escala 0-10', () => {
+    const system = buildInterviewSystem({
+      ...persona,
+      ocean: { openness: 8, conscientiousness: 7, extraversion: 4, agreeableness: 8, neuroticism: 6 },
+    });
     expect(system).toContain('Curioso, aberto a novas abordagens');
+  });
+
+  it('não reinterpreta um traço isolado ≤10 em payload 0-100 (fim do 8 vs 80)', () => {
+    const system = buildInterviewSystem({ ...persona, ocean: { ...persona.ocean, openness: 8 } });
+    expect(system).toContain('Conservador, prefere o conhecido');
+    expect(system).not.toContain('Abertura (80/100)');
+  });
+
+  it('proíbe fabricar dados externos (anti-fabricação)', () => {
+    expect(buildInterviewSystem(persona)).toContain('NUNCA invente dados externos');
+    expect(buildTrendPersonaSystem(persona, { hypothesis: 'IA', domain: 'trabalho' }))
+      .toContain('Não invente estatísticas');
+  });
+
+  it('omite a idade quando ela não existe (sem "null anos")', () => {
+    const system = buildInterviewSystem({ ...persona, age: null });
+    expect(system).not.toContain('null');
+    expect(system).not.toContain('undefined');
+    expect(system.startsWith('Você é Marina Alves, Professora, morando em Porto Alegre.')).toBe(true);
   });
 
   it('o relatório exige evidência na transcrição e uma seção de limites do dado sintético', () => {

@@ -13,6 +13,7 @@
 import { renderOceanRadar } from './ocean-radar.js';
 import { escapeDeep, escapeHtml } from '../utils/safe-html.js';
 import { describeOcean } from '../utils/personality.js';
+import { ageLabel } from '../utils/helpers.js';
 
 const TILE_STYLE = 'background:var(--bg-surface);border:1px solid var(--border-default);border-radius:var(--radius-md);padding:var(--space-5)';
 const TILE_TITLE = 'font-size:var(--text-sm);margin-bottom:var(--space-3);text-transform:uppercase;letter-spacing:1px';
@@ -44,7 +45,7 @@ function identityHTML(persona, detailed) {
 
   const meta = [
     str(persona.profession),
-    Number(persona.age) > 0 ? `${persona.age} anos` : '',
+    ageLabel(persona.age),
     str(persona.location),
   ].filter(Boolean).join(' • ');
 

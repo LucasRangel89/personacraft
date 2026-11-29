@@ -17,6 +17,8 @@
    ({ personas, interviews, trends, exportedAt }) e um envelope `data`.
 */
 
+import { normalizeOcean } from './schemas.js';
+
 export const BACKUP_APP_ID = 'PersonaCraft';
 export const BACKUP_VERSION = 1;
 
@@ -36,6 +38,27 @@ export function buildBackup(state = {}) {
 }
 
 const isObject = (value) => !!value && typeof value === 'object' && !Array.isArray(value);
+
+/**
+ * Backups antigos podem ter OCEAN em 0-10. Normaliza na entrada para que o
+ * mesmo dado valha o mesmo em qualquer tela (fonte única em `schemas.js`).
+ */
+function normalizeEntry(key, item) {
+  if (key === 'personas' && isObject(item.ocean)) {
+    return { ...item, ocean: normalizeOcean(item.ocean) };
+  }
+  if (key === 'trends' && Array.isArray(item.panel)) {
+    return {
+      ...item,
+      panel: item.panel.map(member => (
+        isObject(member) && isObject(member.ocean)
+          ? { ...member, ocean: normalizeOcean(member.ocean) }
+          : member
+      )),
+    };
+  }
+  return item;
+}
 
 /**
  * Lê e valida um backup (string JSON ou objeto).
@@ -62,7 +85,7 @@ export function parseBackup(input) {
 
   for (const key of COLLECTIONS) {
     const list = Array.isArray(source[key]) ? source[key] : [];
-    result[key] = list.filter(isObject);
+    result[key] = list.filter(isObject).map(item => normalizeEntry(key, item));
     total += result[key].length;
   }
 

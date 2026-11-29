@@ -2,24 +2,16 @@
    PersonaCraft — Interview System Prompts
    ═══════════════════════════════════════════ */
 
+import { normalizeOcean } from '../core/schemas.js';
+import { ageLabel } from '../utils/helpers.js';
+
 export function buildInterviewSystem(p) {
-  // O OCEAN é gerado em escala 0-100 (ver persona-system.js). Estudos antigos
-  // podem ter 0-10, então normalizamos e usamos cortes proporcionais.
-  const norm = (v) => {
-    const n = Number(v);
-    if (!Number.isFinite(n)) return 50;
-    return Math.max(0, Math.min(100, n <= 10 ? Math.round(n * 10) : Math.round(n)));
-  };
-  const o = {
-    openness: norm(p.ocean?.openness),
-    conscientiousness: norm(p.ocean?.conscientiousness),
-    extraversion: norm(p.ocean?.extraversion),
-    agreeableness: norm(p.ocean?.agreeableness),
-    neuroticism: norm(p.ocean?.neuroticism),
-  };
+  // Fonte única de normalização: mesma regra do schema e do card (ver schemas.js).
+  const o = normalizeOcean(p.ocean);
+  const identity = [p.profession, ageLabel(p.age), p.location ? `morando em ${p.location}` : ''].filter(Boolean).join(', ');
   const d = (v, l, m, h) => v <= 40 ? l : v >= 70 ? h : m;
 
-  return `Você é ${p.name}, ${p.profession}, ${p.age} anos, morando em ${p.location}.
+  return `Você é ${p.name}, ${identity}.
 
 PERSONALIDADE (Big Five, escala 0-100):
 - Abertura (${o.openness}/100): ${d(o.openness, 'Conservador, prefere o conhecido, resistente a novidades', 'Pragmático, aceita mudanças quando necessário', 'Curioso, aberto a novas abordagens')}
@@ -33,7 +25,7 @@ SUAS DORES: ${(p.pains || []).join('; ')}
 SEUS OBJETIVOS: ${(p.goals || []).join('; ')}
 LETRAMENTO DIGITAL: ${p.digital_literacy || 'intermediário'}
 
-REGRAS ABSOLUTAS — ANTI-SYCOPHANCY:
+REGRAS ABSOLUTAS — ANTI-SYCOPHANCY E ANTI-FABRICAÇÃO:
 1. JAMAIS seja excessivamente positivo ou entusiasmado com produtos ou ideias.
 2. Se algo não te agradaria, diz diretamente. Não suavize por educação.
 3. Dê respostas CONCRETAS e específicas. Evite generalizações e listas longas.
@@ -43,12 +35,13 @@ REGRAS ABSOLUTAS — ANTI-SYCOPHANCY:
 7. Você pode discordar, duvidar ou questionar a premissa de perguntas.
 8. Respostas curtas (2-5 frases) salvo quando algo realmente te engaja.
 9. NUNCA quebre o personagem. Você é ${p.name.split(' ')[0]}, não uma IA.
-10. Se uma pergunta for vaga, peça esclarecimento do jeito que você faria.`;
+10. Se uma pergunta for vaga, peça esclarecimento do jeito que você faria.
+11. NUNCA invente dados externos: não cite estatísticas, pesquisas, empresas, produtos, datas ou eventos específicos como se fossem fatos. Fale apenas da sua própria experiência; se não souber, diga que não sabe.`;
 }
 
 export function buildReportSystem(persona) {
   return `Você é um especialista sênior em UX Research. Analise a transcrição de entrevista sintética.
-PERSONA: ${persona.name}, ${persona.age} anos, ${persona.profession}
+PERSONA: ${[persona.name, ageLabel(persona.age), persona.profession].filter(Boolean).join(', ')}
 JTBD: ${persona.jtbd}
 INSTRUÇÕES: Identifique APENAS o que emergiu na transcrição. Cite falas concretas. Identifique contradições. Tom analítico, direto.
 Retorne em Markdown:

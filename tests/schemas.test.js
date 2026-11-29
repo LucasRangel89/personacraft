@@ -26,6 +26,21 @@ describe('normalizeOcean', () => {
     expect(ocean.extraversion).toBe(50);
   });
 
+  it('escala explícita 0-10 multiplica por 10 mesmo com valores altos', () => {
+    expect(normalizeOcean({ openness: 8, conscientiousness: 6 }, { scale: '0-10' }))
+      .toEqual({ openness: 80, conscientiousness: 60, extraversion: 100, agreeableness: 100, neuroticism: 100 });
+  });
+
+  it('escala explícita 0-100 não reescala nada', () => {
+    expect(normalizeOcean({ openness: 8, conscientiousness: 60 }, { scale: '0-100' }).openness).toBe(8);
+  });
+
+  it('em auto, payload misto é tratado como 0-100 (nunca por valor)', () => {
+    const ocean = normalizeOcean({ openness: 8, conscientiousness: 60, extraversion: 41, agreeableness: 80, neuroticism: 55 });
+    expect(ocean.openness).toBe(8);
+    expect(ocean.conscientiousness).toBe(60);
+  });
+
   it('não quebra com entrada ausente ou inválida', () => {
     expect(normalizeOcean(undefined)).toEqual({ openness: 50, conscientiousness: 50, extraversion: 50, agreeableness: 50, neuroticism: 50 });
     expect(normalizeOcean('abc').openness).toBe(50);
@@ -67,6 +82,14 @@ describe('validatePersona', () => {
   it('exige nome', () => {
     expect(() => validatePersona({ age: 30 })).toThrow(/name/);
   });
+
+  it('idade ausente vira null (não 0)', () => {
+    expect(validatePersona({ name: 'Ana' }).age).toBeNull();
+    expect(validatePersona({ name: 'Ana', age: '' }).age).toBeNull();
+    expect(validatePersona({ name: 'Ana', age: 'abc' }).age).toBeNull();
+    expect(validatePersona({ name: 'Ana', age: 0 }).age).toBeNull();
+    expect(validatePersona({ name: 'Ana', age: 34 }).age).toBe(34);
+  });
 });
 
 describe('validateProtopersona', () => {
@@ -94,6 +117,15 @@ describe('validateTrendPanel', () => {
     ]);
     expect(panel.map(p => p.archetype)).toEqual(['cetico', 'pragmatico', 'entusiasta']);
     expect(panel[0].ocean.openness).toBe(90);
+  });
+
+  it('idade ausente no painel vira null', () => {
+    const panel = validateTrendPanel([
+      { name: 'Ana', archetype: 'entusiasta' },
+      { name: 'Bia', archetype: 'pragmatico' },
+      { name: 'Caio', archetype: 'cetico' },
+    ]);
+    expect(panel[0].age).toBeNull();
   });
 
   it('desembrulha { personas: [...] }', () => {

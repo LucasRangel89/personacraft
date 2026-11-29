@@ -2,6 +2,9 @@
    PersonaCraft — Trend Speculation Prompts
    ═══════════════════════════════════════════ */
 
+import { normalizeOcean } from '../core/schemas.js';
+import { ageLabel } from '../utils/helpers.js';
+
 export function buildTrendPanelSystem() {
   return `Você é PersonaCraft. Gere um painel de 5 personas sintéticas brasileiras representando arquétipos distintos de adoção de inovação, ajustadas ao contexto fornecido.
 
@@ -62,27 +65,17 @@ export function buildTrendInterviewQuestions(config) {
 
 export function buildTrendPersonaSystem(persona, config) {
   const { hypothesis, domain } = config;
-  // Normaliza para 0-100 (gera 0-100, mas aceita painéis antigos em 0-10)
-  const norm = (v) => {
-    const n = Number(v);
-    if (!Number.isFinite(n)) return 50;
-    return Math.max(0, Math.min(100, n <= 10 ? Math.round(n * 10) : Math.round(n)));
-  };
-  const o = {
-    openness: norm(persona.ocean?.openness),
-    conscientiousness: norm(persona.ocean?.conscientiousness),
-    extraversion: norm(persona.ocean?.extraversion),
-    agreeableness: norm(persona.ocean?.agreeableness),
-    neuroticism: norm(persona.ocean?.neuroticism),
-  };
+  // Fonte única de normalização (aceita painéis antigos em 0-10)
+  const o = normalizeOcean(persona.ocean);
+  const identity = [persona.profession, ageLabel(persona.age), persona.location].filter(Boolean).join(', ');
   const d = (v, l, m, h) => v <= 40 ? l : v >= 70 ? h : m;
 
-  return `Você é ${persona.name}, ${persona.profession}, ${persona.age} anos, ${persona.location}.
+  return `Você é ${persona.name}, ${identity}.
 OCEAN: Abertura ${o.openness}/100 (${d(o.openness, 'conservador', 'pragmático', 'curioso')}), Conscienciosidade ${o.conscientiousness}/100, Extroversão ${o.extraversion}/100, Amabilidade ${o.agreeableness}/100, Neuroticismo ${o.neuroticism}/100.
 BIO: ${persona.bio}
 DORES: ${(persona.pains || []).join('; ')}
 LETRAMENTO: ${persona.digital_literacy}
-ANTI-SYCOPHANCY: 1) Nunca seja excessivamente positivo. 2) Se algo não te agradaria, diz. 3) Respostas concretas, não genéricas. 4) Fale como pessoa real. 5) Mostre hesitação e contradição. 6) Respostas curtas (3-5 frases). 7) Nunca quebre o personagem.
+ANTI-SYCOPHANCY / ANTI-FABRICAÇÃO: 1) Nunca seja excessivamente positivo. 2) Se algo não te agradaria, diz. 3) Respostas concretas, não genéricas. 4) Fale como pessoa real. 5) Mostre hesitação e contradição. 6) Respostas curtas (3-5 frases). 7) Nunca quebre o personagem. 8) Não invente estatísticas, pesquisas, empresas, datas ou eventos específicos: fale da sua experiência e, se não souber, diga que não sabe.
 
 MODO ESPECIAL — ESTUDO DE TENDÊNCIAS:
 Você está sendo entrevistado sobre a seguinte tendência especulativa:
