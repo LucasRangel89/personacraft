@@ -8,7 +8,7 @@
 > **Regra:** nada aqui deve ser implementado “de passagem”. Cada item entra em um PR próprio (ou
 > agrupado por tema), com teste de contrato do prompt e atualização desta tabela.
 >
-> Última atualização: **29/11/2026** — aplicados T1–T9, T14 e T15.
+> Última atualização: **29/11/2026** — aplicados T1–T9, T14, T15 e T18.
 
 ---
 
@@ -32,6 +32,7 @@
 | **T7 / §4.5** jornada com intensidade | `journey[].intensity` (1–5, default 3), estágios livres (4–6), curva decorativa + intensidade acessível no card | `core/schemas.js`, `persona-system.js`, `persona-card.js` |
 | **T3 / §4.6** memória da entrevista | Fatos declarados extraídos por turno, deduplicados (máx. 15) e injetados no system prompt seguinte; salvos com a entrevista | `core/interview-memory.js`, `prompts/memory-system.js`, `pages/interview.js` |
 | **T9 / §4.1** recorte e amostragem | `study_frame` (região, renda, acessibilidade) opcional no wizard e na entrevista; card/export mostram o recorte ou “sem recorte declarado”, sempre com “não representa a população” | `core/schemas.js`, `wizard-modal.js`, `pages/interview.js`, `persona-card.js`, `library.js` |
+| **T18 / §4.1** desenho do estudo | Pergunta de pesquisa, objetivo e roteiro editável (com sugestão por IA) na entrevista; sem pergunta o app avisa e registra o que falta; briefing, card, relatório e export usam o plano sem tratá-lo como evidência | `core/study.js`, `prompts/interview-system.js`, `pages/interview.js`, `persona-card.js`, `library.js` |
 
 ---
 
@@ -91,17 +92,6 @@ forma barata; **P2** exige mudança de fluxo/UI; **P3** exige pesquisa ou produt
   export/import; teste de contrato do schema cobre `promptVersion`.
 - **Esforço:** M · **Dependências:** nenhuma.
 
-### T18 — Desenho de pesquisa explícito (pergunta → recorte → roteiro)
-
-- **Origem:** análise de produto §1 (“falta uma camada inteira”).
-- **Problema:** o app começa na persona; não registra pergunta de pesquisa, recorte amostral nem
-  roteiro, então o relatório não pode ser avaliado contra um plano.
-- **Implementação:** bloco “Estudo” com pergunta, objetivo, recorte (T9) e roteiro editável
-  (gerado e revisável); salvar junto da entrevista/painel e exportar no pacote.
-- **Aceite:** estudo sem pergunta avisa antes de gerar; roteiro editado é o usado na entrevista;
-  export inclui pergunta e roteiro.
-- **Esforço:** M · **Dependências:** T9 — ✅ já aplicado.
-
 ### T19 — Síntese entre entrevistas (codificação e temas)
 
 - **Origem:** análise de produto §3.2.
@@ -117,7 +107,7 @@ forma barata; **P2** exige mudança de fluxo/UI; **P3** exige pesquisa ou produt
 
 ## 3. Ordem sugerida
 
-1. **T18 → T17** (desenho de pesquisa e versões).
+1. **T17** (edição e versões de personas).
 2. **T10 → T11 → T19 → T13** (evidência, revisão humana, síntese e triangulação).
 3. **T12 → T16** (pesquisa e infraestrutura).
 

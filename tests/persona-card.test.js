@@ -317,3 +317,27 @@ describe('recorte do estudo no card (T9)', () => {
     expect(html).toContain('&lt;img');
   });
 });
+
+describe('plano do estudo no card (T18)', () => {
+  it('mostra pergunta, objetivo e tamanho do roteiro', () => {
+    const html = renderPersonaCardBody({
+      ...detailed,
+      study: {
+        question: 'Como professoras decidem adotar uma ferramenta?',
+        objective: 'Entender a decisão',
+        guide: ['Como é a semana?', 'O que frustra?'],
+      },
+    });
+    expect(html).toContain('Pergunta:');
+    expect(html).toContain('Como professoras decidem adotar uma ferramenta?');
+    expect(html).toContain('Objetivo:');
+    expect(html).toContain('Roteiro com 2 perguntas');
+    expect(html).toContain('não é evidência de usuários reais');
+  });
+
+  it('não renderiza a seção quando não há plano', () => {
+    const html = renderPersonaCardBody(detailed);
+    expect(html).not.toContain('persona-card-study');
+    expect(html).not.toContain('Roteiro com');
+  });
+});

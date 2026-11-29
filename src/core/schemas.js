@@ -13,6 +13,7 @@
    que `callAIJSON` peça uma correção ao modelo.
 */
 
+import { normalizeStudy } from './study.js';
 import { normalizeJobs } from '../utils/jtbd.js';
 
 export const OCEAN_KEYS = ['openness', 'conscientiousness', 'extraversion', 'agreeableness', 'neuroticism'];
@@ -212,6 +213,7 @@ export function validatePersona(data) {
     jtbd: base.jtbd || jobs[0]?.job || '',
     jobs,
     study_frame: normalizeFrame(src.study_frame),
+    study: normalizeStudy(src.study),
     bio: asString(src.bio),
     ocean: normalizeOcean(src.ocean),
     ocean_method: OCEAN_METHODS.includes(src.ocean_method) ? src.ocean_method : 'estimado',
@@ -338,5 +340,6 @@ export const SCHEMA_HINTS = {
   trendPanel: '[{"archetype":"entusiasta|pragmatico|conservador|cetico|especialista","name":"string","age":number,"profession":"string","location":"string","bio":"string","quote":"string","ocean":{"openness":0-100,"conscientiousness":0-100,"extraversion":0-100,"agreeableness":0-100,"neuroticism":0-100},"digital_literacy":"string","pains":["string"],"emoji":"emoji"}]',
   miniIPIP: '{"answers":[20 inteiros de 1 a 5]}',
   facts: '{"facts":["fato declarado pela persona"]}',
+  guide: '{"guide":["pergunta aberta"]}',
   wizardProfile: '{"name":"string","age":number,"profession":"string","location":"string","quote":"string","emoji":"emoji","jtbd":"string","goals":["string"],"pains":["string"],"motivations":["string"],"ocean":{"openness":0-100,"conscientiousness":0-100,"extraversion":0-100,"agreeableness":0-100,"neuroticism":0-100}}',
 };

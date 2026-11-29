@@ -111,6 +111,9 @@ para a OpenRouter. Use uma chave com limite de crédito; nenhuma chave é enviad
 - **Recorte declarado, não amostragem**: região, faixa de renda e acessibilidade são opcionais no
   wizard e na entrevista; o card e o export mostram o recorte (ou a ausência dele) com o aviso de
   que um perfil não representa a população.
+- **Desenho do estudo**: a entrevista começa por uma pergunta de pesquisa e um roteiro editável
+  (sugerido por IA ou escrito à mão). O plano orienta as perguntas, o relatório e o export — e o
+  app declara o que falta em vez de fingir que o desenho existe.
 - **Fluxo seguro**: wizard com rascunho local, validação por passo, valores escapados, Magic Fill
   que preserva o que você digitou e regeneração de um campo por vez (citação, bio ou JTBD).
 

@@ -3,9 +3,25 @@
    ═══════════════════════════════════════════ */
 
 import { normalizeOcean } from '../core/schemas.js';
+import { normalizeStudy } from '../core/study.js';
 import { ageLabel } from '../utils/helpers.js';
 
-export function buildInterviewSystem(p, { memory = [] } = {}) {
+/** Plano do estudo (T18) resumido para o prompt da persona ou do relatório. */
+function studyLines(studyRaw, { forReport = false } = {}) {
+  const study = normalizeStudy(studyRaw);
+  if (!study.question && !study.objective && !study.guide.length) return '';
+
+  const lines = [];
+  if (study.question) lines.push(`Pergunta de pesquisa: ${study.question}`);
+  if (study.objective) lines.push(`Objetivo: ${study.objective}`);
+  if (study.guide.length) {
+    lines.push(forReport ? 'Roteiro previsto:' : 'Roteiro previsto (referência, não recite):');
+    lines.push(...study.guide.map((item, i) => `${i + 1}. ${item}`));
+  }
+  return lines.join('\n');
+}
+
+export function buildInterviewSystem(p, { memory = [], study = null } = {}) {
   // Fonte única de normalização: mesma regra do schema e do card (ver schemas.js).
   const o = normalizeOcean(p.ocean);
   const identity = [p.profession, ageLabel(p.age), p.location ? `morando em ${p.location}` : ''].filter(Boolean).join(', ');
@@ -13,6 +29,10 @@ export function buildInterviewSystem(p, { memory = [] } = {}) {
   const facts = (Array.isArray(memory) ? memory : []).filter(Boolean);
   const memoryBlock = facts.length
     ? `FATOS QUE VOCÊ JÁ DISSE (mantenha consistência; não contradiga):\n${facts.map(fact => `- ${fact}`).join('\n')}\n\n`
+    : '';
+  const plan = studyLines(study);
+  const studyBlock = plan
+    ? `PLANO DO ESTUDO (contexto do que o pesquisador quer entender; não é um script a recitar):\n${plan}\n\n`
     : '';
 
   return `Você é ${p.name}, ${identity}.
@@ -29,7 +49,7 @@ SUAS DORES: ${(p.pains || []).join('; ')}
 SEUS OBJETIVOS: ${(p.goals || []).join('; ')}
 LETRAMENTO DIGITAL: ${p.digital_literacy || 'intermediário'}
 
-${memoryBlock}REGRAS ABSOLUTAS — ANTI-SYCOPHANCY E ANTI-FABRICAÇÃO:
+${memoryBlock}${studyBlock}REGRAS ABSOLUTAS — ANTI-SYCOPHANCY E ANTI-FABRICAÇÃO:
 1. JAMAIS seja excessivamente positivo ou entusiasmado com produtos ou ideias.
 2. Se algo não te agradaria, diz diretamente. Não suavize por educação.
 3. Dê respostas CONCRETAS e específicas. Evite generalizações e listas longas.
@@ -43,11 +63,12 @@ ${memoryBlock}REGRAS ABSOLUTAS — ANTI-SYCOPHANCY E ANTI-FABRICAÇÃO:
 11. NUNCA invente dados externos: não cite estatísticas, pesquisas, empresas, produtos, datas ou eventos específicos como se fossem fatos. Fale apenas da sua própria experiência; se não souber, diga que não sabe.`;
 }
 
-export function buildReportSystem(persona) {
+export function buildReportSystem(persona, { study = null } = {}) {
+  const plan = studyLines(study, { forReport: true });
   return `Você é um especialista sênior em UX Research. Analise a transcrição de entrevista sintética.
 PERSONA: ${[persona.name, ageLabel(persona.age), persona.profession].filter(Boolean).join(', ')}
 JTBD: ${persona.jtbd}
-INSTRUÇÕES: Identifique APENAS o que emergiu na transcrição. Cite falas concretas. Identifique contradições. Tom analítico, direto.
+${plan ? `${plan}\nSe o roteiro não foi coberto, diga o que ficou sem resposta.\nNão trate o plano como evidência de usuários reais.\n` : ''}INSTRUÇÕES: Identifique APENAS o que emergiu na transcrição. Cite falas concretas. Identifique contradições. Tom analítico, direto.
 Retorne em Markdown:
 ## Resumo executivo
 ## O que emergiu na entrevista
@@ -55,6 +76,38 @@ Retorne em Markdown:
 ## Oportunidades de design
 ## Hipóteses para validar com usuários reais
 ## Alertas: onde o dado sintético pode estar distorcido`;
+}
+
+/* ── Roteiro do estudo (T18) ─────────────────────────────────────────── */
+
+export const GUIDE_SYSTEM = `Você é um pesquisador sênior de UX, especializado em entrevistas semiestruturadas.
+Escreva um roteiro de entrevista exploratória sintética a partir do plano do estudo.
+
+REGRAS:
+1. Cada item é UMA pergunta aberta, em português, na voz do pesquisador.
+2. Comece pelo contexto e pela rotina; avance para dores, decisões e alternativas; termine com uma pergunta de fechamento.
+3. Não peça para a persona "como IA" opinar sobre o produto, não induza a resposta e não inclua escalas ou opções.
+4. Não cite estatísticas, empresas ou produtos como fatos.
+5. Entre 5 e 8 perguntas; perguntas curtas (até 160 caracteres).
+6. As perguntas devem fazer sentido para o recorte declarado, sem transformá-lo em estereótipo.
+
+Retorne apenas JSON: {"guide":["pergunta 1","pergunta 2"]}`;
+
+export function buildGuideUserMessage({ question = '', objective = '', targetUser = '', frame = null } = {}) {
+  const frameEntries = [
+    ['Região', frame?.region],
+    ['Faixa de renda', frame?.income],
+    ['Acessibilidade', frame?.accessibility],
+  ].filter(([, value]) => typeof value === 'string' && value.trim());
+
+  return [
+    `PERGUNTA DE PESQUISA: ${question || 'não declarada'}`,
+    `OBJETIVO: ${objective || 'não declarado'}`,
+    `PERFIL ALVO: ${targetUser || 'não declarado'}`,
+    `RECORTE: ${frameEntries.length ? frameEntries.map(([label, value]) => `${label}: ${value}`).join(' · ') : 'não declarado'}`,
+    '',
+    'Gere o roteiro apenas com o JSON pedido.',
+  ].join('\n');
 }
 
 /** Suggested questions to help the researcher */
