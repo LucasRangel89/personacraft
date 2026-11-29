@@ -45,12 +45,29 @@ O deploy é automático via GitHub Actions em cada push na branch `master`
 
 **URL:** https://lucasrangel89.github.io/personacraft/
 
-Para publicar manualmente: aba **Actions** → *Deploy no GitHub Pages* → **Run workflow**.
+### Passo único de configuração (obrigatório)
 
-Configuração necessária (uma única vez, em Settings → Pages):
+O GitHub **não permite** que o `GITHUB_TOKEN` do Actions *crie* o site do Pages
+(`Resource not accessible by integration`), então é preciso habilitar uma vez, no navegador:
 
-- **Source:** *GitHub Actions* (o workflow tenta habilitar isso automaticamente).
-- Repositórios **privados** exigem plano Pro/Team/Enterprise para usar GitHub Pages.
+1. Abra **Settings → Pages** do repositório.
+2. Em *Build and deployment* → **Source**, selecione **GitHub Actions**.
+3. Rode o workflow: aba **Actions** → *Deploy no GitHub Pages* → **Run workflow**
+   (ou faça qualquer push em `master`).
+
+Depois disso, todo push em `master` publica automaticamente.
+
+> **Repositório privado:** GitHub Pages em repositório privado exige plano
+> Pro/Team/Enterprise. Nesse caso, as alternativas são tornar o repositório público ou
+> usar outro host estático (Netlify, Cloudflare Pages, Vercel) — o `dist/` gerado por
+> `npm run build` é 100% estático e não precisa de build command especial além de
+> `npm run build` com diretório de publicação `dist`.
+
+### Alternativa rápida (sem Pages)
+
+```bash
+npm run build && npm run preview   # serve dist/ em http://localhost:4173
+```
 
 O `vite.config.js` usa `base: './'`, então o build funciona em subpasta
 (`usuario.github.io/repo/`), em domínio próprio ou localmente, sem mudanças de configuração.

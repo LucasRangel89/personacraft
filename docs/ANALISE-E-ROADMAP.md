@@ -219,13 +219,15 @@ M = 1-2 dias, L = 3-5 dias (1 pessoa).
 
 ### Requisitos / observações importantes
 
-1. **Repositório privado**: o GitHub Pages para repositórios **privados** exige plano pago
-   (Pro/Team/Enterprise). Se o deploy falhar com erro de Pages indisponível, a saída é
-   **tornar o repositório público** (Settings → General → Danger Zone → Change visibility) ou
-   usar um plano pago. O workflow em si já está pronto.
-2. **Habilitar Pages** (se a automação não conseguir): Settings → Pages → *Build and deployment* →
-   Source **GitHub Actions**. O `actions/configure-pages` tenta fazer isso sozinho
-   (`enablement: true`).
+1. **Habilitar o Pages uma única vez** (Settings → Pages → *Build and deployment* →
+   Source **GitHub Actions**). O `GITHUB_TOKEN` do Actions **não** tem permissão para criar o
+   site do Pages (`Resource not accessible by integration`) — o primeiro run falhou exatamente
+   nesse ponto, por isso o workflow não usa mais `enablement: true`.
+2. **Repositório privado**: o GitHub Pages para repositórios **privados** exige plano pago
+   (Pro/Team/Enterprise). Se, com o Pages habilitado, o deploy reclamar que o site não pode ser
+   publicado, a saída é **tornar o repositório público** (Settings → General → Danger Zone →
+   Change visibility) ou usar um host estático alternativo (Netlify/Cloudflare Pages/Vercel) —
+   o `dist/` é 100% estático.
 3. **A chave de API não vai para o servidor**: é digitada na barra lateral e guardada no
    `localStorage` do visitante. Cada pessoa usa a própria chave da OpenRouter — logo, o site pode
    ser público sem custo de tokens para o dono do repositório.
@@ -234,6 +236,7 @@ M = 1-2 dias, L = 3-5 dias (1 pessoa).
 
 ### Checklist pós-deploy
 
+- [ ] Habilitar Pages (Settings → Pages → Source: GitHub Actions) e rodar o workflow.
 - [ ] Abrir a URL raiz e confirmar que o dashboard carrega (sem 404 de `assets/`).
 - [ ] Colar uma chave OpenRouter e verificar “✓ Chave configurada”.
 - [ ] Gerar 1 proto-persona (fluxo rápido) e salvar na Biblioteca.

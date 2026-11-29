@@ -36,11 +36,13 @@ jobs:
       - name: Build (Vite)
         run: npm run build
 
+      # Requer Pages já habilitado em Settings → Pages → Source: GitHub Actions.
+      # O GITHUB_TOKEN do Actions não tem permissão para *criar* o site do Pages
+      # ("Resource not accessible by integration"), por isso não usamos
+      # `enablement: true`: se precisar habilitar por aqui, informe um token
+      # pessoal com permissão de admin no input `token` desta action.
       - name: Configurar GitHub Pages
         uses: actions/configure-pages@v5
-        with:
-          # Tenta habilitar o Pages automaticamente (source: GitHub Actions)
-          enablement: true
 
       - name: Upload do artefato
         uses: actions/upload-pages-artifact@v3
