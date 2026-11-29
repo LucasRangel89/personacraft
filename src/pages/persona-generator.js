@@ -9,6 +9,7 @@ import { store } from '../core/store.js';
 import { showToast } from '../utils/helpers.js';
 import { openWizard } from '../components/wizard-modal.js';
 import { renderOceanRadar } from '../components/ocean-radar.js';
+import { escapeDeep } from '../utils/safe-html.js';
 
 export function renderPersonaGenerator(container) {
   const personaToLoad = store.getKey('currentPersona');
@@ -180,7 +181,9 @@ export function renderPersonaGenerator(container) {
 }
 
 /** Render fully formed Persona HTML Card */
-function renderPersonaCardHTML(persona) {
+function renderPersonaCardHTML(personaRaw) {
+  // Conteúdo da IA não é confiável: escapa tudo antes de entrar no innerHTML
+  const persona = escapeDeep(personaRaw);
   const isDetailed = persona.type === 'detailed' || persona.ocean;
 
   return `

@@ -5,6 +5,7 @@ import { buildTrendPanelSystem, buildTrendInterviewQuestions, buildTrendPersonaS
 import { renderMarkdownReport } from '../utils/markdown.js';
 import { copyToClipboard } from '../utils/export.js';
 import { showToast } from '../utils/helpers.js';
+import { escapeDeep } from '../utils/safe-html.js';
 
 let trendConfig = {}, trendPanel = [], trendTranscripts = [], trendReportText = '';
 
@@ -140,13 +141,13 @@ async function startStudy(c) {
 
 function renderPanelCards() {
   const g=document.getElementById('t-panel-grid'); if(!g) return;
-  g.innerHTML=trendPanel.map((p,i)=>{const at=ARCHETYPE_LABELS[p.archetype]||{label:p.archetype,color:'rgba(113,113,122,.15)',text:'#A1A1AA'};return`<div class="panel-persona-card" id="pcard-${i}"><div class="panel-row"><div class="panel-avatar">${p.emoji||'👤'}</div><div class="panel-info"><div class="panel-name">${p.name} <span class="archetype-badge" style="background:${at.color};color:${at.text}">${at.label}</span></div><div class="panel-role">${p.profession} · ${p.age} anos · ${p.location}</div><div class="panel-status pending" id="ps-${i}">Aguardando</div></div></div></div>`;}).join('');
+  g.innerHTML=trendPanel.map((pRaw,i)=>{const p=escapeDeep(pRaw);const at=ARCHETYPE_LABELS[p.archetype]||{label:p.archetype,color:'rgba(113,113,122,.15)',text:'#A1A1AA'};return`<div class="panel-persona-card" id="pcard-${i}"><div class="panel-row"><div class="panel-avatar">${p.emoji||'👤'}</div><div class="panel-info"><div class="panel-name">${p.name} <span class="archetype-badge" style="background:${at.color};color:${at.text}">${at.label}</span></div><div class="panel-role">${p.profession} · ${p.age} anos · ${p.location}</div><div class="panel-status pending" id="ps-${i}">Aguardando</div></div></div></div>`;}).join('');
   document.getElementById('t-panel-loading').style.display='none'; g.style.display='flex'; document.getElementById('t-panel-actions').style.display='flex';
 }
 
 async function runInterviews(c) {
   goTo(c,3); trendTranscripts=[]; const g=document.getElementById('t-interview-grid'); if(!g) return;
-  g.innerHTML=trendPanel.map((p,i)=>{const at=ARCHETYPE_LABELS[p.archetype]||{label:p.archetype,color:'rgba(113,113,122,.15)',text:'#A1A1AA'};return`<div class="panel-persona-card" id="ic-${i}"><div class="panel-row"><div class="panel-avatar">${p.emoji||'👤'}</div><div class="panel-info"><div class="panel-name">${p.name} <span class="archetype-badge" style="background:${at.color};color:${at.text}">${at.label}</span></div><div class="panel-role">${p.profession} · ${p.age}a</div><div class="panel-status pending" id="is-${i}">⏳ Aguardando...</div></div></div><div class="transcript-accordion" id="it-${i}"></div></div>`;}).join('');
+  g.innerHTML=trendPanel.map((pRaw,i)=>{const p=escapeDeep(pRaw);const at=ARCHETYPE_LABELS[p.archetype]||{label:p.archetype,color:'rgba(113,113,122,.15)',text:'#A1A1AA'};return`<div class="panel-persona-card" id="ic-${i}"><div class="panel-row"><div class="panel-avatar">${p.emoji||'👤'}</div><div class="panel-info"><div class="panel-name">${p.name} <span class="archetype-badge" style="background:${at.color};color:${at.text}">${at.label}</span></div><div class="panel-role">${p.profession} · ${p.age}a</div><div class="panel-status pending" id="is-${i}">⏳ Aguardando...</div></div></div><div class="transcript-accordion" id="it-${i}"></div></div>`;}).join('');
   const questions=buildTrendInterviewQuestions(trendConfig);
   for(let i=0;i<trendPanel.length;i++){
     updCard(i,'running','💬 Entrevistando...'); document.getElementById('t-progress').style.width=`${(i/trendPanel.length)*100}%`;
@@ -158,7 +159,7 @@ async function runInterviews(c) {
 
 function updCard(i,s,m){const c=document.getElementById('ic-'+i),st=document.getElementById('is-'+i); if(c)c.className='panel-persona-card '+s; if(st){st.className='panel-status '+s;st.textContent=m;}}
 
-function renderTrans(i,qas){const el=document.getElementById('it-'+i);if(!el)return;el.innerHTML=`<span class="transcript-toggle" data-i="${i}">▸ Ver transcrição</span><div class="transcript-body" id="tb-${i}">${qas.map(qa=>`<div class="qa-pair"><div class="qa-q">P: ${qa.q}</div><div class="qa-a">${qa.a}</div></div>`).join('')}</div>`;el.querySelector('.transcript-toggle')?.addEventListener('click',()=>{const b=document.getElementById('tb-'+i),t=el.querySelector('.transcript-toggle');if(b&&t){const o=b.classList.toggle('open');t.textContent=(o?'▾ ':'▸ ')+'Ver transcrição';}});}
+function renderTrans(i,qas){const el=document.getElementById('it-'+i);if(!el)return;el.innerHTML=`<span class="transcript-toggle" data-i="${i}">▸ Ver transcrição</span><div class="transcript-body" id="tb-${i}">${qas.map(qaRaw=>{const qa=escapeDeep(qaRaw);return `<div class="qa-pair"><div class="qa-q">P: ${qa.q}</div><div class="qa-a">${qa.a}</div></div>`;}).join('')}</div>`;el.querySelector('.transcript-toggle')?.addEventListener('click',()=>{const b=document.getElementById('tb-'+i),t=el.querySelector('.transcript-toggle');if(b&&t){const o=b.classList.toggle('open');t.textContent=(o?'▾ ':'▸ ')+'Ver transcrição';}});}
 
 async function genReport(c){
   goTo(c,4); document.getElementById('t-rpt-loading').style.display='flex'; document.getElementById('t-rpt-content').style.display='none';

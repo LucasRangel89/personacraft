@@ -76,6 +76,16 @@ em `devDependencies`. Isso é ótimo: baixo atrito, deploy trivial, sem supply c
 | B7 | Clicar em um estudo de tendência salvo na Biblioteca abria a tela vazia de configuração — o estudo era **descartado** | `src/pages/trend.js` | Perda de trabalho para o usuário |
 | B8 | Sessão de entrevista carregada nunca era “consumida” → toda visita a `/interview` reabria o relatório antigo | `src/pages/interview.js` | Confusão de estado / sensação de app travado |
 
+### 3.2.1 Endurecimento de segurança — **feito na 2ª entrega**
+
+| # | Problema | Solução aplicada |
+|---|---|---|
+| S1 | **XSS via resposta da IA**: o relatório em Markdown era injetado com `innerHTML` sem escape — um `<img onerror=...>` poderia ler a chave da OpenRouter no `localStorage` | Novo `src/utils/safe-html.js` (`escapeHtml`, `escapeDeep`, `sanitizeUrl`, `sanitizeHtml`, `inlineMarkdown`); `renderMarkdownReport` reescrito com escape + sanitização final |
+| S2 | Cards de persona, biblioteca, painel de tendências e transcrições interpolavam texto de IA cru | `escapeDeep()` aplicado na fronteira de renderização (dados salvos/exportados seguem intactos) |
+| S3 | Mensagens do chat inseriam a resposta do modelo sem escape | `escapeHtml()` no `addMessage` |
+| S4 | `onclick` inline no dashboard | `data-nav` + listeners de clique/teclado (`role="button"`, `tabindex="0"`) → CSP estrita deixa de ser impossível |
+| S5 | Nenhuma rede de proteção para regressões | 16 testes Vitest (`tests/safe-html.test.js`, `tests/markdown.test.js`) + passo de testes no CI |
+
 ### 3.3 Verificações realizadas
 
 - `node --check` em todos os arquivos de `src/` — limpo após as correções.
@@ -84,6 +94,10 @@ em `devDependencies`. Isso é ótimo: baixo atrito, deploy trivial, sem supply c
   em `#/`, `#/persona`, `#/interview`, `#/trends`, `#/library`; estado persistido e restauração
   de itens salvos validados.
 - Workflow de deploy validado em `master` (ver seção 6).
+- `npm test`: 16 testes Vitest (sanitização, URLs, Markdown e relatórios) — verdes.
+- Teste de fumaça e2e com **dados maliciosos** injetados no `localStorage`: 23 verificações
+  (5 rotas + biblioteca + persona + entrevista salva + estudo de tendência) sem nenhum
+  `script`/`iframe`/`on*`/`img` executável e **0 erros de console**.
 
 ---
 
@@ -105,15 +119,14 @@ em `devDependencies`. Isso é ótimo: baixo atrito, deploy trivial, sem supply c
 
 ### 4.2 Segurança / privacidade
 
-- **Chave de API no `localStorage` em texto puro**, exposta a qualquer XSS e a qualquer script de
-  terceiro. Como o app é 100% client-side, não há como evitar totalmente; a mitigação é não gerar
-  XSS e avisar o usuário (chave com limite de crédito).
-- **XSS por conteúdo de IA**: 31 usos de `innerHTML` e o renderizador de Markdown
-  (`src/utils/markdown.js`) injeta o texto da IA **sem escapar**. Um modelo comprometido (ou uma
-  resposta “maliciosa” induzida por prompt) pode executar script na página — e, portanto, ler a
-  chave de API do `localStorage`.
-- **Inline handlers** (`onclick=` em `dashboard.js`) exigiriam `unsafe-inline` se houvesse CSP;
-  também impedem uma CSP estrita.
+- ✅ **XSS por conteúdo de IA**: corrigido — todo texto de IA passa por escape (ou
+  `sanitizeHtml`) antes de entrar no DOM; regressões cobertas por testes.
+- 🟡 **Chave de API no `localStorage` em texto puro**: permanece (é inerente a um app 100%
+  client-side). Mitigações: avisar o usuário (item 3 do P0) e adicionar **CSP** — agora viável,
+  pois não há mais `onclick` inline. CSP sugerida:
+  `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://openrouter.ai; object-src 'none'; base-uri 'none'; form-action 'none'`.
+- 🟡 **Sem SRI/allowlist de dependências de terceiros**: hoje a única origem externa em runtime é
+  a Google Fonts (CSS) + OpenRouter (API).
 
 ### 4.3 Produto / UX
 
@@ -128,8 +141,8 @@ em `devDependencies`. Isso é ótimo: baixo atrito, deploy trivial, sem supply c
 
 ### 4.4 Engenharia / processo
 
-- **Zero testes**, nenhum linter/formatter, nenhum `npm run test`/`lint`.
-- Sem README, sem `LICENSE`, sem `description`/`repository`/`engines` no `package.json`.
+- ✅ **Cobertura inicial de testes** (16 testes Vitest, `npm test`) — ainda sem lint/formatter.
+- ✅ README, `description`, `engines` e `license` no `package.json` (LICENSE ainda não criado).
 - Sem `CHANGELOG` nem versionamento de prompts (mudar um prompt muda o contrato de dados sem
   rastro).
 - `prints/` (~800 KB) e `prototypes/` (~105 KB) na raiz: valiosos como referência histórica, mas
@@ -155,7 +168,7 @@ M = 1-2 dias, L = 3-5 dias (1 pessoa).
 | Ordem | Sugestão | Por quê | Esforço |
 |---|---|---|---|
 | 1 | ✅ **Corrigir build + publicar no Pages** (feito) | Sem isso nada é testável | S |
-| 2 | **Escape/sanitização de HTML** no `renderMarkdownReport` e em todo `innerHTML` com dado de IA (usar `textContent` + allowlist de Markdown) | Protege a chave do usuário e o navegador de XSS via resposta do modelo | S |
+| 2 | ✅ **Escape/sanitização de HTML** no `renderMarkdownReport` e em todo `innerHTML` com dado de IA (feito: `src/utils/safe-html.js` + testes) | Protege a chave do usuário e o navegador de XSS via resposta do modelo | S |
 | 3 | **Aviso claro de uso da chave**: banner “sua chave fica só neste navegador (localStorage); use uma chave com limite de crédito” + botão “apagar chave” | Transparência mínima para um app público | S |
 | 4 | **Validação + retry do JSON da IA** (checar campos obrigatórios, 1 retentativa com “corrija o JSON”, erro amigável) | Hoje 1 resposta malformada = fluxo perdido | M |
 | 5 | **Timeout + `AbortController` + botão “Tentar de novo”** em toda chamada | Elimina o spinner eterno | S |
@@ -173,6 +186,7 @@ M = 1-2 dias, L = 3-5 dias (1 pessoa).
 | 12 | **Biblioteca 2.0**: tags, ordenação, renomear, duplicar, busca dentro das transcrições | Transforma “acervo” em ferramenta de trabalho | M |
 | 13 | **Acessibilidade baseline**: `aria-label` em ícones, `role="dialog"`/foco no wizard, `:focus-visible`, contraste AA, navegação por teclado | Requisito para uso corporativo e para qualquer auditoria | M |
 | 14 | **Tratamento de erro global** (`window.onerror`/`unhandledrejection` → toast + log) | Evita tela muda sem diagnóstico | S |
+| 14b | **CSP estrita** no `index.html` (sugestão pronta na seção 4.2) | Segunda barreira contra XSS e exfiltração da chave | S |
 
 ### P2 — Consolidação e confiança no método (1-2 meses)
 

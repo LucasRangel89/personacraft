@@ -10,6 +10,7 @@ import { renderMarkdownReport } from '../utils/markdown.js';
 import { copyToClipboard, exportMarkdown, exportText } from '../utils/export.js';
 import { OCEAN_KEYS, OCEAN_SHORT, OCEAN_FULL, LITERACY_MAP, showToast } from '../utils/helpers.js';
 import { renderOceanRadar } from '../components/ocean-radar.js';
+import { escapeHtml, escapeDeep } from '../utils/safe-html.js';
 
 let persona = null;
 let conversationHistory = [];
@@ -215,7 +216,9 @@ async function handleGenerate(container) {
   }
 }
 
-function renderPersonaCard(persona) {
+function renderPersonaCard(personaRaw) {
+  // Conteúdo da IA não é confiável: escapa tudo antes de entrar no innerHTML
+  const persona = escapeDeep(personaRaw);
   const isDetailed = persona.type === 'detailed' || persona.ocean;
   const el = document.getElementById('iv-persona-card');
   if (!el) return;
@@ -336,12 +339,12 @@ function startInterview(container) {
   questionCount = 0;
 
   const ctx = document.getElementById('iv-chat-context');
-  if (ctx) ctx.innerHTML = `<div class="chat-context-avatar">${persona.emoji || '👤'}</div><div class="chat-context-info"><div class="chat-context-name">${persona.name}</div><div class="chat-context-role">${persona.profession}</div></div><div class="chat-status">Em entrevista</div>`;
+  if (ctx) ctx.innerHTML = `<div class="chat-context-avatar">${escapeHtml(persona.emoji || '👤')}</div><div class="chat-context-info"><div class="chat-context-name">${escapeHtml(persona.name)}</div><div class="chat-context-role">${escapeHtml(persona.profession)}</div></div><div class="chat-status">Em entrevista</div>`;
 
   // Suggested questions
   const sugEl = document.getElementById('iv-suggested');
   if (sugEl) {
-    sugEl.innerHTML = SUGGESTED_QUESTIONS.map(q => `<button class="suggested-q">${q}</button>`).join('');
+    sugEl.innerHTML = SUGGESTED_QUESTIONS.map(q => `<button class="suggested-q">${escapeHtml(q)}</button>`).join('');
     sugEl.querySelectorAll('.suggested-q').forEach(btn => {
       btn.addEventListener('click', () => {
         const input = document.getElementById('iv-chat-input');
@@ -397,7 +400,7 @@ function addMessage(role, text) {
   div.className = `msg msg-${role === 'user' ? 'user' : 'persona'}`;
   const name = role === 'user' ? 'Você (pesquisador)' : (persona?.name || 'Persona');
   const avatar = role === 'user' ? '🔬' : (persona?.emoji || '👤');
-  div.innerHTML = `<div class="msg-avatar">${avatar}</div><div style="max-width:calc(100% - 48px)"><div class="msg-name">${name}</div><div class="msg-bubble">${text.replace(/\n/g, '<br>')}</div></div>`;
+  div.innerHTML = `<div class="msg-avatar">${escapeHtml(avatar)}</div><div style="max-width:calc(100% - 48px)"><div class="msg-name">${escapeHtml(name)}</div><div class="msg-bubble">${escapeHtml(text).replace(/\n/g, '<br>')}</div></div>`;
   msgs.appendChild(div);
   msgs.scrollTop = msgs.scrollHeight;
 }
@@ -408,7 +411,7 @@ function addTyping() {
   if (!msgs) return id;
   const div = document.createElement('div');
   div.className = 'msg msg-persona'; div.id = id;
-  div.innerHTML = `<div class="msg-avatar">${persona?.emoji || '👤'}</div><div><div class="msg-name">${persona?.name || 'Persona'}</div><div class="msg-bubble"><div class="typing-dots"><span></span><span></span><span></span></div></div></div>`;
+  div.innerHTML = `<div class="msg-avatar">${escapeHtml(persona?.emoji || '👤')}</div><div><div class="msg-name">${escapeHtml(persona?.name || 'Persona')}</div><div class="msg-bubble"><div class="typing-dots"><span></span><span></span><span></span></div></div></div>`;
   msgs.appendChild(div); msgs.scrollTop = msgs.scrollHeight;
   return id;
 }
